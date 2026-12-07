@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Линейная алгебра на окружности — Интерактивная лаборатория</title>
+  <meta
+    name="description"
+    content="Связная интерактивная лаборатория линейной алгебры 2×2: преобразование окружности, иерархия матриц, проекция xᵀAx и 3D-рельеф квадратичных форм."
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-theme="light">
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">S¹→E</div>
+        <div class="brand-text">
+          <h1>Линейная алгебра</h1>
+          <p class="brand-sub">Окружность · Матрицы · Форма xᵀAx</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div id="live-status-pill" class="status-pill" title="Текущий класс матрицы">
+          Обратимая · rank 2
+        </div>
+        <button
+          id="theme-toggle"
+          class="icon-btn"
+          type="button"
+          aria-label="Переключить тему"
+          title="Светлая / тёмная тема"
+        >
+          <span class="theme-icon-light">☀️</span>
+          <span class="theme-icon-dark">🌙</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Unified Workspace -->
+    <main class="workspace">
+      <!-- Left / Top Interactive Stage -->
+      <section class="stage-column" aria-label="Интерактивная сцена">
+        <!-- Stage Top Bar: 3 Lenses + Compact View Controls -->
+        <div class="stage-header">
+          <div class="lens-switch" role="tablist" aria-label="Оптика визуализации">
+            <button class="lens-btn active" role="tab" aria-selected="true" data-lens="circle">
+              1. Окружность
+            </button>
+            <button class="lens-btn" role="tab" aria-selected="false" data-lens="shadow">
+              2. Луч и тень
+            </button>
+            <button class="lens-btn" role="tab" aria-selected="false" data-lens="relief">
+              3. Рельеф xᵀAx
+            </button>
+          </div>
+
+          <!-- Context Options on Right of Stage Header -->
+          <div class="stage-tools">
+            <label class="tool-chip" id="wrap-grid-toggle" title="Показать деформированную сетку">
+              <input id="toggle-grid" type="checkbox" checked />
+              <span>Сетка</span>
+            </label>
+            <label class="tool-chip" id="wrap-svd-toggle" title="Показать главные полуоси эллипса (SVD)">
+              <input id="toggle-svd" type="checkbox" />
+              <span>SVD</span>
+            </label>
+            <div class="relief-mode-switch hidden" id="relief-mode-switch">
+              <button type="button" class="mini-seg active" data-rmode="both">Оба</button>
+              <button type="button" class="mini-seg" data-rmode="3d">3D</button>
+              <button type="button" class="mini-seg" data-rmode="2d">2D</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Unified Stage Viewport (2D Canvas + 3D Canvas) -->
+        <div id="stage-viewport" class="stage-viewport" data-lens="circle" data-rmode="both">
+          <!-- 2D Plane Pane -->
+          <div class="viewport-pane pane-2d">
+            <canvas id="matrix-canvas"></canvas>
+
+            <div class="canvas-legend" id="canvas-legend">
+              <span class="leg-item"><i class="dot dot-c1"></i>Aî</span>
+              <span class="leg-item"><i class="dot dot-c2"></i>Aĵ</span>
+              <span class="leg-item"><i class="dot dot-probe"></i>x → Ax</span>
+              <span class="leg-item"><i class="dot dot-ellipse"></i>Образ S¹</span>
+            </div>
+
+            <div class="canvas-zoom-controls">
+              <button id="zoom-in" class="zoom-btn" type="button" aria-label="Приблизить">+</button>
+              <button id="zoom-out" class="zoom-btn" type="button" aria-label="Отдалить">−</button>
+              <button id="zoom-reset" class="zoom-btn" type="button" aria-label="Сбросить масштаб">⟲</button>
+            </div>
+
+            <div class="canvas-hud">
+              <span class="hud-pill">det <strong id="hud-det">1.44</strong></span>
+              <span class="hud-pill">rank <strong id="hud-rank">2</strong></span>
+              <span class="hud-pill" id="hud-third-wrap"><span id="hud-third-label">‖Ax‖</span> <strong id="hud-third">1.64</strong></span>
+            </div>
+          </div>
+
+          <!-- 3D Surface Pane (Shown in Relief Lens) -->
+          <div class="viewport-pane pane-3d">
+            <canvas id="quad3d-canvas"></canvas>
+
+            <div class="canvas3d-toolbar">
+              <div class="cam-pills">
+                <button type="button" class="cam-btn active" data-3dview="iso">Изометрия</button>
+                <button type="button" class="cam-btn" data-3dview="top">Сверху (=2D)</button>
+                <button type="button" class="cam-btn" data-3dview="side">Сбоку</button>
+              </div>
+              <button id="qf-descent-btn" type="button" class="cam-btn accent-cam">
+                ● Шарик ML
+              </button>
+            </div>
+
+            <div class="canvas-hud">
+              <span class="hud-pill" id="hud-qf-kind">Чаша</span>
+              <span class="hud-pill">z = <strong id="hud-qf-z">1.45</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Context-Adaptive Stage Transport Strip -->
+        <div class="stage-footer">
+          <!-- Mode 1 Footer: Morph I -> A -->
+          <div id="footer-circle" class="footer-band">
+            <button id="morph-play" class="play-btn" type="button" title="Анимация I → A">▶</button>
+            <div class="slider-group">
+              <div class="slider-label-row">
+                <span>Морфинг трансформации I → A</span>
+                <span id="morph-val" class="mono">100%</span>
+              </div>
+              <input id="morph-slider" type="range" min="0" max="1" step="0.01" value="1" />
+            </div>
+          </div>
+
+          <!-- Mode 2 & 3 Footer: Spin x(theta) + Quick Actions -->
+          <div id="footer-theta" class="footer-band hidden">
+            <button id="spin-play" class="play-btn" type="button" title="Крутить вектор x по окружности">▶</button>
+            <div class="slider-group">
+              <div class="slider-label-row">
+                <span>Вращать x(θ) по кругу</span>
+                <span id="theta-val" class="mono">36°</span>
+              </div>
+              <input id="theta-slider" type="range" min="0" max="360" step="1" value="36" />
+            </div>
+            <div class="footer-quick-actions">
+              <button id="qf-snap-l1" type="button" class="quick-pill" title="Найти направление максимальной тени">
+                Пик λ₁
+              </button>
+              <button id="qf-snap-l2" type="button" class="quick-pill" title="Найти направление минимальной тени">
+                Мин λ₂
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right / Bottom Guided Panel (3 Chapters) -->
+      <aside class="panel-column" aria-label="Управление и обучение">
+        <nav class="tab-bar" role="tablist">
+          <button class="tab-btn active" role="tab" aria-selected="true" data-tab="lab">
+            Лаборатория
+          </button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="atlas">
+            Атлас типов
+          </button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="practice">
+            Практика <span id="challenge-badge" class="mini-badge">0/7</span>
+          </button>
+        </nav>
+
+        <div class="tab-panels">
+          <!-- CHAPTER 1: LAB -->
+          <section id="tab-lab" class="tab-pane active" role="tabpanel">
+            <!-- Matrix 2x2 Editor -->
+            <div class="card">
+              <div class="card-head">
+                <h2>Матрица A</h2>
+                <div class="card-head-actions">
+                  <button id="reset-identity" class="text-btn" type="button">Единичная I</button>
+                </div>
+              </div>
+
+              <div class="matrix-editor">
+                <div class="matrix-bracket left" aria-hidden="true"></div>
+                <div class="matrix-cells">
+                  <div class="cell-box c1-accent">
+                    <label for="in-a">a₁₁ · x для Aî</label>
+                    <div class="num-stepper">
+                      <button type="button" class="step-btn" data-idx="0" data-delta="-0.1">−</button>
+                      <input id="in-a" class="mat-input" type="number" step="0.1" value="1.4" />
+                      <button type="button" class="step-btn" data-idx="0" data-delta="0.1">+</button>
+                    </div>
+                    <input class="mat-range" data-idx="0" type="range" min="-3.5" max="3.5" step="0.05" value="1.4" />
+                  </div>
+
+                  <div class="cell-box c2-accent">
+                    <label for="in-b">a₁₂ · x для Aĵ</label>
+                    <div class="num-stepper">
+                      <button type="button" class="step-btn" data-idx="1" data-delta="-0.1">−</button>
+                      <input id="in-b" class="mat-input" type="number" step="0.1" value="0.5" />
+                      <button type="button" class="step-btn" data-idx="1" data-delta="0.1">+</button>
+                    </div>
+                    <input class="mat-range" data-idx="1" type="range" min="-3.5" max="3.5" step="0.05" value="0.5" />
+                  </div>
+
+                  <div class="cell-box c1-accent">
+                    <label for="in-c">a₂₁ · y для Aî</label>
+                    <div class="num-stepper">
+                      <button type="button" class="step-btn" data-idx="2" data-delta="-0.1">−</button>
+                      <input id="in-c" class="mat-input" type="number" step="0.1" value="0.2" />
+                      <button type="button" class="step-btn" data-idx="2" data-delta="0.1">+</button>
+                    </div>
+                    <input class="mat-range" data-idx="2" type="range" min="-3.5" max="3.5" step="0.05" value="0.2" />
+                  </div>
+
+                  <div class="cell-box c2-accent">
+                    <label for="in-d">a₂₂ · y для Aĵ</label>
+                    <div class="num-stepper">
+                      <button type="button" class="step-btn" data-idx="3" data-delta="-0.1">−</button>
+                      <input id="in-d" class="mat-input" type="number" step="0.1" value="1.1" />
+                      <button type="button" class="step-btn" data-idx="3" data-delta="0.1">+</button>
+                    </div>
+                    <input class="mat-range" data-idx="3" type="range" min="-3.5" max="3.5" step="0.05" value="1.1" />
+                  </div>
+                </div>
+                <div class="matrix-bracket right" aria-hidden="true"></div>
+              </div>
+
+              <div id="live-tags" class="tags-wrap"></div>
+            </div>
+
+            <!-- Live Unified Story Card -->
+            <div id="live-story-card" class="card story-card"></div>
+
+            <!-- Context Block A: Circle Lens Metrics & SO(2) Rotator -->
+            <div id="lab-ctx-circle" class="ctx-block">
+              <div class="metrics-strip">
+                <div class="m-tile">
+                  <span class="m-k">det(A)</span>
+                  <strong id="m-det" class="m-v">1.44</strong>
+                  <span id="m-det-sub" class="m-s">Площадь 1.44π</span>
+                </div>
+                <div class="m-tile">
+                  <span class="m-k">Собств. λ</span>
+                  <strong id="m-eig" class="m-v">1.62, 0.88</strong>
+                  <span id="m-eig-sub" class="m-s">2 вещ. оси</span>
+                </div>
+                <div class="m-tile">
+                  <span class="m-k">Полуоси σ</span>
+                  <strong id="m-svd" class="m-v">1.6, 0.9</strong>
+                  <span id="m-svd-sub" class="m-s">κ = 1.78</span>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-head">
+                  <h3>Поворот SO(2)</h3>
+                  <span id="rot-angle-label" class="mono">0°</span>
+                </div>
+                <input id="rot-generator" type="range" min="-180" max="180" step="1" value="0" />
+              </div>
+
+              <div class="card">
+                <div class="card-head">
+                  <h3>Быстрые примеры</h3>
+                </div>
+                <div id="quick-presets" class="chip-grid"></div>
+              </div>
+            </div>
+
+            <!-- Context Block B: Shadow Lens Wave & Readout -->
+            <div id="lab-ctx-shadow" class="ctx-block hidden">
+              <div class="card">
+                <div class="card-head">
+                  <h3>Волна тени xᵀAx = x · (Ax)</h3>
+                  <span id="qf-shadow-val" class="mono">z = 1.45</span>
+                </div>
+                <div class="shadow-wave-wrap">
+                  <canvas id="shadow-wave-canvas"></canvas>
+                </div>
+                <p id="qf-shadow-story" class="small muted" style="margin-top:8px"></p>
+                <div id="probe-readout" class="probe-readout" style="margin-top:8px"></div>
+              </div>
+            </div>
+
+            <!-- Context Block C: Relief Lens Spectral Builder & Presets -->
+            <div id="lab-ctx-relief" class="ctx-block hidden">
+              <div class="card">
+                <div class="card-head">
+                  <h3>Конструктор формы z = xᵀAx</h3>
+                  <button id="qf-align-axes" class="text-btn" type="button">Выровнять Qᵀ</button>
+                </div>
+
+                <div class="qf-sliders">
+                  <div class="qf-slider-row">
+                    <div class="slider-label-row">
+                      <span>Крутизна λ₁ (ось q₁)</span>
+                      <span id="qf-l1-val" class="mono">1.6</span>
+                    </div>
+                    <input id="qf-l1-slider" type="range" min="-3" max="3.5" step="0.1" value="1.6" />
+                  </div>
+
+                  <div class="qf-slider-row">
+                    <div class="slider-label-row">
+                      <span>Крутизна λ₂ (ось q₂) · &lt; 0 для седла</span>
+                      <span id="qf-l2-val" class="mono">0.9</span>
+                    </div>
+                    <input id="qf-l2-slider" type="range" min="-3" max="3.5" step="0.1" value="0.9" />
+                  </div>
+
+                  <div class="qf-slider-row">
+                    <div class="slider-label-row">
+                      <span>Поворот чаши α (член x₁x₂)</span>
+                      <span id="qf-alpha-val" class="mono">0°</span>
+                    </div>
+                    <input id="qf-alpha-slider" type="range" min="-90" max="90" step="1" value="0" />
+                  </div>
+                </div>
+
+                <div id="qf-spectral-box" class="spectral-box"></div>
+              </div>
+
+              <div class="card">
+                <div class="card-head">
+                  <h3>Классические формы</h3>
+                </div>
+                <div id="quad-presets" class="preset-grid"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- CHAPTER 2: ATLAS OF MATRIX TYPES & QUADRATIC FORMS -->
+          <section id="tab-atlas" class="tab-pane" role="tabpanel">
+            <div class="card insight-card">
+              <div class="insight-kicker">Единая картина линейной алгебры</div>
+              <p class="small">
+                Окружность делит все матрицы 2×2 на три семьи: <strong>сохраняющие круг</strong> (ортогональные),
+                <strong>вытягивающие в эллипс</strong> (обратимые и симметричные) и
+                <strong>схлопывающие размерность</strong> (вырожденные).
+              </p>
+            </div>
+
+            <div id="hierarchy-detail-card" class="card detail-highlight"></div>
+
+            <div class="card">
+              <div class="card-head">
+                <h3>Иерархия матриц 2×2</h3>
+                <span class="muted tiny">Подсвечен текущий тип</span>
+              </div>
+              <div id="hierarchy-tree" class="hierarchy-tree"></div>
+            </div>
+          </section>
+
+          <!-- CHAPTER 3: GUIDED PRACTICE CHALLENGES -->
+          <section id="tab-practice" class="tab-pane" role="tabpanel">
+            <div class="card">
+              <div class="card-head">
+                <h3>Практические испытания</h3>
+                <span id="challenge-score" class="mono">0 / 7</span>
+              </div>
+              <p class="small muted">
+                Меняй числа в матрице или тяни векторы <strong>Aî</strong> и <strong>Aĵ</strong> на плоскости — задания проверяются автоматически.
+              </p>
+            </div>
+            <div id="challenges-list" class="challenges-list"></div>
+          </section>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>

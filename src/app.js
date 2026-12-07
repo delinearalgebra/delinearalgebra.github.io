@@ -1,0 +1,991 @@
+import { MatrixCanvas } from './canvas.js';
+import {
+  CHALLENGES,
+  HIERARCHY_TREE,
+  QUAD_PRESETS,
+  QUICK_PRESETS,
+  findHierarchyNode,
+} from './catalog.js';
+import {
+  applyMatrix,
+  classifyMatrix,
+  classifyQuadraticForm,
+  computeEigen,
+  computeSVD,
+  formatNum,
+  formatQuadPoly,
+  fromSpectral,
+  lerpMatrix,
+  quadraticForm,
+  roundNice,
+} from './math.js';
+import { QuadForm3D, ShadowWaveCanvas } from './quadform3d.js';
+
+const IDENTITY = [1, 0, 0, 1];
+
+// Unified App State
+const state = {
+  matrix: [1.4, 0.5, 0.2, 1.1],
+  morphT: 1,
+  theta: Math.PI / 5,
+  zoom: 1,
+  lens: 'circle', // 'circle' | 'shadow' | 'relief'
+  reliefMode: window.innerWidth < 760 ? '3d' : 'both', // 'both' | '3d' | '2d'
+  userPickedReliefMode: false,
+  showGrid: true,
+  showSVD: false,
+  selectedHierarchyId: 'invertible',
+  solvedChallenges: new Set(),
+  isMorphPlaying: false,
+  isSpinPlaying: false,
+};
+
+try {
+  const saved = JSON.parse(localStorage.getItem('la_solved_v1') || '[]');
+  if (Array.isArray(saved)) saved.forEach((id) => state.solvedChallenges.add(id));
+} catch {}
+
+// DOM Elements
+const canvasEl = document.getElementById('matrix-canvas');
+const stageViewport = document.getElementById('stage-viewport');
+const matInputs = [
+  document.getElementById('in-a'),
+  document.getElementById('in-b'),
+  document.getElementById('in-c'),
+  document.getElementById('in-d'),
+];
+const matRanges = Array.from(document.querySelectorAll('.mat-range'));
+const morphSlider = document.getElementById('morph-slider');
+const morphVal = document.getElementById('morph-val');
+const morphPlayBtn = document.getElementById('morph-play');
+const thetaSlider = document.getElementById('theta-slider');
+const thetaVal = document.getElementById('theta-val');
+const spinPlayBtn = document.getElementById('spin-play');
+const rotGenerator = document.getElementById('rot-generator');
+const rotAngleLabel = document.getElementById('rot-angle-label');
+
+const toggleGrid = document.getElementById('toggle-grid');
+const toggleSVD = document.getElementById('toggle-svd');
+const wrapGridToggle = document.getElementById('wrap-grid-toggle');
+const wrapSVDToggle = document.getElementById('wrap-svd-toggle');
+const reliefModeSwitch = document.getElementById('relief-mode-switch');
+
+const hudDet = document.getElementById('hud-det');
+const hudRank = document.getElementById('hud-rank');
+const hudThirdLabel = document.getElementById('hud-third-label');
+const hudThird = document.getElementById('hud-third');
+const hudQfKind = document.getElementById('hud-qf-kind');
+const hudQfZ = document.getElementById('hud-qf-z');
+const statusPill = document.getElementById('live-status-pill');
+const liveTags = document.getElementById('live-tags');
+
+let alignAnim = null;
+let thetaAnim = null;
+let descentAnim = null;
+
+function clearDescent() {
+  descentAnim = null;
+  quad3d.setState({ descentPath: [] });
+  mCanvas.setState({ descentPath: [] });
+}
+
+// Canvas Controllers
+const mCanvas = new MatrixCanvas(canvasEl, {
+  onMatrixChange(newMat) {
+    state.matrix = newMat;
+    clearDescent();
+    syncAllUI();
+  },
+  onThetaChange(newTheta) {
+    state.theta = newTheta;
+    syncThetaUI();
+    updateThetaDependentUI();
+  },
+  onMorphReset(val) {
+    state.morphT = val;
+    morphSlider.value = String(val);
+    morphVal.textContent = `${Math.round(val * 100)}%`;
+  },
+});
+
+const quad3d = new QuadForm3D(document.getElementById('quad3d-canvas'));
+const shadowWave = new ShadowWaveCanvas(document.getElementById('shadow-wave-canvas'), (newTheta) => {
+  state.theta = newTheta;
+  syncThetaUI();
+  mCanvas.setState({ theta: newTheta });
+  updateThetaDependentUI();
+});
+
+// Theme Toggle
+const themeBtn = document.getElementById('theme-toggle');
+function setTheme(theme) {
+  document.body.setAttribute('data-theme', theme);
+  mCanvas.setState({ theme });
+  quad3d.setState({ theme });
+  shadowWave.setState({ theme });
+  try {
+    localStorage.setItem('la_theme_v1', theme);
+  } catch {}
+}
+try {
+  const savedTheme = localStorage.getItem('la_theme_v1');
+  if (savedTheme === 'dark' || savedTheme === 'light') {
+    setTheme(savedTheme);
+  }
+} catch {}
+themeBtn.addEventListener('click', () => {
+  const cur = document.body.getAttribute('data-theme') || 'light';
+  setTheme(cur === 'light' ? 'dark' : 'light');
+});
+
+// Lens Switching (The Core Spine: 1. Circle | 2. Shadow | 3. Relief)
+const lensBtns = Array.from(document.querySelectorAll('.lens-btn'));
+const footerCircle = document.getElementById('footer-circle');
+const footerTheta = document.getElementById('footer-theta');
+const ctxCircle = document.getElementById('lab-ctx-circle');
+const ctxShadow = document.getElementById('lab-ctx-shadow');
+const ctxRelief = document.getElementById('lab-ctx-relief');
+const reliefSegBtns = Array.from(document.querySelectorAll('[data-rmode]'));
+
+const canvasLegend = document.getElementById('canvas-legend');
+
+function updateCanvasLegend() {
+  if (!canvasLegend) return;
+  if (state.lens === 'circle') {
+    canvasLegend.innerHTML = `
+      <span class="leg-item"><i class="dot dot-c1"></i>Aî</span>
+      <span class="leg-item"><i class="dot dot-c2"></i>Aĵ</span>
+      <span class="leg-item"><i class="dot dot-probe"></i>x → Ax</span>
+      <span class="leg-item"><i class="dot dot-ellipse"></i>Образ S¹</span>
+    `;
+  } else if (state.lens === 'shadow') {
+    canvasLegend.innerHTML = `
+      <span class="leg-item"><i class="dot dot-probe"></i>x → Ax</span>
+      <span class="leg-item"><i class="dot dot-shadow"></i>Тень xᵀAx</span>
+      <span class="leg-item"><i class="dot dot-ellipse"></i>Образ S¹</span>
+    `;
+  } else {
+    canvasLegend.innerHTML = `
+      <span class="leg-item"><i class="dot dot-c2"></i>Изолинии xᵀAx</span>
+      <span class="leg-item"><i class="dot dot-probe"></i>x → Ax</span>
+    `;
+  }
+}
+
+function applyCanvasLayersForLens() {
+  if (state.lens === 'circle') {
+    mCanvas.setLayers({
+      grid: state.showGrid,
+      basis: true,
+      eigen: true,
+      svd: state.showSVD,
+      area: true,
+      probe: true,
+      contours: false,
+      shadow: false,
+    });
+  } else if (state.lens === 'shadow') {
+    mCanvas.setLayers({
+      grid: state.showGrid,
+      basis: false,
+      eigen: false,
+      svd: false,
+      area: false,
+      probe: true,
+      contours: false,
+      shadow: true,
+    });
+  } else {
+    mCanvas.setLayers({
+      grid: false,
+      basis: false,
+      eigen: false,
+      svd: false,
+      area: false,
+      probe: true,
+      contours: true,
+      shadow: false,
+    });
+  }
+  updateCanvasLegend();
+}
+
+function setReliefMode(rmode) {
+  state.reliefMode = rmode;
+  stageViewport.setAttribute('data-rmode', rmode);
+  reliefSegBtns.forEach((b) => b.classList.toggle('active', b.dataset.rmode === rmode));
+  requestAnimationFrame(() => {
+    mCanvas.render();
+    quad3d.render();
+  });
+}
+
+function setLens(lens) {
+  state.lens = lens;
+  stageViewport.setAttribute('data-lens', lens);
+  lensBtns.forEach((b) => {
+    const active = b.dataset.lens === lens;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-selected', String(active));
+  });
+
+  // Stage Header Tools
+  const isRelief = lens === 'relief';
+  wrapGridToggle.classList.toggle('hidden', isRelief);
+  wrapSVDToggle.classList.toggle('hidden', lens !== 'circle');
+  reliefModeSwitch.classList.toggle('hidden', !isRelief);
+
+  // Stage Footer
+  footerCircle.classList.toggle('hidden', lens !== 'circle');
+  footerTheta.classList.toggle('hidden', lens === 'circle');
+
+  // Lab Context Blocks
+  ctxCircle.classList.toggle('hidden', lens !== 'circle');
+  ctxShadow.classList.toggle('hidden', lens !== 'shadow');
+  ctxRelief.classList.toggle('hidden', lens !== 'relief');
+
+  if (lens === 'relief' && !state.userPickedReliefMode) {
+    setReliefMode(window.innerWidth < 760 ? '3d' : 'both');
+  }
+
+  applyCanvasLayersForLens();
+  syncDerivedUI();
+
+  requestAnimationFrame(() => {
+    mCanvas.render();
+    if (lens === 'relief') quad3d.render();
+    if (lens === 'shadow') shadowWave.render();
+  });
+}
+
+lensBtns.forEach((btn) => {
+  btn.addEventListener('click', () => setLens(btn.dataset.lens));
+});
+
+reliefSegBtns.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    state.userPickedReliefMode = true;
+    setReliefMode(btn.dataset.rmode);
+  });
+});
+
+toggleGrid.addEventListener('change', () => {
+  state.showGrid = toggleGrid.checked;
+  applyCanvasLayersForLens();
+});
+
+toggleSVD.addEventListener('change', () => {
+  state.showSVD = toggleSVD.checked;
+  applyCanvasLayersForLens();
+});
+
+// Panel Chapter Tabs (Lab | Atlas | Practice)
+const tabBtns = Array.from(document.querySelectorAll('.tab-btn'));
+const tabPanes = Array.from(document.querySelectorAll('.tab-pane'));
+function setTab(tabName) {
+  tabBtns.forEach((b) => {
+    const active = b.dataset.tab === tabName;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-selected', String(active));
+  });
+  tabPanes.forEach((pane) => {
+    pane.classList.toggle('active', pane.id === `tab-${tabName}`);
+  });
+  if (tabName === 'lab' && state.lens === 'shadow') {
+    requestAnimationFrame(() => shadowWave.render());
+  }
+}
+
+tabBtns.forEach((btn) => {
+  btn.addEventListener('click', () => setTab(btn.dataset.tab));
+});
+
+// Zoom Controls
+document.getElementById('zoom-in').addEventListener('click', () => {
+  state.zoom = Math.min(3.5, state.zoom * 1.22);
+  mCanvas.setState({ zoom: state.zoom });
+});
+document.getElementById('zoom-out').addEventListener('click', () => {
+  state.zoom = Math.max(0.35, state.zoom / 1.22);
+  mCanvas.setState({ zoom: state.zoom });
+});
+document.getElementById('zoom-reset').addEventListener('click', () => {
+  state.zoom = 1;
+  mCanvas.setState({ zoom: 1 });
+});
+
+// Matrix Update Logic
+function setMatrix(nextMatrix, resetMorph = true) {
+  state.matrix = nextMatrix.map((v) => (Number.isFinite(v) ? roundNice(v, 3) : 0));
+  if (resetMorph && state.morphT < 0.05) {
+    state.morphT = 1;
+    morphSlider.value = '1';
+    morphVal.textContent = '100%';
+  }
+  mCanvas.setState({ matrix: state.matrix, morphT: state.morphT });
+  syncAllUI();
+}
+
+matInputs.forEach((input, idx) => {
+  input.addEventListener('input', () => {
+    const val = parseFloat(input.value);
+    if (Number.isNaN(val)) return;
+    const next = [...state.matrix];
+    next[idx] = val;
+    state.matrix = next;
+    if (matRanges[idx]) {
+      matRanges[idx].value = String(Math.max(-3.5, Math.min(3.5, val)));
+    }
+    clearDescent();
+    mCanvas.setState({ matrix: state.matrix });
+    syncDerivedUI();
+  });
+  input.addEventListener('blur', () => {
+    if (input.value === '' || Number.isNaN(parseFloat(input.value))) {
+      input.value = formatNum(state.matrix[idx], 2);
+    }
+  });
+});
+
+matRanges.forEach((range) => {
+  const idx = Number(range.dataset.idx);
+  range.addEventListener('input', () => {
+    const next = [...state.matrix];
+    next[idx] = parseFloat(range.value);
+    state.matrix = next;
+    matInputs[idx].value = formatNum(next[idx], 2);
+    clearDescent();
+    mCanvas.setState({ matrix: state.matrix });
+    syncDerivedUI();
+  });
+});
+
+document.querySelectorAll('.step-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const idx = Number(btn.dataset.idx);
+    const delta = parseFloat(btn.dataset.delta);
+    const next = [...state.matrix];
+    next[idx] = roundNice(next[idx] + delta, 2);
+    clearDescent();
+    setMatrix(next, false);
+  });
+});
+
+document.getElementById('reset-identity').addEventListener('click', () => {
+  state.zoom = 1;
+  mCanvas.setState({ zoom: 1 });
+  clearDescent();
+  setMatrix([1, 0, 0, 1]);
+  rotGenerator.value = '0';
+  rotAngleLabel.textContent = '0°';
+});
+
+// Rotation Generator
+rotGenerator.addEventListener('input', () => {
+  const deg = parseFloat(rotGenerator.value);
+  rotAngleLabel.textContent = `${deg}°`;
+  clearDescent();
+  const rad = (deg * Math.PI) / 180;
+  setMatrix([roundNice(Math.cos(rad), 3), roundNice(-Math.sin(rad), 3), roundNice(Math.sin(rad), 3), roundNice(Math.cos(rad), 3)]);
+});
+
+// Quick Presets (Circle)
+const presetsContainer = document.getElementById('quick-presets');
+QUICK_PRESETS.forEach((p) => {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'chip-btn';
+  btn.textContent = p.label;
+  btn.addEventListener('click', () => {
+    state.zoom = 1;
+    mCanvas.setState({ zoom: 1 });
+    clearDescent();
+    setMatrix(p.matrix);
+  });
+  presetsContainer.appendChild(btn);
+});
+
+// Classic Quadratic Form Presets (Relief)
+const quadPresetsContainer = document.getElementById('quad-presets');
+QUAD_PRESETS.forEach((p) => {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'preset-btn';
+  btn.innerHTML = `<div>${p.label}</div><div class="tiny muted" style="font-weight:400;margin-top:2px">${p.note}</div>`;
+  btn.addEventListener('click', () => {
+    state.zoom = p.zoom || 1;
+    mCanvas.setState({ zoom: state.zoom });
+    clearDescent();
+    setMatrix(p.matrix);
+  });
+  quadPresetsContainer.appendChild(btn);
+});
+
+// Morph Slider & Play
+morphSlider.addEventListener('input', () => {
+  state.morphT = parseFloat(morphSlider.value);
+  morphVal.textContent = `${Math.round(state.morphT * 100)}%`;
+  mCanvas.setState({ morphT: state.morphT });
+  syncDerivedUI();
+});
+
+morphPlayBtn.addEventListener('click', () => {
+  state.isMorphPlaying = !state.isMorphPlaying;
+  if (state.isMorphPlaying && state.morphT >= 0.99) {
+    state.morphT = 0;
+  }
+  morphPlayBtn.classList.toggle('playing', state.isMorphPlaying);
+  morphPlayBtn.textContent = state.isMorphPlaying ? '❚❚' : '▶';
+});
+
+// Spin Theta Slider & Play
+function syncThetaUI() {
+  const deg = Math.round(((state.theta * 180) / Math.PI + 360) % 360);
+  thetaSlider.value = String(deg);
+  thetaVal.textContent = `${deg}°`;
+}
+
+thetaSlider.addEventListener('input', () => {
+  const deg = parseFloat(thetaSlider.value);
+  state.theta = (deg * Math.PI) / 180;
+  thetaVal.textContent = `${Math.round(deg)}°`;
+  mCanvas.setState({ theta: state.theta });
+  updateThetaDependentUI();
+});
+
+spinPlayBtn.addEventListener('click', () => {
+  state.isSpinPlaying = !state.isSpinPlaying;
+  spinPlayBtn.classList.toggle('playing', state.isSpinPlaying);
+  spinPlayBtn.textContent = state.isSpinPlaying ? '❚❚' : '▶';
+});
+
+// Spectral Sliders (l1, l2, alpha)
+const qfL1Slider = document.getElementById('qf-l1-slider');
+const qfL2Slider = document.getElementById('qf-l2-slider');
+const qfAlphaSlider = document.getElementById('qf-alpha-slider');
+const qfL1Val = document.getElementById('qf-l1-val');
+const qfL2Val = document.getElementById('qf-l2-val');
+const qfAlphaVal = document.getElementById('qf-alpha-val');
+
+function applySpectralParams(l1, l2, alphaDeg) {
+  clearDescent();
+  const mat = fromSpectral(l1, l2, alphaDeg);
+  setMatrix(mat);
+}
+
+function readAndApplySpectralSliders() {
+  alignAnim = null;
+  const l1 = parseFloat(qfL1Slider.value);
+  const l2 = parseFloat(qfL2Slider.value);
+  const alphaDeg = parseFloat(qfAlphaSlider.value);
+  qfL1Val.textContent = formatNum(l1, 1);
+  qfL2Val.textContent = formatNum(l2, 1);
+  qfAlphaVal.textContent = `${Math.round(alphaDeg)}°`;
+  applySpectralParams(l1, l2, alphaDeg);
+}
+
+qfL1Slider.addEventListener('input', readAndApplySpectralSliders);
+qfL2Slider.addEventListener('input', readAndApplySpectralSliders);
+qfAlphaSlider.addEventListener('input', readAndApplySpectralSliders);
+
+document.getElementById('qf-align-axes').addEventListener('click', () => {
+  const A = lerpMatrix(IDENTITY, state.matrix, state.morphT);
+  const qf = classifyQuadraticForm(A);
+  alignAnim = { l1: qf.l1, l2: qf.l2, startAlpha: qf.angleDeg, progress: 0 };
+});
+
+// 3D Camera Buttons
+const camBtns = Array.from(document.querySelectorAll('[data-3dview]'));
+camBtns.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    camBtns.forEach((b) => b.classList.toggle('active', b === btn));
+    quad3d.setView(btn.dataset['3dview']);
+  });
+});
+
+// Gradient Descent Ball (ML intuition: synced on both 2D contours & 3D surface)
+document.getElementById('qf-descent-btn').addEventListener('click', () => {
+  const A = lerpMatrix(IDENTITY, state.matrix, state.morphT);
+  const qf = classifyQuadraticForm(A);
+  const Asym = qf.Asym;
+  const maxLam = Math.max(0.8, Math.abs(qf.l1), Math.abs(qf.l2));
+  // Show authentic zig-zag on ill-conditioned canyons, smooth glide on bowls, and saddle escape
+  const stepGain = qf.kind === 'canyon' ? 1.55 / maxLam : 0.78 / maxLam;
+
+  let x =
+    qf.kind === 'saddle'
+      ? 0.85 * qf.q1.x + 0.16 * qf.q2.x
+      : 0.78 * qf.q1.x + 0.72 * qf.q2.x;
+  let y =
+    qf.kind === 'saddle'
+      ? 0.85 * qf.q1.y + 0.16 * qf.q2.y
+      : 0.78 * qf.q1.y + 0.72 * qf.q2.y;
+
+  const steps = [{ x, y, z: quadraticForm(Asym, x, y) }];
+  for (let k = 0; k < 30; k++) {
+    const grad = applyMatrix(Asym, x, y);
+    if (Math.hypot(grad.x, grad.y) < 1e-3) break;
+    x = x - stepGain * grad.x;
+    y = y - stepGain * grad.y;
+    if (Math.hypot(x, y) > 1.35) {
+      const s = 1.35 / Math.hypot(x, y);
+      steps.push({ x: x * s, y: y * s, z: quadraticForm(Asym, x * s, y * s) });
+      break;
+    }
+    steps.push({ x, y, z: quadraticForm(Asym, x, y) });
+    if (Math.hypot(x, y) < 0.025) break;
+  }
+  descentAnim = { steps, shown: 1, timer: 0 };
+  const initialPath = steps.slice(0, 1);
+  quad3d.setState({ descentPath: initialPath });
+  mCanvas.setState({ descentPath: initialPath });
+});
+
+// Snap Theta to Extremums
+function snapThetaTo(targetRad) {
+  state.isSpinPlaying = false;
+  spinPlayBtn.classList.remove('playing');
+  spinPlayBtn.textContent = '▶';
+  const cur = ((state.theta % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+  const target = ((targetRad % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+  const alt = (target + Math.PI) % (Math.PI * 2);
+  const d1 = Math.atan2(Math.sin(target - cur), Math.cos(target - cur));
+  const d2 = Math.atan2(Math.sin(alt - cur), Math.cos(alt - cur));
+  thetaAnim = { startTheta: cur, delta: Math.abs(d1) <= Math.abs(d2) ? d1 : d2, progress: 0 };
+}
+
+document.getElementById('qf-snap-l1').addEventListener('click', () => {
+  const A = lerpMatrix(IDENTITY, state.matrix, state.morphT);
+  const qf = classifyQuadraticForm(A);
+  snapThetaTo(Math.atan2(qf.q1.y, qf.q1.x));
+});
+
+document.getElementById('qf-snap-l2').addEventListener('click', () => {
+  const A = lerpMatrix(IDENTITY, state.matrix, state.morphT);
+  const qf = classifyQuadraticForm(A);
+  snapThetaTo(Math.atan2(qf.q2.y, qf.q2.x));
+});
+
+// Animation Loop
+let lastTime = performance.now();
+function animate(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  let needsRender = false;
+
+  if (state.isMorphPlaying) {
+    state.morphT += dt * 0.55;
+    if (state.morphT >= 1) {
+      state.morphT = 1;
+      state.isMorphPlaying = false;
+      morphPlayBtn.classList.remove('playing');
+      morphPlayBtn.textContent = '▶';
+    }
+    morphSlider.value = state.morphT.toFixed(2);
+    morphVal.textContent = `${Math.round(state.morphT * 100)}%`;
+    syncDerivedUI();
+    needsRender = true;
+  }
+
+  if (alignAnim) {
+    alignAnim.progress = Math.min(1, alignAnim.progress + dt * 2.2);
+    const ease = 1 - Math.pow(1 - alignAnim.progress, 3);
+    applySpectralParams(alignAnim.l1, alignAnim.l2, alignAnim.startAlpha * (1 - ease));
+    if (alignAnim.progress >= 1) alignAnim = null;
+  }
+
+  if (thetaAnim) {
+    thetaAnim.progress = Math.min(1, thetaAnim.progress + dt * 2.8);
+    const ease = 1 - Math.pow(1 - thetaAnim.progress, 3);
+    state.theta = (thetaAnim.startTheta + thetaAnim.delta * ease + Math.PI * 2) % (Math.PI * 2);
+    syncThetaUI();
+    updateThetaDependentUI();
+    needsRender = true;
+    if (thetaAnim.progress >= 1) thetaAnim = null;
+  }
+
+  if (descentAnim) {
+    descentAnim.timer += dt;
+    if (descentAnim.timer >= 0.065) {
+      descentAnim.timer = 0;
+      descentAnim.shown = Math.min(descentAnim.steps.length, descentAnim.shown + 1);
+      const pathSlice = descentAnim.steps.slice(0, descentAnim.shown);
+      quad3d.setState({ descentPath: pathSlice });
+      mCanvas.setState({ descentPath: pathSlice });
+      if (descentAnim.shown >= descentAnim.steps.length) descentAnim = null;
+    }
+  }
+
+  if (state.isSpinPlaying) {
+    state.theta = (state.theta + dt * 1.15) % (Math.PI * 2);
+    syncThetaUI();
+    updateThetaDependentUI();
+    needsRender = true;
+  }
+
+  if (needsRender) {
+    mCanvas.setState({ morphT: state.morphT, theta: state.theta });
+    quad3d.setState({ morphT: state.morphT, theta: state.theta });
+    shadowWave.setState({ morphT: state.morphT, theta: state.theta });
+  }
+
+  requestAnimationFrame(animate);
+}
+requestAnimationFrame(animate);
+
+// Atlas Hierarchy Tree
+const treeRoot = document.getElementById('hierarchy-tree');
+const detailCard = document.getElementById('hierarchy-detail-card');
+
+function renderHierarchyDetail(node) {
+  if (!node) return;
+  detailCard.innerHTML = `
+    <div class="card-head" style="margin-bottom:6px">
+      <h3 class="detail-title">${node.name}</h3>
+      <button type="button" id="apply-node-preset" class="text-btn">Показать на сцене</button>
+    </div>
+    <div class="detail-formula">${node.formula}</div>
+    <p class="small">${node.circleEffect}</p>
+  `;
+  document.getElementById('apply-node-preset').addEventListener('click', () => {
+    state.zoom = 1;
+    mCanvas.setState({ zoom: 1 });
+    setMatrix(node.preset);
+    setLens('circle');
+    setTab('lab');
+  });
+}
+
+let lastHierarchySig = '';
+function renderHierarchyTree(activeSet, force = false) {
+  const sig = `${state.selectedHierarchyId}|${[...activeSet].sort().join(',')}`;
+  if (!force && sig === lastHierarchySig) return;
+  lastHierarchySig = sig;
+  treeRoot.innerHTML = '';
+  function buildNode(node) {
+    const wrap = document.createElement('div');
+    wrap.className = 'tree-node-wrap';
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'tree-node-btn';
+    if (activeSet.has(node.id)) btn.classList.add('match');
+    if (state.selectedHierarchyId === node.id) btn.classList.add('selected');
+
+    btn.innerHTML = `
+      <span class="tree-node-name">${node.name}</span>
+      <span class="tree-node-badge">${node.badge}</span>
+    `;
+    btn.addEventListener('click', () => {
+      state.selectedHierarchyId = node.id;
+      state.zoom = 1;
+      mCanvas.setState({ zoom: 1 });
+      setMatrix(node.preset);
+      renderHierarchyDetail(node);
+    });
+    wrap.appendChild(btn);
+
+    if (node.children && node.children.length > 0) {
+      const chWrap = document.createElement('div');
+      chWrap.className = 'tree-children';
+      node.children.forEach((c) => chWrap.appendChild(buildNode(c)));
+      wrap.appendChild(chWrap);
+    }
+    return wrap;
+  }
+  HIERARCHY_TREE.forEach((root) => treeRoot.appendChild(buildNode(root)));
+}
+
+// Unified Live Story (Adapts cleanly to the active Lens & Matrix)
+function buildLiveStory(A, cls, svd, eig, qf) {
+  if (state.lens === 'relief') {
+    return `<h3 class="story-title">${qf.title}</h3><p class="small">${qf.description}</p>`;
+  }
+  if (state.lens === 'shadow') {
+    const px = Math.cos(state.theta);
+    const py = Math.sin(state.theta);
+    const qVal = quadraticForm(A, px, py);
+    return `<h3 class="story-title">Тень вектора Ax на луч x</h3>
+      <p class="small">Проекция x·(Ax) = <strong>${formatNum(
+        qVal,
+        2
+      )}</strong> колеблется между <strong>λ₂ = ${formatNum(qf.l2, 2)}</strong> и <strong>λ₁ = ${formatNum(
+      qf.l1,
+      2
+    )}</strong>. В экстремумах Ax ложится точно на луч x.</p>`;
+  }
+
+  let title = 'Общее линейное преобразование';
+  let body = `Окружность превратилась в эллипс с полуосями σ₁ = ${formatNum(
+    svd.sigma1,
+    2
+  )} и σ₂ = ${formatNum(svd.sigma2, 2)}.`;
+
+  if (cls.isZero) {
+    title = 'Схлопывание в точку';
+    body = 'Все векторы окружности переходят в (0, 0). Размерность падает с 2D до 0D.';
+  } else if (cls.isIdentity) {
+    title = 'Единичная матрица: всё на месте';
+    body = 'Окружность и базисные векторы остаются неизменными (Ax = x).';
+  } else if (cls.isRotation) {
+    const deg = Math.round((Math.atan2(A[2], A[0]) * 180) / Math.PI);
+    title = `Вращение на ${deg}° без искажения`;
+    body = 'Ортогональная матрица (det = +1): круг остаётся идеальным кругом радиуса 1.';
+  } else if (cls.isReflection) {
+    title = 'Зеркальное отражение (det = −1)';
+    body = 'Форма круга сохранилась, но ориентация плоскости перевернулась (стрелки обхода сменили направление).';
+  } else if (cls.isOrthogonalProjection) {
+    title = 'Ортогональная проекция';
+    body = 'Окружность отбрасывает «тень» на 1D-прямую (ранг 1, площадь 0).';
+  } else if (cls.rank === 1) {
+    title = 'Вырождение в 1D-отрезок (ранг 1)';
+    body = 'Столбцы Aî и Aĵ коллинеарны — двумерная окружность сплющилась в линию.';
+  } else if (cls.isSymmetric) {
+    title = 'Симметричное растяжение (A = Aᵀ)';
+    body = 'Собственные векторы строго перпендикулярны и совпадают с главными осями эллипса.';
+  } else if (cls.isShear) {
+    title = 'Сдвиг (Shear) с сохранением площади';
+    body = 'Сетка наклонилась, но площадь эллипса осталась равна π (det = 1).';
+  } else if (eig.type === 'complex') {
+    title = 'Растяжение + скрытое вращение';
+    body += ' Комплексные собственные числа — ни одна прямая не остаётся неподвижной.';
+  }
+
+  return `<h3 class="story-title">${title}</h3><p class="small">${body}</p>`;
+}
+
+// Update Shadow & 3D Z readouts when theta moves
+function updateThetaDependentUI() {
+  const A = lerpMatrix(IDENTITY, state.matrix, state.morphT);
+  const px = Math.cos(state.theta);
+  const py = Math.sin(state.theta);
+  const ax = applyMatrix(A, px, py);
+  const len = Math.hypot(ax.x, ax.y);
+  const qVal = quadraticForm(A, px, py);
+
+  quad3d.setState({ theta: state.theta });
+  shadowWave.setState({ theta: state.theta });
+
+  hudQfZ.textContent = formatNum(qVal, 2);
+  if (state.lens === 'shadow') {
+    hudThirdLabel.textContent = 'xᵀAx';
+    hudThird.textContent = formatNum(qVal, 2);
+  } else {
+    hudThirdLabel.textContent = '‖Ax‖';
+    hudThird.textContent = formatNum(len, 2);
+  }
+
+  const qfShadowVal = document.getElementById('qf-shadow-val');
+  const qfShadowStory = document.getElementById('qf-shadow-story');
+  if (qfShadowVal) qfShadowVal.textContent = `z = ${formatNum(qVal, 2)}`;
+  if (qfShadowStory) {
+    const qf = classifyQuadraticForm(A);
+    const perpDist = Math.hypot(ax.x - qVal * px, ax.y - qVal * py);
+    if (perpDist < 0.06 && len > 0.1) {
+      qfShadowStory.innerHTML = `<strong style="color:var(--emerald)">Пик тени!</strong> Ax лёг прямо на луч x (Ax = λx) — вся длина ушла в тень <strong>${formatNum(
+        qVal,
+        2
+      )}</strong>.`;
+    } else if (qVal < -0.02) {
+      qfShadowStory.textContent = `Тень отрицательная (${formatNum(
+        qVal,
+        2
+      )}): Ax отбросил тень назад за спину луча x. Экстремумы — на λ₁=${formatNum(qf.l1, 2)} и λ₂=${formatNum(
+        qf.l2,
+        2
+      )}.`;
+    } else {
+      qfShadowStory.textContent = `Тень на луч x равна ${formatNum(
+        qVal,
+        2
+      )}. Нажми «Пик λ₁» или «Мин λ₂», чтобы поймать момент совпадения Ax с лучом x.`;
+    }
+  }
+
+  const probeEl = document.getElementById('probe-readout');
+  if (probeEl) {
+    const outDeg = Math.round(((Math.atan2(ax.y, ax.x) * 180) / Math.PI + 360) % 360);
+    const inDeg = Math.round(((state.theta * 180) / Math.PI + 360) % 360);
+    probeEl.innerHTML = `
+      <div class="probe-box">
+        <div class="muted tiny">Луч x (‖x‖ = 1)</div>
+        <div class="mono">(${formatNum(px, 2)}, ${formatNum(py, 2)}) · ${inDeg}°</div>
+      </div>
+      <div class="probe-box">
+        <div class="muted tiny">Образ Ax</div>
+        <div class="mono">(${formatNum(ax.x, 2)}, ${formatNum(ax.y, 2)}) · ${
+      len > 1e-4 ? `${outDeg}°` : '—'
+    }</div>
+      </div>
+    `;
+  }
+}
+
+// Challenges Rendering
+const challengesList = document.getElementById('challenges-list');
+const challengeBadge = document.getElementById('challenge-badge');
+const challengeScore = document.getElementById('challenge-score');
+
+let lastChallengeSig = '';
+function updateChallenges() {
+  let newlySolved = false;
+  CHALLENGES.forEach((ch) => {
+    if (ch.check(state.matrix) && !state.solvedChallenges.has(ch.id)) {
+      state.solvedChallenges.add(ch.id);
+      newlySolved = true;
+    }
+  });
+  if (newlySolved) {
+    try {
+      localStorage.setItem('la_solved_v1', JSON.stringify([...state.solvedChallenges]));
+    } catch {}
+  }
+
+  const count = state.solvedChallenges.size;
+  challengeBadge.textContent = `${count}/${CHALLENGES.length}`;
+  challengeScore.textContent = `${count} / ${CHALLENGES.length}`;
+
+  const sig = CHALLENGES.map((ch) => `${ch.id}:${state.solvedChallenges.has(ch.id) ? 1 : 0}:${ch.check(state.matrix) ? 1 : 0}`).join('|');
+  if (sig === lastChallengeSig) return;
+  lastChallengeSig = sig;
+
+  const openHints = new Set();
+  challengesList.querySelectorAll('.hint-box.open').forEach((el) => openHints.add(el.dataset.id));
+
+  challengesList.innerHTML = '';
+  CHALLENGES.forEach((ch) => {
+    const solved = state.solvedChallenges.has(ch.id);
+    const liveMatch = ch.check(state.matrix);
+    const card = document.createElement('div');
+    card.className = `challenge-card${solved ? ' solved' : ''}`;
+    card.innerHTML = `
+      <div class="challenge-head">
+        <span class="challenge-title">${ch.title}</span>
+        <span class="challenge-status">${
+          liveMatch ? '✓ Совпадает' : solved ? '✓ Пройдено' : 'В процессе'
+        }</span>
+      </div>
+      <p class="small">${ch.prompt}</p>
+      <button type="button" class="hint-toggle">Подсказка</button>
+      <div class="hint-box${openHints.has(ch.id) ? ' open' : ''}" data-id="${ch.id}">
+        ${ch.hint}
+      </div>
+    `;
+    const toggleBtn = card.querySelector('.hint-toggle');
+    const hintBox = card.querySelector('.hint-box');
+    toggleBtn.addEventListener('click', () => {
+      const open = hintBox.classList.toggle('open');
+      toggleBtn.textContent = open ? 'Скрыть' : 'Подсказка';
+    });
+    challengesList.appendChild(card);
+  });
+}
+
+// Sync All Derived Mathematical UI
+function syncDerivedUI() {
+  const A = lerpMatrix(IDENTITY, state.matrix, state.morphT);
+  const cls = classifyMatrix(A);
+  const svd = computeSVD(A);
+  const eig = computeEigen(A);
+  const qf = classifyQuadraticForm(A);
+
+  hudDet.textContent = formatNum(cls.det, 2);
+  hudRank.textContent = String(cls.rank);
+  statusPill.textContent = `${cls.tags[0]?.label || 'Матрица 2×2'} · rank ${cls.rank}`;
+
+  liveTags.innerHTML = cls.tags.map((t) => `<span class="tag tag-${t.tone}">${t.label}</span>`).join('');
+
+  // Live Unified Story
+  document.getElementById('live-story-card').innerHTML = buildLiveStory(A, cls, svd, eig, qf);
+
+  // Circle Metrics Strip
+  document.getElementById('m-det').textContent = formatNum(cls.det, 2);
+  document.getElementById('m-det-sub').textContent =
+    Math.abs(cls.det) < 1e-3 ? 'Площадь 0' : `S = ${formatNum(Math.abs(cls.det), 2)}π`;
+  document.getElementById('m-svd').textContent = `${formatNum(svd.sigma1, 2)}, ${formatNum(svd.sigma2, 2)}`;
+  document.getElementById('m-svd-sub').textContent = Number.isFinite(svd.conditionNumber)
+    ? `κ = ${formatNum(svd.conditionNumber, 2)}`
+    : 'κ = ∞';
+
+  if (eig.type === 'complex') {
+    const v = eig.values[0];
+    document.getElementById('m-eig').textContent = `${formatNum(v.re, 1)}±${formatNum(Math.abs(v.im), 1)}i`;
+    document.getElementById('m-eig-sub').textContent = 'Комплексные';
+  } else {
+    document.getElementById('m-eig').textContent = `${formatNum(eig.values[0].re, 2)}, ${formatNum(
+      eig.values[1].re,
+      2
+    )}`;
+    document.getElementById('m-eig-sub').textContent = eig.isAllSpace ? 'Все оси' : 'Веществ.';
+  }
+
+  // Relief Spectral Box & Sliders
+  const shortKind = {
+    bowl: 'Чаша',
+    canyon: 'Овраг ML',
+    dome: 'Купол',
+    saddle: 'Седло Pringles',
+    'trough-pos': 'Жёлоб +',
+    'trough-neg': 'Жёлоб −',
+    flat: 'Плоскость',
+  }[qf.kind] || 'Форма';
+  hudQfKind.textContent = shortKind;
+
+  if (document.activeElement !== qfL1Slider) {
+    qfL1Slider.value = String(Math.max(-3, Math.min(3.5, qf.l1)));
+  }
+  if (document.activeElement !== qfL2Slider) {
+    qfL2Slider.value = String(Math.max(-3, Math.min(3.5, qf.l2)));
+  }
+  if (document.activeElement !== qfAlphaSlider) {
+    qfAlphaSlider.value = String(Math.max(-90, Math.min(90, qf.angleDeg)));
+  }
+  qfL1Val.textContent = formatNum(qf.l1, 1);
+  qfL2Val.textContent = formatNum(qf.l2, 1);
+  qfAlphaVal.textContent = `${qf.angleDeg}°`;
+
+  const rawExpr = formatQuadPoly(A[0], A[1] + A[2], A[3], 'x₁', 'x₂');
+  const diagExpr = formatQuadPoly(qf.l1, 0, qf.l2, 'u₁', 'u₂');
+  document.getElementById('qf-spectral-box').innerHTML = `
+    <div class="spectral-row">
+      <span class="muted">Обычные оси:</span>
+      <span class="mono">z = ${rawExpr}</span>
+    </div>
+    <div class="spectral-row">
+      <span class="muted">После Qᵀ (${qf.angleDeg}°):</span>
+      <span class="mono" style="color:var(--accent)">z = ${diagExpr}</span>
+    </div>
+  `;
+
+  if (cls.isRotation && document.activeElement !== rotGenerator) {
+    const rotDeg = Math.round((Math.atan2(A[2], A[0]) * 180) / Math.PI);
+    rotGenerator.value = String(rotDeg);
+    rotAngleLabel.textContent = `${rotDeg}°`;
+  } else if (!cls.isRotation && document.activeElement !== rotGenerator) {
+    rotAngleLabel.textContent = '—';
+  }
+
+  quad3d.setState({ matrix: state.matrix, morphT: state.morphT });
+  shadowWave.setState({ matrix: state.matrix, morphT: state.morphT });
+  updateThetaDependentUI();
+  renderHierarchyTree(cls.activeNodes);
+  updateChallenges();
+}
+
+function syncAllUI() {
+  state.matrix.forEach((val, idx) => {
+    matInputs[idx].value = formatNum(val, 2);
+    if (matRanges[idx]) {
+      matRanges[idx].value = String(Math.max(-3.5, Math.min(3.5, val)));
+    }
+  });
+  syncDerivedUI();
+}
+
+// Initial Setup
+renderHierarchyDetail(findHierarchyNode(state.selectedHierarchyId));
+setReliefMode(state.reliefMode);
+setLens('circle');
+syncThetaUI();
+syncAllUI();
+mCanvas.setState({ matrix: state.matrix, morphT: state.morphT, theta: state.theta });
