@@ -29,6 +29,7 @@ const state = {
   morphT: 1,
   theta: Math.PI / 5,
   zoom: 1,
+  zoom3d: 1,
   lens: 'circle', // 'circle' | 'shadow' | 'relief'
   reliefMode: window.innerWidth < 760 ? '3d' : 'both', // 'both' | '3d' | '2d'
   userPickedReliefMode: false,
@@ -89,6 +90,31 @@ function clearDescent() {
   mCanvas.setState({ descentPath: [] });
 }
 
+const zoomResetBtn = document.getElementById('zoom-reset');
+const zoom3dResetBtn = document.getElementById('zoom3d-reset');
+const stageColumn = document.querySelector('.stage-column');
+const stageExpandBtn = document.getElementById('stage-expand-btn');
+
+function updateZoom2DLabel() {
+  if (zoomResetBtn) zoomResetBtn.textContent = `${Math.round(state.zoom * 100)}%`;
+}
+
+function updateZoom3DLabel() {
+  if (zoom3dResetBtn) zoom3dResetBtn.textContent = `${Math.round(state.zoom3d * 100)}%`;
+}
+
+function setZoom2D(nextZoom) {
+  state.zoom = Math.max(0.28, Math.min(4.5, nextZoom));
+  mCanvas.setState({ zoom: state.zoom });
+  updateZoom2DLabel();
+}
+
+function setZoom3D(nextZoom) {
+  state.zoom3d = Math.max(0.5, Math.min(2.6, nextZoom));
+  quad3d.setState({ zoom: state.zoom3d });
+  updateZoom3DLabel();
+}
+
 // Canvas Controllers
 const mCanvas = new MatrixCanvas(canvasEl, {
   onMatrixChange(newMat) {
@@ -106,9 +132,18 @@ const mCanvas = new MatrixCanvas(canvasEl, {
     morphSlider.value = String(val);
     morphVal.textContent = `${Math.round(val * 100)}%`;
   },
+  onZoomChange(nextZoom) {
+    state.zoom = nextZoom;
+    updateZoom2DLabel();
+  },
 });
 
-const quad3d = new QuadForm3D(document.getElementById('quad3d-canvas'));
+const quad3d = new QuadForm3D(document.getElementById('quad3d-canvas'), {
+  onZoomChange(nextZoom) {
+    state.zoom3d = nextZoom;
+    updateZoom3DLabel();
+  },
+});
 const shadowWave = new ShadowWaveCanvas(document.getElementById('shadow-wave-canvas'), (newTheta) => {
   state.theta = newTheta;
   syncThetaUI();
@@ -300,19 +335,27 @@ tabBtns.forEach((btn) => {
   btn.addEventListener('click', () => setTab(btn.dataset.tab));
 });
 
-// Zoom Controls
-document.getElementById('zoom-in').addEventListener('click', () => {
-  state.zoom = Math.min(3.5, state.zoom * 1.22);
-  mCanvas.setState({ zoom: state.zoom });
-});
-document.getElementById('zoom-out').addEventListener('click', () => {
-  state.zoom = Math.max(0.35, state.zoom / 1.22);
-  mCanvas.setState({ zoom: state.zoom });
-});
-document.getElementById('zoom-reset').addEventListener('click', () => {
-  state.zoom = 1;
-  mCanvas.setState({ zoom: 1 });
-});
+// Mobile Stage Expand/Compact Toggle
+if (stageExpandBtn && stageColumn) {
+  stageExpandBtn.addEventListener('click', () => {
+    const expanded = stageColumn.classList.toggle('expanded');
+    stageExpandBtn.textContent = expanded ? '✕' : '⤢';
+    stageExpandBtn.setAttribute('aria-pressed', String(expanded));
+    requestAnimationFrame(() => {
+      mCanvas.render();
+      quad3d.render();
+    });
+  });
+}
+
+// Zoom Controls (2D & 3D)
+document.getElementById('zoom-in').addEventListener('click', () => setZoom2D(state.zoom * 1.22));
+document.getElementById('zoom-out').addEventListener('click', () => setZoom2D(state.zoom / 1.22));
+zoomResetBtn.addEventListener('click', () => setZoom2D(1));
+
+document.getElementById('zoom3d-in').addEventListener('click', () => setZoom3D(state.zoom3d * 1.2));
+document.getElementById('zoom3d-out').addEventListener('click', () => setZoom3D(state.zoom3d / 1.2));
+zoom3dResetBtn.addEventListener('click', () => setZoom3D(1));
 
 // Matrix Update Logic
 function setMatrix(nextMatrix, resetMorph = true) {
@@ -372,8 +415,8 @@ document.querySelectorAll('.step-btn').forEach((btn) => {
 });
 
 document.getElementById('reset-identity').addEventListener('click', () => {
-  state.zoom = 1;
-  mCanvas.setState({ zoom: 1 });
+  setZoom2D(1);
+  setZoom3D(1);
   clearDescent();
   setMatrix([1, 0, 0, 1]);
   rotGenerator.value = '0';
@@ -397,8 +440,7 @@ QUICK_PRESETS.forEach((p) => {
   btn.className = 'chip-btn';
   btn.textContent = p.label;
   btn.addEventListener('click', () => {
-    state.zoom = 1;
-    mCanvas.setState({ zoom: 1 });
+    setZoom2D(1);
     clearDescent();
     setMatrix(p.matrix);
   });
@@ -413,8 +455,7 @@ QUAD_PRESETS.forEach((p) => {
   btn.className = 'preset-btn';
   btn.innerHTML = `<div>${p.label}</div><div class="tiny muted" style="font-weight:400;margin-top:2px">${p.note}</div>`;
   btn.addEventListener('click', () => {
-    state.zoom = p.zoom || 1;
-    mCanvas.setState({ zoom: state.zoom });
+    setZoom2D(p.zoom || 1);
     clearDescent();
     setMatrix(p.matrix);
   });
@@ -648,8 +689,7 @@ function renderHierarchyDetail(node) {
     <p class="small">${node.circleEffect}</p>
   `;
   document.getElementById('apply-node-preset').addEventListener('click', () => {
-    state.zoom = 1;
-    mCanvas.setState({ zoom: 1 });
+    setZoom2D(1);
     setMatrix(node.preset);
     setLens('circle');
     setTab('lab');
@@ -678,8 +718,7 @@ function renderHierarchyTree(activeSet, force = false) {
     `;
     btn.addEventListener('click', () => {
       state.selectedHierarchyId = node.id;
-      state.zoom = 1;
-      mCanvas.setState({ zoom: 1 });
+      setZoom2D(1);
       setMatrix(node.preset);
       renderHierarchyDetail(node);
     });

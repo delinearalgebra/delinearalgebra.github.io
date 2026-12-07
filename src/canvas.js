@@ -41,6 +41,8 @@ export class MatrixCanvas {
     this.dpr = Math.min(window.devicePixelRatio || 1, 2.5);
     this.dragTarget = null; // 'c1' | 'c2' | 'probe' | null
     this.hoverTarget = null;
+    this.pointers = new Map();
+    this.pinchLastDist = null;
 
     this._setupResizeObserver();
     this._setupPointerEvents();
@@ -141,8 +143,37 @@ export class MatrixCanvas {
       return Math.round(rounded * 100) / 100;
     };
 
+    this.canvas.addEventListener(
+      'wheel',
+      (e) => {
+        e.preventDefault();
+        const factor = Math.exp(-e.deltaY * 0.0014);
+        const nextZoom = Math.max(0.28, Math.min(4.5, this.state.zoom * factor));
+        if (Math.abs(nextZoom - this.state.zoom) > 1e-4) {
+          this.state.zoom = nextZoom;
+          this.callbacks.onZoomChange?.(nextZoom);
+          this.render();
+        }
+      },
+      { passive: false }
+    );
+
+    const getPinchDist = () => {
+      const pts = Array.from(this.pointers.values());
+      if (pts.length < 2) return 0;
+      return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    };
+
     this.canvas.addEventListener('pointerdown', (e) => {
       const pt = this._getCanvasCoords(e);
+      this.pointers.set(e.pointerId, pt);
+
+      if (this.pointers.size === 2) {
+        this.dragTarget = null;
+        this.pinchLastDist = getPinchDist();
+        return;
+      }
+
       const target = this._hitTest(pt.x, pt.y);
       if (target) {
         this.dragTarget = target;
@@ -154,6 +185,23 @@ export class MatrixCanvas {
 
     this.canvas.addEventListener('pointermove', (e) => {
       const pt = this._getCanvasCoords(e);
+      if (this.pointers.has(e.pointerId)) {
+        this.pointers.set(e.pointerId, pt);
+      }
+
+      if (this.pointers.size === 2) {
+        const dist = getPinchDist();
+        if (this.pinchLastDist && dist > 10) {
+          const factor = dist / this.pinchLastDist;
+          const nextZoom = Math.max(0.28, Math.min(4.5, this.state.zoom * factor));
+          this.state.zoom = nextZoom;
+          this.callbacks.onZoomChange?.(nextZoom);
+          this.render();
+        }
+        this.pinchLastDist = dist;
+        return;
+      }
+
       if (!this.dragTarget) {
         const hover = this._hitTest(pt.x, pt.y);
         if (hover !== this.hoverTarget) {
@@ -195,6 +243,10 @@ export class MatrixCanvas {
     });
 
     const endDrag = (e) => {
+      this.pointers.delete(e.pointerId);
+      if (this.pointers.size < 2) {
+        this.pinchLastDist = null;
+      }
       if (this.dragTarget) {
         this.dragTarget = null;
         try {
@@ -572,9 +624,25 @@ export class MatrixCanvas {
       this._drawArrow(origin.x, origin.y, c1.x, c1.y, pal.c1, 3, 10);
       this._drawArrow(origin.x, origin.y, c2.x, c2.y, pal.c2, 3, 10);
 
-      // Draggable handles on c1, c2
-      this._drawHandle(c1.x, c1.y, pal.c1, pal.handleBg, this.dragTarget === 'c1' || this.hoverTarget === 'c1', 'Aî');
-      this._drawHandle(c2.x, c2.y, pal.c2, pal.handleBg, this.dragTarget === 'c2' || this.hoverTarget === 'c2', 'Aĵ');
+      // Draggable handles on c1, c2 with live coordinate label when hovered/dragged
+      const c1Active = this.dragTarget === 'c1' || this.hoverTarget === 'c1';
+      const c2Active = this.dragTarget === 'c2' || this.hoverTarget === 'c2';
+      this._drawHandle(
+        c1.x,
+        c1.y,
+        pal.c1,
+        pal.handleBg,
+        c1Active,
+        c1Active ? `Aî (${formatNum(A[0], 2)}, ${formatNum(A[2], 2)})` : 'Aî'
+      );
+      this._drawHandle(
+        c2.x,
+        c2.y,
+        pal.c2,
+        pal.handleBg,
+        c2Active,
+        c2Active ? `Aĵ (${formatNum(A[1], 2)}, ${formatNum(A[3], 2)})` : 'Aĵ'
+      );
     }
 
     // 9. Interactive Probe Vector x(theta) -> Ax(theta)
@@ -585,6 +653,27 @@ export class MatrixCanvas {
 
       const spIn = this.worldToScreen(px, py);
       const spOut = this.worldToScreen(ax.x, ax.y);
+
+      // Subtle angle arc from +X to x(theta)
+      const normTheta = ((this.state.theta % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+      const arcR = Math.min(28, ppu * 0.34);
+      if (arcR > 10 && normTheta > 0.04) {
+        ctx.save();
+        ctx.strokeStyle = pal.probeIn;
+        ctx.fillStyle = pal.probeIn;
+        ctx.globalAlpha = 0.14;
+        ctx.beginPath();
+        ctx.moveTo(origin.x, origin.y);
+        ctx.arc(origin.x, origin.y, arcR, 0, -normTheta, true);
+        ctx.closePath();
+        ctx.fill();
+        ctx.globalAlpha = 0.55;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(origin.x, origin.y, arcR, 0, -normTheta, true);
+        ctx.stroke();
+        ctx.restore();
+      }
 
       // Mapping dashed line from x to Ax
       ctx.save();
@@ -613,13 +702,15 @@ export class MatrixCanvas {
       ctx.restore();
 
       // Draggable input handle x on unit circle
+      const probeActive = this.dragTarget === 'probe' || this.hoverTarget === 'probe';
+      const deg = Math.round((normTheta * 180) / Math.PI);
       this._drawHandle(
         spIn.x,
         spIn.y,
         pal.probeIn,
         pal.handleBg,
-        this.dragTarget === 'probe' || this.hoverTarget === 'probe',
-        'x'
+        probeActive,
+        probeActive ? `x · ${deg}°` : 'x'
       );
     }
 

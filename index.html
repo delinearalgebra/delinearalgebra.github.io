@@ -72,6 +72,15 @@
               <button type="button" class="mini-seg" data-rmode="3d">3D</button>
               <button type="button" class="mini-seg" data-rmode="2d">2D</button>
             </div>
+            <button
+              id="stage-expand-btn"
+              class="tool-icon-btn"
+              type="button"
+              aria-label="Увеличить или свернуть сцену"
+              title="Размер сцены"
+            >
+              ⤢
+            </button>
           </div>
         </div>
 
@@ -91,7 +100,7 @@
             <div class="canvas-zoom-controls">
               <button id="zoom-in" class="zoom-btn" type="button" aria-label="Приблизить">+</button>
               <button id="zoom-out" class="zoom-btn" type="button" aria-label="Отдалить">−</button>
-              <button id="zoom-reset" class="zoom-btn" type="button" aria-label="Сбросить масштаб">⟲</button>
+              <button id="zoom-reset" class="zoom-btn zoom-pct" type="button" aria-label="Сбросить масштаб" title="Сбросить масштаб">100%</button>
             </div>
 
             <div class="canvas-hud">
@@ -114,6 +123,12 @@
               <button id="qf-descent-btn" type="button" class="cam-btn accent-cam">
                 ● Шарик ML
               </button>
+            </div>
+
+            <div class="canvas-zoom-controls canvas-zoom-3d">
+              <button id="zoom3d-in" class="zoom-btn" type="button" aria-label="Приблизить 3D">+</button>
+              <button id="zoom3d-out" class="zoom-btn" type="button" aria-label="Отдалить 3D">−</button>
+              <button id="zoom3d-reset" class="zoom-btn zoom-pct" type="button" aria-label="Сбросить 3D масштаб" title="Сбросить 3D масштаб">100%</button>
             </div>
 
             <div class="canvas-hud">

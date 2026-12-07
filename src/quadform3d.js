@@ -3,9 +3,10 @@ import { applyMatrix, classifyQuadraticForm, formatNum, lerpMatrix, quadraticFor
 const IDENTITY = [1, 0, 0, 1];
 
 export class QuadForm3D {
-  constructor(canvasEl) {
+  constructor(canvasEl, callbacks = {}) {
     this.canvas = canvasEl;
     this.ctx = canvasEl.getContext('2d');
+    this.callbacks = callbacks;
     this.state = {
       matrix: [1.4, 0.5, 0.2, 1.1],
       morphT: 1,
@@ -13,6 +14,7 @@ export class QuadForm3D {
       theme: 'light',
       yaw: -0.68,
       pitch: 0.52,
+      zoom: 1,
       descentPath: [], // array of {x, y, z}
     };
     this.width = 0;
@@ -20,6 +22,12 @@ export class QuadForm3D {
     this.dpr = Math.min(window.devicePixelRatio || 1, 2.5);
     this.dragging = false;
     this.lastPt = null;
+    this.pointers = new Map();
+    this.pinchLastDist = null;
+    this.velYaw = 0;
+    this.velPitch = 0;
+    this.camAnim = null;
+    this._raf = null;
 
     this._setupResizeObserver();
     this._setupPointer();
@@ -30,18 +38,56 @@ export class QuadForm3D {
     this.render();
   }
 
+  _ensureLoop() {
+    if (this._raf) return;
+    let last = performance.now();
+    const tick = (now) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      let active = false;
+
+      if (this.camAnim) {
+        this.camAnim.t = Math.min(1, this.camAnim.t + dt * 4.2);
+        const ease = 1 - Math.pow(1 - this.camAnim.t, 3);
+        this.state.yaw = this.camAnim.sy + (this.camAnim.ty - this.camAnim.sy) * ease;
+        this.state.pitch = this.camAnim.sp + (this.camAnim.tp - this.camAnim.sp) * ease;
+        if (this.camAnim.t >= 1) this.camAnim = null;
+        active = true;
+      } else if (!this.dragging && (Math.abs(this.velYaw) > 1e-4 || Math.abs(this.velPitch) > 1e-4)) {
+        this.state.yaw += this.velYaw;
+        this.state.pitch = Math.max(0.1, Math.min(1.565, this.state.pitch + this.velPitch));
+        const damp = Math.pow(0.88, dt * 60);
+        this.velYaw *= damp;
+        this.velPitch *= damp;
+        if (Math.abs(this.velYaw) < 2e-4) this.velYaw = 0;
+        if (Math.abs(this.velPitch) < 2e-4) this.velPitch = 0;
+        active = true;
+      }
+
+      this.render();
+      if (active) {
+        this._raf = requestAnimationFrame(tick);
+      } else {
+        this._raf = null;
+      }
+    };
+    this._raf = requestAnimationFrame(tick);
+  }
+
   setView(mode) {
+    this.velYaw = 0;
+    this.velPitch = 0;
+    let ty = -0.68;
+    let tp = 0.52;
     if (mode === 'top') {
-      this.state.yaw = 0;
-      this.state.pitch = 1.565;
+      ty = 0;
+      tp = 1.565;
     } else if (mode === 'side') {
-      this.state.yaw = -0.35;
-      this.state.pitch = 0.16;
-    } else {
-      this.state.yaw = -0.68;
-      this.state.pitch = 0.52;
+      ty = -0.35;
+      tp = 0.16;
     }
-    this.render();
+    this.camAnim = { sy: this.state.yaw, sp: this.state.pitch, ty, tp, t: 0 };
+    this._ensureLoop();
   }
 
   _setupResizeObserver() {
@@ -61,26 +107,83 @@ export class QuadForm3D {
   }
 
   _setupPointer() {
+    this.canvas.addEventListener(
+      'wheel',
+      (e) => {
+        e.preventDefault();
+        const factor = Math.exp(-e.deltaY * 0.0014);
+        const nextZoom = Math.max(0.5, Math.min(2.6, this.state.zoom * factor));
+        if (Math.abs(nextZoom - this.state.zoom) > 1e-4) {
+          this.state.zoom = nextZoom;
+          this.callbacks.onZoomChange?.(nextZoom);
+          this.render();
+        }
+      },
+      { passive: false }
+    );
+
+    const getPinchDist = () => {
+      const pts = Array.from(this.pointers.values());
+      if (pts.length < 2) return 0;
+      return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    };
+
     this.canvas.addEventListener('pointerdown', (e) => {
+      this.camAnim = null;
+      this.velYaw = 0;
+      this.velPitch = 0;
+      this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (this.pointers.size === 2) {
+        this.dragging = false;
+        this.pinchLastDist = getPinchDist();
+        return;
+      }
+
       this.dragging = true;
       this.lastPt = { x: e.clientX, y: e.clientY };
       this.canvas.setPointerCapture(e.pointerId);
     });
     this.canvas.addEventListener('pointermove', (e) => {
+      if (this.pointers.has(e.pointerId)) {
+        this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      }
+      if (this.pointers.size === 2) {
+        const dist = getPinchDist();
+        if (this.pinchLastDist && dist > 10) {
+          const factor = dist / this.pinchLastDist;
+          const nextZoom = Math.max(0.5, Math.min(2.6, this.state.zoom * factor));
+          this.state.zoom = nextZoom;
+          this.callbacks.onZoomChange?.(nextZoom);
+          this.render();
+        }
+        this.pinchLastDist = dist;
+        return;
+      }
+
       if (!this.dragging || !this.lastPt) return;
       const dx = e.clientX - this.lastPt.x;
       const dy = e.clientY - this.lastPt.y;
       this.lastPt = { x: e.clientX, y: e.clientY };
-      this.state.yaw += dx * 0.01;
-      this.state.pitch = Math.max(0.1, Math.min(1.565, this.state.pitch + dy * 0.01));
+      const dyaw = dx * 0.01;
+      const dpitch = dy * 0.01;
+      this.state.yaw += dyaw;
+      this.state.pitch = Math.max(0.1, Math.min(1.565, this.state.pitch + dpitch));
+      this.velYaw = dyaw * 0.55;
+      this.velPitch = dpitch * 0.55;
       this.render();
     });
     const end = (e) => {
+      this.pointers.delete(e.pointerId);
+      if (this.pointers.size < 2) this.pinchLastDist = null;
       if (this.dragging) {
         this.dragging = false;
         try {
           this.canvas.releasePointerCapture(e.pointerId);
         } catch {}
+        if (Math.abs(this.velYaw) > 0.002 || Math.abs(this.velPitch) > 0.002) {
+          this._ensureLoop();
+        }
       }
     };
     this.canvas.addEventListener('pointerup', end);
@@ -102,7 +205,7 @@ export class QuadForm3D {
     const py = -ry * sp - rz * cp;
     const depth = ry * cp - rz * sp;
 
-    const scale = Math.min(this.width, this.height) * 0.29;
+    const scale = Math.min(this.width, this.height) * 0.29 * this.state.zoom;
     const persp = 5.0 / (5.0 + depth * 0.35);
     return {
       sx: this.width * 0.5 + rx * scale * persp,
@@ -369,7 +472,7 @@ export class QuadForm3D {
     ctx.lineWidth = 3;
     ctx.strokeStyle = dark ? '#09090b' : '#fafaf9';
     const zTxt = `z = ${formatNum(pz, 2)}`;
-    const ztx = Math.min(this.width - 68, pTop.sx + 8);
+    const ztx = Math.min(this.width - 102, pTop.sx + 8);
     const zty = Math.max(46, pTop.sy - 6);
     ctx.strokeText(zTxt, ztx, zty);
     ctx.fillStyle = dark ? '#fde047' : '#92400e';
