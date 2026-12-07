@@ -47,13 +47,16 @@
         <div class="stage-header">
           <div class="lens-switch" role="tablist" aria-label="Оптика визуализации">
             <button class="lens-btn active" role="tab" aria-selected="true" data-lens="circle">
-              1. Окружность
+              <span class="lens-num">1. </span>Окружность
             </button>
             <button class="lens-btn" role="tab" aria-selected="false" data-lens="shadow">
-              2. Луч и тень
+              <span class="lens-num">2. </span>Луч и тень
             </button>
             <button class="lens-btn" role="tab" aria-selected="false" data-lens="relief">
-              3. Рельеф xᵀAx
+              <span class="lens-num">3. </span>Рельеф xᵀAx
+            </button>
+            <button class="lens-btn" role="tab" aria-selected="false" data-lens="gauss">
+              <span class="lens-num">4. </span>Гаусс 𝒩
             </button>
           </div>
 
@@ -97,6 +100,7 @@
           <!-- 2D Plane Pane -->
           <div class="viewport-pane pane-2d">
             <canvas id="matrix-canvas"></canvas>
+            <canvas id="gauss2d-canvas" class="hidden"></canvas>
 
             <div class="canvas-legend" id="canvas-legend">
               <span class="leg-item"><i class="dot dot-c1"></i>Aî</span>
@@ -112,15 +116,16 @@
             </div>
 
             <div class="canvas-hud">
-              <span class="hud-pill">det <strong id="hud-det">1.44</strong></span>
-              <span class="hud-pill">rank <strong id="hud-rank">2</strong></span>
+              <span class="hud-pill"><span id="hud-first-label">det</span> <strong id="hud-det">1.44</strong></span>
+              <span class="hud-pill"><span id="hud-second-label">rank</span> <strong id="hud-rank">2</strong></span>
               <span class="hud-pill" id="hud-third-wrap"><span id="hud-third-label">‖Ax‖</span> <strong id="hud-third">1.64</strong></span>
             </div>
           </div>
 
-          <!-- 3D Surface Pane (Shown in Relief Lens) -->
+          <!-- 3D Surface Pane (Shown in Relief & Gauss Lenses) -->
           <div class="viewport-pane pane-3d">
             <canvas id="quad3d-canvas"></canvas>
+            <canvas id="gauss3d-canvas" class="hidden"></canvas>
 
             <div class="canvas3d-toolbar">
               <div class="cam-pills">
@@ -141,7 +146,7 @@
 
             <div class="canvas-hud">
               <span class="hud-pill" id="hud-qf-kind">Чаша</span>
-              <span class="hud-pill">z = <strong id="hud-qf-z">1.45</strong></span>
+              <span class="hud-pill"><span id="hud-qf-z-prefix">z</span> = <strong id="hud-qf-z">1.45</strong></span>
             </div>
           </div>
         </div>
@@ -179,17 +184,37 @@
               </button>
             </div>
           </div>
+
+          <!-- Mode 4 Footer: Gauss Sampling & Correlation -->
+          <div id="footer-gauss" class="footer-band hidden">
+            <button id="gauss-resample-btn" class="play-btn" type="button" title="Сгенерировать новую выборку 260 точек">🎲</button>
+            <div class="slider-group">
+              <div class="slider-label-row">
+                <span>Корреляция ρ (наклон облака)</span>
+                <span id="gauss-rho-footer-val" class="mono">0.68</span>
+              </div>
+              <input id="gauss-rho-footer" type="range" min="-0.95" max="0.95" step="0.01" value="0.68" />
+            </div>
+            <div class="footer-quick-actions">
+              <button id="gauss-slice-toggle" type="button" class="quick-pill" title="Показать условное распределение p(y | x)">
+                Срез p(y|x)
+              </button>
+            </div>
+          </div>
         </div>
       </section>
 
-      <!-- Right / Bottom Guided Panel (3 Chapters) -->
+      <!-- Right / Bottom Guided Panel (4 Chapters) -->
       <aside class="panel-column" aria-label="Управление и обучение">
-        <nav class="tab-bar" role="tablist">
+        <nav class="tab-bar tab-bar-4" role="tablist">
           <button class="tab-btn active" role="tab" aria-selected="true" data-tab="lab">
             Лаборатория
           </button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="gauss">
+            Гаусс 𝒩
+          </button>
           <button class="tab-btn" role="tab" aria-selected="false" data-tab="atlas">
-            Атлас типов
+            Атлас
           </button>
           <button class="tab-btn" role="tab" aria-selected="false" data-tab="practice">
             Практика <span id="challenge-badge" class="mini-badge">0/7</span>
@@ -357,7 +382,99 @@
             </div>
           </section>
 
-          <!-- CHAPTER 2: ATLAS OF MATRIX TYPES & QUADRATIC FORMS -->
+          <!-- CHAPTER 2: MULTIVARIATE NORMAL DISTRIBUTION N(mu, Sigma) -->
+          <section id="tab-gauss" class="tab-pane" role="tabpanel">
+            <div class="card insight-card">
+              <div class="insight-kicker">Многомерный Гаусс 𝒩(μ, Σ) как линейное отображение</div>
+              <p class="small">
+                Вектор <strong>y = μ + L·z</strong> превращает круглый стандартный шум <strong>z ~ 𝒩(0, I)</strong>
+                в вытянутый и наклонённый эллипс ковариации <strong>Σ = L·Lᵀ</strong>. Тяни центр <strong>μ</strong> и точку <strong>y</strong> прямо на сцене!
+              </p>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h2>Параметры 𝒩(μ, Σ)</h2>
+                <button id="gauss-from-matrix" class="text-btn" type="button" title="Взять ковариацию Σ = AAᵀ из Матрицы A">
+                  Σ = AAᵀ из A
+                </button>
+              </div>
+
+              <div class="qf-sliders">
+                <div class="qf-slider-row">
+                  <div class="slider-label-row">
+                    <span>Корреляция ρ</span>
+                    <span id="gauss-rho-val" class="mono">0.68</span>
+                  </div>
+                  <input id="gauss-rho-slider" type="range" min="-0.95" max="0.95" step="0.01" value="0.68" />
+                </div>
+
+                <div class="gauss-pair-grid">
+                  <div class="qf-slider-row">
+                    <div class="slider-label-row">
+                      <span>Разброс σₓ</span>
+                      <span id="gauss-sx-val" class="mono">1.15</span>
+                    </div>
+                    <input id="gauss-sx-slider" type="range" min="0.25" max="2.2" step="0.05" value="1.15" />
+                  </div>
+                  <div class="qf-slider-row">
+                    <div class="slider-label-row">
+                      <span>Разброс σᵧ</span>
+                      <span id="gauss-sy-val" class="mono">0.90</span>
+                    </div>
+                    <input id="gauss-sy-slider" type="range" min="0.25" max="2.2" step="0.05" value="0.9" />
+                  </div>
+                  <div class="qf-slider-row">
+                    <div class="slider-label-row">
+                      <span>Центр μₓ</span>
+                      <span id="gauss-mux-val" class="mono">0</span>
+                    </div>
+                    <input id="gauss-mux-slider" type="range" min="-2" max="2" step="0.05" value="0" />
+                  </div>
+                  <div class="qf-slider-row">
+                    <div class="slider-label-row">
+                      <span>Центр μᵧ</span>
+                      <span id="gauss-muy-val" class="mono">0</span>
+                    </div>
+                    <input id="gauss-muy-slider" type="range" min="-2" max="2" step="0.05" value="0" />
+                  </div>
+                </div>
+              </div>
+
+              <div class="gauss-toggles-row">
+                <label class="tool-chip">
+                  <input id="gauss-scatter-chk" type="checkbox" checked />
+                  <span>Выборка 260</span>
+                </label>
+                <label class="tool-chip">
+                  <input id="gauss-marginals-chk" type="checkbox" checked />
+                  <span>Маргиналы p(x), p(y)</span>
+                </label>
+                <label class="tool-chip">
+                  <input id="gauss-slice-chk" type="checkbox" />
+                  <span>Срез p(y|x)</span>
+                </label>
+              </div>
+            </div>
+
+            <div id="gauss-story-card" class="card story-card"></div>
+
+            <div class="card">
+              <div class="card-head">
+                <h3>Матрица Σ и расстояние Махаланобиса</h3>
+              </div>
+              <div id="gauss-math-box" class="spectral-box" style="margin-top:0"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h3>Готовые сценарии</h3>
+              </div>
+              <div id="gauss-presets" class="chip-grid"></div>
+            </div>
+          </section>
+
+          <!-- CHAPTER 3: ATLAS OF MATRIX TYPES & QUADRATIC FORMS -->
           <section id="tab-atlas" class="tab-pane" role="tabpanel">
             <div class="card insight-card">
               <div class="insight-kicker">Единая картина линейной алгебры</div>

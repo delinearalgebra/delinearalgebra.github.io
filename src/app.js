@@ -7,6 +7,15 @@ import {
   findHierarchyNode,
 } from './catalog.js';
 import {
+  Gauss2DCanvas,
+  Gauss3DCanvas,
+  buildGaussianParams,
+  conditionalYGivenX,
+  gaussianPdf2D,
+  mahalanobisSq,
+  paramsFromMatrixA,
+} from './gauss.js';
+import {
   applyMatrix,
   classifyMatrix,
   classifyQuadraticForm,
@@ -30,7 +39,9 @@ const state = {
   theta: Math.PI / 5,
   zoom: 1,
   zoom3d: 1,
-  lens: 'circle', // 'circle' | 'shadow' | 'relief'
+  gaussZoom2d: 1,
+  gaussZoom3d: 1,
+  lens: 'circle', // 'circle' | 'shadow' | 'relief' | 'gauss'
   reliefMode: window.innerWidth < 760 ? '3d' : 'both', // 'both' | '3d' | '2d'
   userPickedReliefMode: false,
   showGrid: true,
@@ -39,6 +50,19 @@ const state = {
   solvedChallenges: new Set(),
   isMorphPlaying: false,
   isSpinPlaying: false,
+  gauss: {
+    muX: 0,
+    muY: 0,
+    sigmaX: 1.15,
+    sigmaY: 0.9,
+    rho: 0.68,
+    probeX: 1.25,
+    probeY: 0.85,
+    sliceX: 0.8,
+    showSlice: false,
+    showScatter: true,
+    showMarginals: true,
+  },
 };
 
 try {
@@ -71,14 +95,21 @@ const wrapGridToggle = document.getElementById('wrap-grid-toggle');
 const wrapSVDToggle = document.getElementById('wrap-svd-toggle');
 const reliefModeSwitch = document.getElementById('relief-mode-switch');
 
+const hudFirstLabel = document.getElementById('hud-first-label');
+const hudSecondLabel = document.getElementById('hud-second-label');
 const hudDet = document.getElementById('hud-det');
 const hudRank = document.getElementById('hud-rank');
 const hudThirdLabel = document.getElementById('hud-third-label');
 const hudThird = document.getElementById('hud-third');
 const hudQfKind = document.getElementById('hud-qf-kind');
+const hudQfZPrefix = document.getElementById('hud-qf-z-prefix');
 const hudQfZ = document.getElementById('hud-qf-z');
 const statusPill = document.getElementById('live-status-pill');
 const liveTags = document.getElementById('live-tags');
+const gauss2dEl = document.getElementById('gauss2d-canvas');
+const gauss3dEl = document.getElementById('gauss3d-canvas');
+const quad3dEl = document.getElementById('quad3d-canvas');
+const qfDescentBtn = document.getElementById('qf-descent-btn');
 
 let alignAnim = null;
 let thetaAnim = null;
@@ -96,22 +127,34 @@ const stageColumn = document.querySelector('.stage-column');
 const stageExpandBtn = document.getElementById('stage-expand-btn');
 
 function updateZoom2DLabel() {
-  if (zoomResetBtn) zoomResetBtn.textContent = `${Math.round(state.zoom * 100)}%`;
+  const z = state.lens === 'gauss' ? state.gaussZoom2d : state.zoom;
+  if (zoomResetBtn) zoomResetBtn.textContent = `${Math.round(z * 100)}%`;
 }
 
 function updateZoom3DLabel() {
-  if (zoom3dResetBtn) zoom3dResetBtn.textContent = `${Math.round(state.zoom3d * 100)}%`;
+  const z = state.lens === 'gauss' ? state.gaussZoom3d : state.zoom3d;
+  if (zoom3dResetBtn) zoom3dResetBtn.textContent = `${Math.round(z * 100)}%`;
 }
 
 function setZoom2D(nextZoom) {
-  state.zoom = Math.max(0.28, Math.min(4.5, nextZoom));
-  mCanvas.setState({ zoom: state.zoom });
+  if (state.lens === 'gauss') {
+    state.gaussZoom2d = Math.max(0.35, Math.min(3.5, nextZoom));
+    gauss2d.setState({ zoom: state.gaussZoom2d });
+  } else {
+    state.zoom = Math.max(0.28, Math.min(4.5, nextZoom));
+    mCanvas.setState({ zoom: state.zoom });
+  }
   updateZoom2DLabel();
 }
 
 function setZoom3D(nextZoom) {
-  state.zoom3d = Math.max(0.5, Math.min(2.6, nextZoom));
-  quad3d.setState({ zoom: state.zoom3d });
+  if (state.lens === 'gauss') {
+    state.gaussZoom3d = Math.max(0.5, Math.min(2.6, nextZoom));
+    gauss3d.setState({ zoom: state.gaussZoom3d });
+  } else {
+    state.zoom3d = Math.max(0.5, Math.min(2.6, nextZoom));
+    quad3d.setState({ zoom: state.zoom3d });
+  }
   updateZoom3DLabel();
 }
 
@@ -138,9 +181,37 @@ const mCanvas = new MatrixCanvas(canvasEl, {
   },
 });
 
-const quad3d = new QuadForm3D(document.getElementById('quad3d-canvas'), {
+const quad3d = new QuadForm3D(quad3dEl, {
   onZoomChange(nextZoom) {
     state.zoom3d = nextZoom;
+    updateZoom3DLabel();
+  },
+});
+const gauss2d = new Gauss2DCanvas(gauss2dEl, {
+  onMeanChange(muX, muY) {
+    state.gauss.muX = muX;
+    state.gauss.muY = muY;
+    gauss3d.setState({ muX, muY }, true);
+    syncGaussUI();
+  },
+  onProbeChange(probeX, probeY) {
+    state.gauss.probeX = probeX;
+    state.gauss.probeY = probeY;
+    gauss3d.setState({ probeX, probeY }, true);
+    syncGaussUI();
+  },
+  onSliceChange(sliceX) {
+    state.gauss.sliceX = sliceX;
+    syncGaussUI();
+  },
+  onZoomChange(nextZoom) {
+    state.gaussZoom2d = nextZoom;
+    updateZoom2DLabel();
+  },
+});
+const gauss3d = new Gauss3DCanvas(gauss3dEl, {
+  onZoomChange(nextZoom) {
+    state.gaussZoom3d = nextZoom;
     updateZoom3DLabel();
   },
 });
@@ -157,6 +228,8 @@ function setTheme(theme) {
   document.body.setAttribute('data-theme', theme);
   mCanvas.setState({ theme });
   quad3d.setState({ theme });
+  gauss2d.setState({ theme });
+  gauss3d.setState({ theme });
   shadowWave.setState({ theme });
   try {
     localStorage.setItem('la_theme_v1', theme);
@@ -173,10 +246,11 @@ themeBtn.addEventListener('click', () => {
   setTheme(cur === 'light' ? 'dark' : 'light');
 });
 
-// Lens Switching (The Core Spine: 1. Circle | 2. Shadow | 3. Relief)
+// Lens Switching (1. Circle | 2. Shadow | 3. Relief | 4. Gauss)
 const lensBtns = Array.from(document.querySelectorAll('.lens-btn'));
 const footerCircle = document.getElementById('footer-circle');
 const footerTheta = document.getElementById('footer-theta');
+const footerGauss = document.getElementById('footer-gauss');
 const ctxCircle = document.getElementById('lab-ctx-circle');
 const ctxShadow = document.getElementById('lab-ctx-shadow');
 const ctxRelief = document.getElementById('lab-ctx-relief');
@@ -198,6 +272,12 @@ function updateCanvasLegend() {
       <span class="leg-item"><i class="dot dot-probe"></i>x → Ax</span>
       <span class="leg-item"><i class="dot dot-shadow"></i>Тень xᵀAx</span>
       <span class="leg-item"><i class="dot dot-ellipse"></i>Образ S¹</span>
+    `;
+  } else if (state.lens === 'gauss') {
+    canvasLegend.innerHTML = `
+      <span class="leg-item"><i class="dot dot-ellipse"></i>μ и 1σ–3σ</span>
+      <span class="leg-item"><i class="dot dot-probe"></i>Точка y (dₘ)</span>
+      <span class="leg-item"><i class="dot dot-c2"></i>Оси Σ</span>
     `;
   } else {
     canvasLegend.innerHTML = `
@@ -230,7 +310,7 @@ function applyCanvasLayersForLens() {
       contours: false,
       shadow: true,
     });
-  } else {
+  } else if (state.lens === 'relief') {
     mCanvas.setLayers({
       grid: false,
       basis: false,
@@ -250,12 +330,17 @@ function setReliefMode(rmode) {
   stageViewport.setAttribute('data-rmode', rmode);
   reliefSegBtns.forEach((b) => b.classList.toggle('active', b.dataset.rmode === rmode));
   requestAnimationFrame(() => {
-    mCanvas.render();
-    quad3d.render();
+    if (state.lens === 'gauss') {
+      gauss2d.render();
+      gauss3d.render();
+    } else {
+      mCanvas.render();
+      quad3d.render();
+    }
   });
 }
 
-function setLens(lens) {
+function setLens(lens, syncTab = true) {
   state.lens = lens;
   stageViewport.setAttribute('data-lens', lens);
   lensBtns.forEach((b) => {
@@ -264,32 +349,66 @@ function setLens(lens) {
     b.setAttribute('aria-selected', String(active));
   });
 
+  const isGauss = lens === 'gauss';
+  const isSplit = lens === 'relief' || isGauss;
+
+  // Toggle 2D/3D canvas pairs
+  canvasEl.classList.toggle('hidden', isGauss);
+  quad3dEl.classList.toggle('hidden', isGauss);
+  gauss2dEl.classList.toggle('hidden', !isGauss);
+  gauss3dEl.classList.toggle('hidden', !isGauss);
+  if (qfDescentBtn) qfDescentBtn.classList.toggle('hidden', isGauss);
+
   // Stage Header Tools
-  const isRelief = lens === 'relief';
-  wrapGridToggle.classList.toggle('hidden', isRelief);
+  wrapGridToggle.classList.toggle('hidden', isSplit);
   wrapSVDToggle.classList.toggle('hidden', lens !== 'circle');
-  reliefModeSwitch.classList.toggle('hidden', !isRelief);
+  reliefModeSwitch.classList.toggle('hidden', !isSplit);
 
   // Stage Footer
   footerCircle.classList.toggle('hidden', lens !== 'circle');
-  footerTheta.classList.toggle('hidden', lens === 'circle');
+  footerTheta.classList.toggle('hidden', lens !== 'shadow' && lens !== 'relief');
+  footerGauss.classList.toggle('hidden', !isGauss);
 
   // Lab Context Blocks
   ctxCircle.classList.toggle('hidden', lens !== 'circle');
   ctxShadow.classList.toggle('hidden', lens !== 'shadow');
   ctxRelief.classList.toggle('hidden', lens !== 'relief');
 
-  if (lens === 'relief' && !state.userPickedReliefMode) {
-    setReliefMode(window.innerWidth < 760 ? '3d' : 'both');
+  if (isSplit && !state.userPickedReliefMode) {
+    if (window.innerWidth < 760) {
+      setReliefMode(isGauss ? '2d' : '3d');
+    } else {
+      setReliefMode('both');
+    }
   }
 
-  applyCanvasLayersForLens();
-  syncDerivedUI();
+  updateZoom2DLabel();
+  updateZoom3DLabel();
+
+  if (isGauss) {
+    updateCanvasLegend();
+    syncGaussUI();
+    if (syncTab) setTab('gauss', false);
+  } else {
+    hudFirstLabel.textContent = 'det';
+    hudSecondLabel.textContent = 'rank';
+    if (hudQfZPrefix) hudQfZPrefix.textContent = 'z';
+    applyCanvasLayersForLens();
+    syncDerivedUI();
+    if (syncTab && document.querySelector('.tab-btn.active')?.dataset.tab === 'gauss') {
+      setTab('lab', false);
+    }
+  }
 
   requestAnimationFrame(() => {
-    mCanvas.render();
-    if (lens === 'relief') quad3d.render();
-    if (lens === 'shadow') shadowWave.render();
+    if (isGauss) {
+      gauss2d.render();
+      gauss3d.render();
+    } else {
+      mCanvas.render();
+      if (lens === 'relief') quad3d.render();
+      if (lens === 'shadow') shadowWave.render();
+    }
   });
 }
 
@@ -314,10 +433,10 @@ toggleSVD.addEventListener('change', () => {
   applyCanvasLayersForLens();
 });
 
-// Panel Chapter Tabs (Lab | Atlas | Practice)
+// Panel Chapter Tabs (Lab | Gauss | Atlas | Practice)
 const tabBtns = Array.from(document.querySelectorAll('.tab-btn'));
 const tabPanes = Array.from(document.querySelectorAll('.tab-pane'));
-function setTab(tabName) {
+function setTab(tabName, syncLens = true) {
   tabBtns.forEach((b) => {
     const active = b.dataset.tab === tabName;
     b.classList.toggle('active', active);
@@ -326,6 +445,13 @@ function setTab(tabName) {
   tabPanes.forEach((pane) => {
     pane.classList.toggle('active', pane.id === `tab-${tabName}`);
   });
+  if (syncLens) {
+    if (tabName === 'gauss' && state.lens !== 'gauss') {
+      setLens('gauss', false);
+    } else if (tabName === 'lab' && state.lens === 'gauss') {
+      setLens('circle', false);
+    }
+  }
   if (tabName === 'lab' && state.lens === 'shadow') {
     requestAnimationFrame(() => shadowWave.render());
   }
@@ -335,7 +461,7 @@ tabBtns.forEach((btn) => {
   btn.addEventListener('click', () => setTab(btn.dataset.tab));
 });
 
-  // Mobile & Tablet Fullscreen Stage Toggle
+// Mobile & Tablet Fullscreen Stage Toggle
 if (stageExpandBtn && stageColumn) {
   stageExpandBtn.addEventListener('click', () => {
     const expanded = stageColumn.classList.toggle('expanded');
@@ -343,8 +469,13 @@ if (stageExpandBtn && stageColumn) {
     stageExpandBtn.textContent = expanded ? '✕' : '⤢';
     stageExpandBtn.setAttribute('aria-pressed', String(expanded));
     requestAnimationFrame(() => {
-      mCanvas.render();
-      quad3d.render();
+      if (state.lens === 'gauss') {
+        gauss2d.render();
+        gauss3d.render();
+      } else {
+        mCanvas.render();
+        quad3d.render();
+      }
     });
   });
 }
@@ -352,7 +483,18 @@ if (stageExpandBtn && stageColumn) {
 const fsResetBtn = document.getElementById('fs-reset-btn');
 if (fsResetBtn) {
   fsResetBtn.addEventListener('click', () => {
-    document.getElementById('reset-identity').click();
+    if (state.lens === 'gauss') {
+      state.gauss.muX = 0;
+      state.gauss.muY = 0;
+      state.gauss.sigmaX = 1;
+      state.gauss.sigmaY = 1;
+      state.gauss.rho = 0;
+      setZoom2D(1);
+      setZoom3D(1);
+      applyGaussState(false);
+    } else {
+      document.getElementById('reset-identity').click();
+    }
   });
 }
 
@@ -543,13 +685,187 @@ document.getElementById('qf-align-axes').addEventListener('click', () => {
   alignAnim = { l1: qf.l1, l2: qf.l2, startAlpha: qf.angleDeg, progress: 0 };
 });
 
-// 3D Camera Buttons
+// 3D Camera Buttons (Shared for Quadratic Relief & Gauss 3D Bell)
 const camBtns = Array.from(document.querySelectorAll('[data-3dview]'));
 camBtns.forEach((btn) => {
   btn.addEventListener('click', () => {
     camBtns.forEach((b) => b.classList.toggle('active', b === btn));
-    quad3d.setView(btn.dataset['3dview']);
+    const view = btn.dataset['3dview'];
+    quad3d.setView(view);
+    gauss3d.setView(view);
   });
+});
+
+// ============================================================================
+// CHAPTER: MULTIVARIATE NORMAL DISTRIBUTION N(mu, Sigma)
+// ============================================================================
+const gRhoSlider = document.getElementById('gauss-rho-slider');
+const gRhoFooter = document.getElementById('gauss-rho-footer');
+const gSxSlider = document.getElementById('gauss-sx-slider');
+const gSySlider = document.getElementById('gauss-sy-slider');
+const gMuxSlider = document.getElementById('gauss-mux-slider');
+const gMuySlider = document.getElementById('gauss-muy-slider');
+const gRhoVal = document.getElementById('gauss-rho-val');
+const gRhoFooterVal = document.getElementById('gauss-rho-footer-val');
+const gSxVal = document.getElementById('gauss-sx-val');
+const gSyVal = document.getElementById('gauss-sy-val');
+const gMuxVal = document.getElementById('gauss-mux-val');
+const gMuyVal = document.getElementById('gauss-muy-val');
+const gScatterChk = document.getElementById('gauss-scatter-chk');
+const gMarginalsChk = document.getElementById('gauss-marginals-chk');
+const gSliceChk = document.getElementById('gauss-slice-chk');
+const gSliceFooterBtn = document.getElementById('gauss-slice-toggle');
+
+function applyGaussState(immediate = false) {
+  gauss2d.setState({ ...state.gauss }, immediate);
+  gauss3d.setState({ ...state.gauss }, immediate);
+  syncGaussUI();
+}
+
+function syncGaussUI() {
+  const gs = state.gauss;
+  const g = buildGaussianParams(gs);
+  const dM = Math.sqrt(mahalanobisSq(g, gs.probeX, gs.probeY));
+  const euclid = Math.hypot(gs.probeX - g.muX, gs.probeY - g.muY);
+  const pVal = gaussianPdf2D(g, gs.probeX, gs.probeY);
+
+  if (document.activeElement !== gRhoSlider) gRhoSlider.value = String(gs.rho);
+  if (document.activeElement !== gRhoFooter) gRhoFooter.value = String(gs.rho);
+  if (document.activeElement !== gSxSlider) gSxSlider.value = String(gs.sigmaX);
+  if (document.activeElement !== gSySlider) gSySlider.value = String(gs.sigmaY);
+  if (document.activeElement !== gMuxSlider) gMuxSlider.value = String(gs.muX);
+  if (document.activeElement !== gMuySlider) gMuySlider.value = String(gs.muY);
+
+  gRhoVal.textContent = formatNum(gs.rho, 2);
+  gRhoFooterVal.textContent = formatNum(gs.rho, 2);
+  gSxVal.textContent = formatNum(gs.sigmaX, 2);
+  gSyVal.textContent = formatNum(gs.sigmaY, 2);
+  gMuxVal.textContent = formatNum(gs.muX, 2);
+  gMuyVal.textContent = formatNum(gs.muY, 2);
+
+  gScatterChk.checked = gs.showScatter;
+  gMarginalsChk.checked = gs.showMarginals;
+  gSliceChk.checked = gs.showSlice;
+  gSliceFooterBtn.classList.toggle('active', gs.showSlice);
+
+  if (state.lens === 'gauss') {
+    hudFirstLabel.textContent = 'det Σ';
+    hudDet.textContent = formatNum(g.det, 2);
+    hudSecondLabel.textContent = 'ρ';
+    hudRank.textContent = formatNum(g.rho, 2);
+    hudThirdLabel.textContent = 'dₘ(y)';
+    hudThird.textContent = `${formatNum(dM, 2)}σ`;
+    hudQfKind.textContent = 'Колокол 𝒩(μ, Σ)';
+    if (hudQfZPrefix) hudQfZPrefix.textContent = 'p';
+    hudQfZ.textContent = formatNum(pVal, 3);
+    statusPill.textContent = `𝒩(μ, Σ) · ρ = ${formatNum(g.rho, 2)}`;
+  }
+
+  // Live Gauss Story
+  const storyEl = document.getElementById('gauss-story-card');
+  let title = 'Независимые координаты (ρ ≈ 0)';
+  let body = `Оси эллипса выровнены по координатным осям с разбросами σₓ=${formatNum(g.sigmaX, 2)} и σᵧ=${formatNum(g.sigmaY, 2)}.`;
+  if (g.rho >= 0.35) {
+    title = `Положительная корреляция (ρ = +${formatNum(g.rho, 2)})`;
+    body = 'Большие значения x₁ тянут вверх x₂: облако вытянулось вдоль диагонали, а срез p(y|x) сужается и сдвигается по линии регрессии.';
+  } else if (g.rho <= -0.35) {
+    title = `Отрицательная корреляция (ρ = ${formatNum(g.rho, 2)})`;
+    body = 'Рост x₁ уменьшает x₂: главная ось эллипса наклонилась вниз.';
+  }
+  if (gs.showSlice) {
+    const cond = conditionalYGivenX(g, gs.sliceX);
+    body += ` При x=${formatNum(gs.sliceX, 1)}: условное среднее E[y|x]=${formatNum(cond.mean, 2)}, разброс сжался до ${formatNum(cond.std, 2)}.`;
+  }
+  storyEl.innerHTML = `<h3 class="story-title">${title}</h3><p class="small">${body}</p>`;
+
+  // Math & Mahalanobis Readout
+  const mathBox = document.getElementById('gauss-math-box');
+  mathBox.innerHTML = `
+    <div class="spectral-row">
+      <span class="muted">Ковариация Σ:</span>
+      <span class="mono">[[${formatNum(g.Sigma[0], 2)}, ${formatNum(g.Sigma[1], 2)}], [${formatNum(g.Sigma[2], 2)}, ${formatNum(g.Sigma[3], 2)}]]</span>
+    </div>
+    <div class="spectral-row">
+      <span class="muted">Главные дисперсии:</span>
+      <span class="mono">λ₁=${formatNum(g.l1, 2)}, λ₂=${formatNum(g.l2, 2)} · det=${formatNum(g.det, 2)}</span>
+    </div>
+    <div class="spectral-row">
+      <span class="muted">Точка y (${formatNum(gs.probeX, 1)}, ${formatNum(gs.probeY, 1)}):</span>
+      <span class="mono" style="color:var(--accent)">dₘ=${formatNum(dM, 2)}σ · ‖y−μ‖=${formatNum(euclid, 2)} · p=${formatNum(pVal, 3)}</span>
+    </div>
+  `;
+}
+
+[
+  [gRhoSlider, 'rho'],
+  [gRhoFooter, 'rho'],
+  [gSxSlider, 'sigmaX'],
+  [gSySlider, 'sigmaY'],
+  [gMuxSlider, 'muX'],
+  [gMuySlider, 'muY'],
+].forEach(([el, key]) => {
+  el.addEventListener('input', () => {
+    state.gauss[key] = parseFloat(el.value);
+    applyGaussState(true);
+  });
+});
+
+gScatterChk.addEventListener('change', () => {
+  state.gauss.showScatter = gScatterChk.checked;
+  applyGaussState(true);
+});
+gMarginalsChk.addEventListener('change', () => {
+  state.gauss.showMarginals = gMarginalsChk.checked;
+  applyGaussState(true);
+});
+gSliceChk.addEventListener('change', () => {
+  state.gauss.showSlice = gSliceChk.checked;
+  applyGaussState(true);
+});
+gSliceFooterBtn.addEventListener('click', () => {
+  state.gauss.showSlice = !state.gauss.showSlice;
+  applyGaussState(true);
+});
+document.getElementById('gauss-resample-btn').addEventListener('click', () => {
+  gauss2d.resample();
+});
+
+document.getElementById('gauss-from-matrix').addEventListener('click', () => {
+  const A = lerpMatrix(IDENTITY, state.matrix, state.morphT);
+  const p = paramsFromMatrixA(A);
+  state.gauss.sigmaX = roundNice(p.sigmaX, 2);
+  state.gauss.sigmaY = roundNice(p.sigmaY, 2);
+  state.gauss.rho = roundNice(p.rho, 2);
+  state.gauss.muX = 0;
+  state.gauss.muY = 0;
+  applyGaussState(false);
+});
+
+const GAUSS_PRESETS = [
+  { label: 'Шар (ρ = 0)', muX: 0, muY: 0, sigmaX: 1, sigmaY: 1, rho: 0, showSlice: false },
+  { label: 'Связь ρ = +0.85', muX: 0, muY: 0, sigmaX: 1.25, sigmaY: 1.05, rho: 0.85, showSlice: false },
+  { label: 'Обратная ρ = −0.80', muX: 0, muY: 0, sigmaX: 1.2, sigmaY: 1.1, rho: -0.8, showSlice: false },
+  { label: 'Вытянутый овал', muX: 0, muY: 0, sigmaX: 1.85, sigmaY: 0.45, rho: 0.35, showSlice: false },
+  { label: 'Срез p(y|x) + ρ=0.8', muX: 0, muY: 0, sigmaX: 1.2, sigmaY: 1.1, rho: 0.8, showSlice: true },
+  { label: 'Сдвиг μ = (0.9, 0.7)', muX: 0.9, muY: 0.7, sigmaX: 0.95, sigmaY: 0.75, rho: 0.4, showSlice: false },
+];
+
+const gaussPresetsContainer = document.getElementById('gauss-presets');
+GAUSS_PRESETS.forEach((p) => {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'chip-btn';
+  btn.textContent = p.label;
+  btn.addEventListener('click', () => {
+    state.gauss.muX = p.muX;
+    state.gauss.muY = p.muY;
+    state.gauss.sigmaX = p.sigmaX;
+    state.gauss.sigmaY = p.sigmaY;
+    state.gauss.rho = p.rho;
+    state.gauss.showSlice = p.showSlice;
+    applyGaussState(false);
+  });
+  gaussPresetsContainer.appendChild(btn);
 });
 
 // Gradient Descent Ball (ML intuition: synced on both 2D contours & 3D surface)
@@ -803,6 +1119,7 @@ function buildLiveStory(A, cls, svd, eig, qf) {
 
 // Update Shadow & 3D Z readouts when theta moves
 function updateThetaDependentUI() {
+  if (state.lens === 'gauss') return;
   const A = lerpMatrix(IDENTITY, state.matrix, state.morphT);
   const px = Math.cos(state.theta);
   const py = Math.sin(state.theta);
@@ -936,9 +1253,11 @@ function syncDerivedUI() {
   const eig = computeEigen(A);
   const qf = classifyQuadraticForm(A);
 
-  hudDet.textContent = formatNum(cls.det, 2);
-  hudRank.textContent = String(cls.rank);
-  statusPill.textContent = `${cls.tags[0]?.label || 'Матрица 2×2'} · rank ${cls.rank}`;
+  if (state.lens !== 'gauss') {
+    hudDet.textContent = formatNum(cls.det, 2);
+    hudRank.textContent = String(cls.rank);
+    statusPill.textContent = `${cls.tags[0]?.label || 'Матрица 2×2'} · rank ${cls.rank}`;
+  }
 
   liveTags.innerHTML = cls.tags.map((t) => `<span class="tag tag-${t.tone}">${t.label}</span>`).join('');
 
@@ -976,7 +1295,9 @@ function syncDerivedUI() {
     'trough-neg': 'Жёлоб −',
     flat: 'Плоскость',
   }[qf.kind] || 'Форма';
-  hudQfKind.textContent = shortKind;
+  if (state.lens !== 'gauss') {
+    hudQfKind.textContent = shortKind;
+  }
 
   if (document.activeElement !== qfL1Slider) {
     qfL1Slider.value = String(Math.max(-3, Math.min(3.5, qf.l1)));
@@ -1035,4 +1356,5 @@ setReliefMode(state.reliefMode);
 setLens('circle');
 syncThetaUI();
 syncAllUI();
-mCanvas.setState({ matrix: state.matrix, morphT: state.morphT, theta: state.theta });
+syncGaussUI();
+mCanvas.setState({ matrix: state.matrix, morphT: state.morphT, theta: state.theta }, true);
