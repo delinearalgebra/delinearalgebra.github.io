@@ -202,6 +202,7 @@ const gauss2d = new Gauss2DCanvas(gauss2dEl, {
   },
   onSliceChange(sliceX) {
     state.gauss.sliceX = sliceX;
+    gauss3d.setState({ sliceX }, true);
     syncGaussUI();
   },
   onZoomChange(nextZoom) {
@@ -499,12 +500,24 @@ if (fsResetBtn) {
 }
 
 // Zoom Controls (2D & 3D)
-document.getElementById('zoom-in').addEventListener('click', () => setZoom2D(state.zoom * 1.22));
-document.getElementById('zoom-out').addEventListener('click', () => setZoom2D(state.zoom / 1.22));
+document.getElementById('zoom-in').addEventListener('click', () => {
+  const cur = state.lens === 'gauss' ? state.gaussZoom2d : state.zoom;
+  setZoom2D(cur * 1.22);
+});
+document.getElementById('zoom-out').addEventListener('click', () => {
+  const cur = state.lens === 'gauss' ? state.gaussZoom2d : state.zoom;
+  setZoom2D(cur / 1.22);
+});
 zoomResetBtn.addEventListener('click', () => setZoom2D(1));
 
-document.getElementById('zoom3d-in').addEventListener('click', () => setZoom3D(state.zoom3d * 1.2));
-document.getElementById('zoom3d-out').addEventListener('click', () => setZoom3D(state.zoom3d / 1.2));
+document.getElementById('zoom3d-in').addEventListener('click', () => {
+  const cur = state.lens === 'gauss' ? state.gaussZoom3d : state.zoom3d;
+  setZoom3D(cur * 1.2);
+});
+document.getElementById('zoom3d-out').addEventListener('click', () => {
+  const cur = state.lens === 'gauss' ? state.gaussZoom3d : state.zoom3d;
+  setZoom3D(cur / 1.2);
+});
 zoom3dResetBtn.addEventListener('click', () => setZoom3D(1));
 
 // Matrix Update Logic
@@ -827,7 +840,8 @@ gSliceFooterBtn.addEventListener('click', () => {
   applyGaussState(true);
 });
 document.getElementById('gauss-resample-btn').addEventListener('click', () => {
-  gauss2d.resample();
+  const samples = gauss2d.resample();
+  gauss3d.setState({ samples }, true);
 });
 
 document.getElementById('gauss-from-matrix').addEventListener('click', () => {
@@ -1356,5 +1370,6 @@ setReliefMode(state.reliefMode);
 setLens('circle');
 syncThetaUI();
 syncAllUI();
+gauss3d.setState({ ...state.gauss, samples: gauss2d.state.samples }, true);
 syncGaussUI();
 mCanvas.setState({ matrix: state.matrix, morphT: state.morphT, theta: state.theta }, true);
