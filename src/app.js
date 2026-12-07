@@ -147,7 +147,7 @@ const quad3d = new QuadForm3D(document.getElementById('quad3d-canvas'), {
 const shadowWave = new ShadowWaveCanvas(document.getElementById('shadow-wave-canvas'), (newTheta) => {
   state.theta = newTheta;
   syncThetaUI();
-  mCanvas.setState({ theta: newTheta });
+  mCanvas.setState({ theta: newTheta }, true);
   updateThetaDependentUI();
 });
 
@@ -335,16 +335,24 @@ tabBtns.forEach((btn) => {
   btn.addEventListener('click', () => setTab(btn.dataset.tab));
 });
 
-// Mobile Stage Expand/Compact Toggle
+  // Mobile & Tablet Fullscreen Stage Toggle
 if (stageExpandBtn && stageColumn) {
   stageExpandBtn.addEventListener('click', () => {
     const expanded = stageColumn.classList.toggle('expanded');
+    document.body.classList.toggle('stage-fullscreen', expanded);
     stageExpandBtn.textContent = expanded ? '✕' : '⤢';
     stageExpandBtn.setAttribute('aria-pressed', String(expanded));
     requestAnimationFrame(() => {
       mCanvas.render();
       quad3d.render();
     });
+  });
+}
+
+const fsResetBtn = document.getElementById('fs-reset-btn');
+if (fsResetBtn) {
+  fsResetBtn.addEventListener('click', () => {
+    document.getElementById('reset-identity').click();
   });
 }
 
@@ -398,7 +406,7 @@ matRanges.forEach((range) => {
     state.matrix = next;
     matInputs[idx].value = formatNum(next[idx], 2);
     clearDescent();
-    mCanvas.setState({ matrix: state.matrix });
+    mCanvas.setState({ matrix: state.matrix }, true);
     syncDerivedUI();
   });
 });
@@ -466,7 +474,7 @@ QUAD_PRESETS.forEach((p) => {
 morphSlider.addEventListener('input', () => {
   state.morphT = parseFloat(morphSlider.value);
   morphVal.textContent = `${Math.round(state.morphT * 100)}%`;
-  mCanvas.setState({ morphT: state.morphT });
+  mCanvas.setState({ morphT: state.morphT }, true);
   syncDerivedUI();
 });
 
@@ -490,7 +498,7 @@ thetaSlider.addEventListener('input', () => {
   const deg = parseFloat(thetaSlider.value);
   state.theta = (deg * Math.PI) / 180;
   thetaVal.textContent = `${Math.round(deg)}°`;
-  mCanvas.setState({ theta: state.theta });
+  mCanvas.setState({ theta: state.theta }, true);
   updateThetaDependentUI();
 });
 
@@ -665,8 +673,8 @@ function animate(now) {
   }
 
   if (needsRender) {
-    mCanvas.setState({ morphT: state.morphT, theta: state.theta });
-    quad3d.setState({ morphT: state.morphT, theta: state.theta });
+    mCanvas.setState({ morphT: state.morphT, theta: state.theta }, true);
+    quad3d.setState({ morphT: state.morphT, theta: state.theta }, true);
     shadowWave.setState({ morphT: state.morphT, theta: state.theta });
   }
 

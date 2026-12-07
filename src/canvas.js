@@ -39,18 +39,93 @@ export class MatrixCanvas {
     this.width = 0;
     this.height = 0;
     this.dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-    this.dragTarget = null; // 'c1' | 'c2' | 'probe' | null
+    this.dragTarget = null; // 'c1' | 'c2' | 'probe' | 'ellipse' | null
     this.hoverTarget = null;
     this.pointers = new Map();
     this.pinchLastDist = null;
+    this.ellipseDragStart = null;
+
+    this.anim = {
+      matrix: [...this.state.matrix],
+      morphT: this.state.morphT,
+      theta: this.state.theta,
+      zoom: this.state.zoom,
+    };
+    this._animRaf = null;
 
     this._setupResizeObserver();
     this._setupPointerEvents();
   }
 
-  setState(partial) {
+  _ensureAnimLoop() {
+    if (this._animRaf) return;
+    let last = performance.now();
+    const step = (now) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const k = 1 - Math.exp(-18 * dt);
+      let moving = false;
+
+      for (let i = 0; i < 4; i++) {
+        const diff = this.state.matrix[i] - this.anim.matrix[i];
+        if (Math.abs(diff) > 0.0008) {
+          this.anim.matrix[i] += diff * k;
+          moving = true;
+        } else {
+          this.anim.matrix[i] = this.state.matrix[i];
+        }
+      }
+
+      const dZoom = this.state.zoom - this.anim.zoom;
+      if (Math.abs(dZoom) > 0.0008) {
+        this.anim.zoom += dZoom * k;
+        moving = true;
+      } else {
+        this.anim.zoom = this.state.zoom;
+      }
+
+      const dMorph = this.state.morphT - this.anim.morphT;
+      if (Math.abs(dMorph) > 0.0008) {
+        this.anim.morphT += dMorph * k;
+        moving = true;
+      } else {
+        this.anim.morphT = this.state.morphT;
+      }
+
+      // Shortest-angle interpolation for theta
+      const dTheta = Math.atan2(
+        Math.sin(this.state.theta - this.anim.theta),
+        Math.cos(this.state.theta - this.anim.theta)
+      );
+      if (Math.abs(dTheta) > 0.0008) {
+        this.anim.theta = (this.anim.theta + dTheta * k + Math.PI * 2) % (Math.PI * 2);
+        moving = true;
+      } else {
+        this.anim.theta = this.state.theta;
+      }
+
+      this.render();
+      if (moving) {
+        this._animRaf = requestAnimationFrame(step);
+      } else {
+        this._animRaf = null;
+      }
+    };
+    this._animRaf = requestAnimationFrame(step);
+  }
+
+  setState(partial, immediate = false) {
+    if (partial.matrix) partial.matrix = [...partial.matrix];
     Object.assign(this.state, partial);
-    this.render();
+    if (immediate) {
+      if (partial.matrix) this.anim.matrix = [...partial.matrix];
+      if (partial.morphT !== undefined) this.anim.morphT = partial.morphT;
+      if (partial.theta !== undefined) this.anim.theta = partial.theta;
+      if (partial.zoom !== undefined) this.anim.zoom = partial.zoom;
+      this.render();
+      return;
+    }
+    this._ensureAnimLoop();
   }
 
   setLayers(layers) {
@@ -59,12 +134,12 @@ export class MatrixCanvas {
   }
 
   getActiveMatrix() {
-    return lerpMatrix(IDENTITY, this.state.matrix, this.state.morphT);
+    return lerpMatrix(IDENTITY, this.anim.matrix, this.anim.morphT);
   }
 
   getPixelsPerUnit() {
     const minDim = Math.min(this.width, this.height);
-    return (minDim / 5.6) * this.state.zoom;
+    return (minDim / 5.6) * this.anim.zoom;
   }
 
   worldToScreen(wx, wy) {
@@ -112,35 +187,45 @@ export class MatrixCanvas {
     const hitRadius = 26; // comfortable for touch & mouse
 
     if (this.state.layers.probe) {
-      const px = Math.cos(this.state.theta);
-      const py = Math.sin(this.state.theta);
+      const px = Math.cos(this.anim.theta);
+      const py = Math.sin(this.anim.theta);
       const sp = this.worldToScreen(px, py);
       if (Math.hypot(sx - sp.x, sy - sp.y) <= hitRadius) {
         return 'probe';
       }
     }
 
-    if (this.state.layers.basis && this.state.morphT > 0.05) {
+    if (this.state.layers.basis && this.anim.morphT > 0.05) {
       const s1 = this.worldToScreen(A[0], A[2]);
       const s2 = this.worldToScreen(A[1], A[3]);
       const d1 = Math.hypot(sx - s1.x, sy - s1.y);
       const d2 = Math.hypot(sx - s2.x, sy - s2.y);
       if (d1 <= hitRadius && d1 <= d2) return 'c1';
       if (d2 <= hitRadius) return 'c2';
+
+      // Direct hit on the transformed ellipse perimeter to rotate the whole ellipse smoothly
+      let minEllDist = Infinity;
+      const samples = 48;
+      for (let i = 0; i < samples; i++) {
+        const ang = (i / samples) * Math.PI * 2;
+        const pt = applyMatrix(A, Math.cos(ang), Math.sin(ang));
+        const sp = this.worldToScreen(pt.x, pt.y);
+        const d = Math.hypot(sx - sp.x, sy - sp.y);
+        if (d < minEllDist) minEllDist = d;
+      }
+      if (minEllDist <= 14) return 'ellipse';
     }
 
     return null;
   }
 
   _setupPointerEvents() {
-    const snap = (val) => {
-      const step = 0.05;
-      const rounded = Math.round(val / step) * step;
-      // Snap cleanly to exact integers or 0.5 when very close
-      for (const anchor of [-3, -2, -1.5, -1, -0.5, 0, 0.5, 1, 1.5, 2, 3]) {
-        if (Math.abs(val - anchor) < 0.055) return anchor;
+    const smoothCoord = (val, shiftKey) => {
+      if (shiftKey) {
+        return Math.round(val * 4) / 4;
       }
-      return Math.round(rounded * 100) / 100;
+      // Ultra-smooth continuous motion with tiny optional deadzone near 0
+      return Math.abs(val) < 0.015 ? 0 : Math.round(val * 1000) / 1000;
     };
 
     this.canvas.addEventListener(
@@ -152,7 +237,7 @@ export class MatrixCanvas {
         if (Math.abs(nextZoom - this.state.zoom) > 1e-4) {
           this.state.zoom = nextZoom;
           this.callbacks.onZoomChange?.(nextZoom);
-          this.render();
+          this._ensureAnimLoop();
         }
       },
       { passive: false }
@@ -177,6 +262,18 @@ export class MatrixCanvas {
       const target = this._hitTest(pt.x, pt.y);
       if (target) {
         this.dragTarget = target;
+        if (target === 'ellipse') {
+          if (this.state.morphT < 0.99) {
+            this.state.morphT = 1;
+            this.anim.morphT = 1;
+            this.callbacks.onMorphReset?.(1);
+          }
+          const w = this.screenToWorld(pt.x, pt.y);
+          this.ellipseDragStart = {
+            angle: Math.atan2(w.y, w.x),
+            matrix: [...this.state.matrix],
+          };
+        }
         this.canvas.setPointerCapture(e.pointerId);
         this.canvas.style.cursor = 'grabbing';
         this.render();
@@ -195,6 +292,7 @@ export class MatrixCanvas {
           const factor = dist / this.pinchLastDist;
           const nextZoom = Math.max(0.28, Math.min(4.5, this.state.zoom * factor));
           this.state.zoom = nextZoom;
+          this.anim.zoom = nextZoom;
           this.callbacks.onZoomChange?.(nextZoom);
           this.render();
         }
@@ -218,17 +316,35 @@ export class MatrixCanvas {
         let angle = Math.atan2(w.y, w.x);
         if (angle < 0) angle += Math.PI * 2;
         this.state.theta = angle;
+        this.anim.theta = angle;
         this.callbacks.onThetaChange?.(angle);
+        this.render();
+      } else if (this.dragTarget === 'ellipse' && this.ellipseDragStart) {
+        const curAngle = Math.atan2(w.y, w.x);
+        const dPhi = curAngle - this.ellipseDragStart.angle;
+        const c = Math.cos(dPhi);
+        const s = Math.sin(dPhi);
+        const [a0, b0, c0, d0] = this.ellipseDragStart.matrix;
+        const m = [
+          Math.round((c * a0 - s * c0) * 1000) / 1000,
+          Math.round((c * b0 - s * d0) * 1000) / 1000,
+          Math.round((s * a0 + c * c0) * 1000) / 1000,
+          Math.round((s * b0 + c * d0) * 1000) / 1000,
+        ];
+        this.state.matrix = m;
+        this.anim.matrix = [...m];
+        this.callbacks.onMatrixChange?.(m);
         this.render();
       } else if (this.dragTarget === 'c1' || this.dragTarget === 'c2') {
         // If user drags a column while morphT < 1, auto-snap morphT to 1 for direct editing
         if (this.state.morphT < 0.99) {
           this.state.morphT = 1;
+          this.anim.morphT = 1;
           this.callbacks.onMorphReset?.(1);
         }
         const m = [...this.state.matrix];
-        const nx = snap(w.x);
-        const ny = snap(w.y);
+        const nx = smoothCoord(w.x, e.shiftKey);
+        const ny = smoothCoord(w.y, e.shiftKey);
         if (this.dragTarget === 'c1') {
           m[0] = nx;
           m[2] = ny;
@@ -237,6 +353,7 @@ export class MatrixCanvas {
           m[3] = ny;
         }
         this.state.matrix = m;
+        this.anim.matrix = [...m];
         this.callbacks.onMatrixChange?.(m);
         this.render();
       }
@@ -249,6 +366,7 @@ export class MatrixCanvas {
       }
       if (this.dragTarget) {
         this.dragTarget = null;
+        this.ellipseDragStart = null;
         try {
           this.canvas.releasePointerCapture(e.pointerId);
         } catch {}
@@ -514,8 +632,13 @@ export class MatrixCanvas {
         ctx.fillStyle = ellipseFill;
         ctx.fill();
       }
+      const ellipseActive = this.hoverTarget === 'ellipse' || this.dragTarget === 'ellipse';
       ctx.strokeStyle = ellipseColor;
-      ctx.lineWidth = 3;
+      ctx.lineWidth = ellipseActive ? 4.2 : 3;
+      if (ellipseActive) {
+        ctx.shadowColor = ellipseColor;
+        ctx.shadowBlur = 10;
+      }
       ctx.stroke();
     }
     ctx.restore();
@@ -647,15 +770,15 @@ export class MatrixCanvas {
 
     // 9. Interactive Probe Vector x(theta) -> Ax(theta)
     if (this.state.layers.probe) {
-      const px = Math.cos(this.state.theta);
-      const py = Math.sin(this.state.theta);
+      const px = Math.cos(this.anim.theta);
+      const py = Math.sin(this.anim.theta);
       const ax = applyMatrix(A, px, py);
 
       const spIn = this.worldToScreen(px, py);
       const spOut = this.worldToScreen(ax.x, ax.y);
 
       // Subtle angle arc from +X to x(theta)
-      const normTheta = ((this.state.theta % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+      const normTheta = ((this.anim.theta % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
       const arcR = Math.min(28, ppu * 0.34);
       if (arcR > 10 && normTheta > 0.04) {
         ctx.save();
@@ -807,7 +930,7 @@ export class MatrixCanvas {
     });
 
     const levels = [0.25, 0.5, 1, 2, 4, 8];
-    const far = Math.max(12, 10 / Math.max(0.25, this.state.zoom));
+    const far = Math.max(12, 10 / Math.max(0.25, this.anim.zoom));
     ctx.save();
 
     // Principal orthogonal axes of symmetric part (q1 = purple, q2 = emerald) matching 3D curves
@@ -845,6 +968,17 @@ export class MatrixCanvas {
           else ctx.lineTo(s.x, s.y);
         }
         ctx.stroke();
+        if (c === 0.5 || c === 1 || c === 2 || c === 4) {
+          const lw = toWorld(0, ry);
+          const ls = this.worldToScreen(lw.x, lw.y);
+          if (ls.x > 16 && ls.x < this.width - 36 && ls.y > 16 && ls.y < this.height - 16) {
+            ctx.fillStyle = pal.shadowPos;
+            ctx.font = '600 9.5px ui-monospace, monospace';
+            ctx.globalAlpha = 0.72;
+            ctx.fillText(`z=${c}`, ls.x + 3, ls.y - 2);
+            ctx.globalAlpha = 1;
+          }
+        }
       }
     } else if (l1 < -eps && l2 < -eps) {
       // Dome: ellipses (-l1) u1^2 + (-l2) u2^2 = |c|
@@ -861,10 +995,21 @@ export class MatrixCanvas {
           else ctx.lineTo(s.x, s.y);
         }
         ctx.stroke();
+        if (c === 0.5 || c === 1 || c === 2 || c === 4) {
+          const lw = toWorld(0, ry);
+          const ls = this.worldToScreen(lw.x, lw.y);
+          if (ls.x > 16 && ls.x < this.width - 36 && ls.y > 16 && ls.y < this.height - 16) {
+            ctx.fillStyle = pal.shadowNeg;
+            ctx.font = '600 9.5px ui-monospace, monospace';
+            ctx.globalAlpha = 0.72;
+            ctx.fillText(`z=−${c}`, ls.x + 3, ls.y - 2);
+            ctx.globalAlpha = 1;
+          }
+        }
       }
     } else if (l1 > eps && l2 < -eps) {
       // Saddle: hyperbolas + zero asymptotes
-      const tmax = Math.max(2.6, 2.2 / Math.max(0.35, this.state.zoom));
+      const tmax = Math.max(2.6, 2.2 / Math.max(0.35, this.anim.zoom));
       const segs = 48;
       // Positive branches (l1 u1^2 - |l2| u2^2 = c)
       ctx.strokeStyle = pal.contourPos;
@@ -943,7 +1088,7 @@ export class MatrixCanvas {
     const qf = classifyQuadraticForm(A);
 
     // Subtle extremum axes q1 (peak) and q2 (valley) of symmetric part
-    const axisSpan = Math.max(8, 7 / Math.max(0.25, this.state.zoom));
+    const axisSpan = Math.max(8, 7 / Math.max(0.25, this.anim.zoom));
     ctx.save();
     for (const [vec, col] of [
       [qf.q1, pal.shadowPos],
@@ -962,9 +1107,9 @@ export class MatrixCanvas {
     }
     ctx.restore();
 
-    // Polar envelope traced by the shadow tip: P(t) = (x(t)^T A x(t)) * x(t)
+    // Filled Polar Energy Lobes: P(t) = (x(t)^T A x(t)) * x(t)
     ctx.save();
-    const steps = 120;
+    const steps = 144;
     for (let i = 0; i < steps; i++) {
       const t0 = (i / steps) * Math.PI * 2;
       const t1 = ((i + 1) / steps) * Math.PI * 2;
@@ -976,25 +1121,54 @@ export class MatrixCanvas {
       const q1 = quadraticForm(A, c1, s1);
       const p0 = this.worldToScreen(q0 * c0, q0 * s0);
       const p1 = this.worldToScreen(q1 * c1, q1 * s1);
-      ctx.strokeStyle = q0 + q1 >= 0 ? pal.shadowPos : pal.shadowNeg;
-      ctx.globalAlpha = 0.45;
-      ctx.lineWidth = 2.1;
+      const isPos = q0 + q1 >= 0;
+
+      // Soft translucent polar lobe sector fill
+      ctx.fillStyle = isPos ? pal.shadowPos : pal.shadowNeg;
+      ctx.globalAlpha = 0.11;
+      ctx.beginPath();
+      ctx.moveTo(origin.x, origin.y);
+      ctx.lineTo(p0.x, p0.y);
+      ctx.lineTo(p1.x, p1.y);
+      ctx.closePath();
+      ctx.fill();
+
+      // Polar envelope outline
+      ctx.strokeStyle = isPos ? pal.shadowPos : pal.shadowNeg;
+      ctx.globalAlpha = 0.62;
+      ctx.lineWidth = 2.2;
       ctx.beginPath();
       ctx.moveTo(p0.x, p0.y);
       ctx.lineTo(p1.x, p1.y);
       ctx.stroke();
     }
+
+    // Extremum peak/valley dots on the polar lobes (q1 -> l1, q2 -> l2)
+    for (const [vec, lam, lbl, col] of [
+      [qf.q1, qf.l1, `λ₁=${formatNum(qf.l1, 1)}`, qf.l1 >= 0 ? pal.shadowPos : pal.shadowNeg],
+      [qf.q2, qf.l2, `λ₂=${formatNum(qf.l2, 1)}`, qf.l2 >= 0 ? pal.shadowPos : pal.shadowNeg],
+    ]) {
+      if (Math.abs(lam) > 0.08) {
+        const sp = this.worldToScreen(lam * vec.x, lam * vec.y);
+        ctx.globalAlpha = 0.9;
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+        this._drawTextHalo(lbl, sp.x + 6, sp.y - 5, col, pal.bg, '600 10px ui-monospace, monospace');
+      }
+    }
     ctx.restore();
 
-    const px = Math.cos(this.state.theta);
-    const py = Math.sin(this.state.theta);
+    const px = Math.cos(this.anim.theta);
+    const py = Math.sin(this.anim.theta);
     const ax = applyMatrix(A, px, py);
     const sVal = quadraticForm(A, px, py);
 
     const projX = sVal * px;
     const projY = sVal * py;
 
-    const rayFar = Math.max(8, 7 / Math.max(0.25, this.state.zoom));
+    const rayFar = Math.max(8, 7 / Math.max(0.25, this.anim.zoom));
     const rA = this.worldToScreen(-px * rayFar, -py * rayFar);
     const rB = this.worldToScreen(px * rayFar, py * rayFar);
     const spOut = this.worldToScreen(ax.x, ax.y);
@@ -1047,22 +1221,16 @@ export class MatrixCanvas {
       }
     }
 
-    // Highlighted shadow segment along the ray (length = x^T A x)
+    // Highlighted directional shadow segment along the ray (length = x^T A x)
     const shColor = sVal >= 0 ? pal.shadowPos : pal.shadowNeg;
-    ctx.globalAlpha = 0.95;
-    ctx.strokeStyle = shColor;
-    ctx.lineWidth = 5;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(origin.x, origin.y);
-    ctx.lineTo(spProj.x, spProj.y);
-    ctx.stroke();
-
-    // Shadow endpoint dot & non-overlapping pill badge
-    ctx.fillStyle = shColor;
-    ctx.beginPath();
-    ctx.arc(spProj.x, spProj.y, 4.5, 0, Math.PI * 2);
-    ctx.fill();
+    if (Math.hypot(spProj.x - origin.x, spProj.y - origin.y) > 4) {
+      this._drawArrow(origin.x, origin.y, spProj.x, spProj.y, shColor, 4.5, 11);
+    } else {
+      ctx.fillStyle = shColor;
+      ctx.beginPath();
+      ctx.arc(origin.x, origin.y, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     const isAligned = perpWorldDist <= 0.04 && Math.hypot(ax.x, ax.y) > 0.1;
     const labelText = isAligned

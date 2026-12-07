@@ -29,13 +29,29 @@ export class QuadForm3D {
     this.camAnim = null;
     this._raf = null;
 
+    this.anim = {
+      matrix: [...this.state.matrix],
+      morphT: this.state.morphT,
+      theta: this.state.theta,
+      zoom: this.state.zoom,
+    };
+
     this._setupResizeObserver();
     this._setupPointer();
   }
 
-  setState(partial) {
+  setState(partial, immediate = false) {
+    if (partial.matrix) partial.matrix = [...partial.matrix];
     Object.assign(this.state, partial);
-    this.render();
+    if (immediate) {
+      if (partial.matrix) this.anim.matrix = [...partial.matrix];
+      if (partial.morphT !== undefined) this.anim.morphT = partial.morphT;
+      if (partial.theta !== undefined) this.anim.theta = partial.theta;
+      if (partial.zoom !== undefined) this.anim.zoom = partial.zoom;
+      this.render();
+      return;
+    }
+    this._ensureLoop();
   }
 
   _ensureLoop() {
@@ -45,6 +61,44 @@ export class QuadForm3D {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       let active = false;
+      const k = 1 - Math.exp(-18 * dt);
+
+      for (let i = 0; i < 4; i++) {
+        const diff = this.state.matrix[i] - this.anim.matrix[i];
+        if (Math.abs(diff) > 0.0008) {
+          this.anim.matrix[i] += diff * k;
+          active = true;
+        } else {
+          this.anim.matrix[i] = this.state.matrix[i];
+        }
+      }
+
+      const dZoom = this.state.zoom - this.anim.zoom;
+      if (Math.abs(dZoom) > 0.0008) {
+        this.anim.zoom += dZoom * k;
+        active = true;
+      } else {
+        this.anim.zoom = this.state.zoom;
+      }
+
+      const dMorph = this.state.morphT - this.anim.morphT;
+      if (Math.abs(dMorph) > 0.0008) {
+        this.anim.morphT += dMorph * k;
+        active = true;
+      } else {
+        this.anim.morphT = this.state.morphT;
+      }
+
+      const dTheta = Math.atan2(
+        Math.sin(this.state.theta - this.anim.theta),
+        Math.cos(this.state.theta - this.anim.theta)
+      );
+      if (Math.abs(dTheta) > 0.0008) {
+        this.anim.theta = (this.anim.theta + dTheta * k + Math.PI * 2) % (Math.PI * 2);
+        active = true;
+      } else {
+        this.anim.theta = this.state.theta;
+      }
 
       if (this.camAnim) {
         this.camAnim.t = Math.min(1, this.camAnim.t + dt * 4.2);
@@ -116,7 +170,7 @@ export class QuadForm3D {
         if (Math.abs(nextZoom - this.state.zoom) > 1e-4) {
           this.state.zoom = nextZoom;
           this.callbacks.onZoomChange?.(nextZoom);
-          this.render();
+          this._ensureLoop();
         }
       },
       { passive: false }
@@ -154,6 +208,7 @@ export class QuadForm3D {
           const factor = dist / this.pinchLastDist;
           const nextZoom = Math.max(0.5, Math.min(2.6, this.state.zoom * factor));
           this.state.zoom = nextZoom;
+          this.anim.zoom = nextZoom;
           this.callbacks.onZoomChange?.(nextZoom);
           this.render();
         }
@@ -205,7 +260,7 @@ export class QuadForm3D {
     const py = -ry * sp - rz * cp;
     const depth = ry * cp - rz * sp;
 
-    const scale = Math.min(this.width, this.height) * 0.29 * this.state.zoom;
+    const scale = Math.min(this.width, this.height) * 0.29 * this.anim.zoom;
     const persp = 5.0 / (5.0 + depth * 0.35);
     return {
       sx: this.width * 0.5 + rx * scale * persp,
@@ -237,7 +292,7 @@ export class QuadForm3D {
     if (!this.width || !this.height) return;
     const ctx = this.ctx;
     const dark = this.state.theme === 'dark';
-    const A = lerpMatrix(IDENTITY, this.state.matrix, this.state.morphT);
+    const A = lerpMatrix(IDENTITY, this.anim.matrix, this.anim.morphT);
     const qf = classifyQuadraticForm(A);
 
     const maxEigen = Math.max(1, Math.abs(qf.l1), Math.abs(qf.l2));
@@ -249,8 +304,9 @@ export class QuadForm3D {
     ctx.fillStyle = dark ? '#09090b' : '#fafaf9';
     ctx.fillRect(0, 0, this.width, this.height);
 
-    // 1. Floor z=0 unit circle & axes
+    // 1. Floor z=0 unit circle (with soft disc) & axes
     ctx.save();
+    ctx.fillStyle = dark ? 'rgba(148, 163, 184, 0.06)' : 'rgba(100, 116, 139, 0.06)';
     ctx.strokeStyle = dark ? 'rgba(148, 163, 184, 0.35)' : 'rgba(100, 116, 139, 0.35)';
     ctx.lineWidth = 1.2;
     ctx.setLineDash([4, 4]);
@@ -261,6 +317,8 @@ export class QuadForm3D {
       if (i === 0) ctx.moveTo(p.sx, p.sy);
       else ctx.lineTo(p.sx, p.sy);
     }
+    ctx.closePath();
+    ctx.fill();
     ctx.stroke();
     ctx.setLineDash([]);
 
@@ -302,7 +360,7 @@ export class QuadForm3D {
     ctx.restore();
 
     // 2. 3D Surface mesh over [-1.15, 1.15]^2 with directional surface shading
-    const N = 16;
+    const N = 22;
     const R = 1.15;
     const step = (2 * R) / N;
     const pts = [];
@@ -407,12 +465,39 @@ export class QuadForm3D {
       ctx.stroke();
     }
 
-    // 5. Lifted Unit Circle on the 3D surface
+    // 5. Translucent height curtain under S^1 + Lifted Unit Circle on the 3D surface
+    const ribbonSegs = 72;
+    for (let i = 0; i < ribbonSegs; i++) {
+      const a0 = (i / ribbonSegs) * Math.PI * 2;
+      const a1 = ((i + 1) / ribbonSegs) * Math.PI * 2;
+      const x0 = Math.cos(a0);
+      const y0 = Math.sin(a0);
+      const x1 = Math.cos(a1);
+      const y1 = Math.sin(a1);
+      const z0 = quadraticForm(A, x0, y0);
+      const z1 = quadraticForm(A, x1, y1);
+      const f0 = this._project(x0, y0, 0, zScale);
+      const f1 = this._project(x1, y1, 0, zScale);
+      const t0 = this._project(x0, y0, z0, zScale);
+      const t1 = this._project(x1, y1, z1, zScale);
+      const isPos = z0 + z1 >= 0;
+      ctx.fillStyle = isPos
+        ? dark ? 'rgba(251, 191, 36, 0.14)' : 'rgba(217, 119, 6, 0.14)'
+        : dark ? 'rgba(244, 114, 182, 0.18)' : 'rgba(219, 39, 119, 0.16)';
+      ctx.beginPath();
+      ctx.moveTo(f0.sx, f0.sy);
+      ctx.lineTo(f1.sx, f1.sy);
+      ctx.lineTo(t1.sx, t1.sy);
+      ctx.lineTo(t0.sx, t0.sy);
+      ctx.closePath();
+      ctx.fill();
+    }
+
     ctx.strokeStyle = dark ? '#fbbf24' : '#d97706';
     ctx.lineWidth = 2.6;
     ctx.beginPath();
-    for (let i = 0; i <= 72; i++) {
-      const ang = (i / 72) * Math.PI * 2;
+    for (let i = 0; i <= ribbonSegs; i++) {
+      const ang = (i / ribbonSegs) * Math.PI * 2;
       const cx = Math.cos(ang);
       const cy = Math.sin(ang);
       const z = quadraticForm(A, cx, cy);
@@ -447,8 +532,8 @@ export class QuadForm3D {
     }
 
     // 7. Current point x(theta) lifted to z(theta) + vertical drop to floor
-    const px = Math.cos(this.state.theta);
-    const py = Math.sin(this.state.theta);
+    const px = Math.cos(this.anim.theta);
+    const py = Math.sin(this.anim.theta);
     const pz = quadraticForm(A, px, py);
     const pFloor = this._project(px, py, 0, zScale);
     const pTop = this._project(px, py, pz, zScale);

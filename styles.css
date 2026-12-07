@@ -305,9 +305,17 @@ body[data-theme='dark'] .theme-icon-light {
 }
 
 .tool-icon-btn[aria-pressed='true'] {
-  background: var(--accent-soft);
-  color: var(--accent);
-  border-color: var(--accent);
+  background: var(--coral-soft);
+  color: var(--coral);
+  border-color: rgba(225, 29, 72, 0.3);
+}
+
+.fs-only {
+  display: none;
+}
+
+.stage-column.expanded .fs-only {
+  display: inline-flex;
 }
 
 /* Stage Viewport */
@@ -1224,11 +1232,33 @@ input[type='range']::-moz-range-thumb {
 
 /* Mobile & Tablet Sticky Live Stage (< 960px) */
 @media (max-width: 959px) {
+  body.stage-fullscreen {
+    overflow: hidden;
+  }
+
   .stage-column {
     position: sticky;
     top: 0;
     z-index: 25;
     box-shadow: 0 4px 18px rgba(24, 24, 27, 0.08);
+  }
+
+  .stage-column.expanded {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    height: 100dvh;
+    width: 100%;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+    box-shadow: none;
+  }
+
+  .stage-column.expanded .stage-viewport {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+    max-height: none;
   }
 
   body[data-theme='dark'] .stage-column {
