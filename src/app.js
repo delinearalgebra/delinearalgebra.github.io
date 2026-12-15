@@ -29,6 +29,16 @@ import {
   roundNice,
 } from './math.js';
 import { QuadForm3D, ShadowWaveCanvas } from './quadform3d.js';
+import { Matrix3DCanvas } from './matrix3d.js';
+import {
+  IDENTITY3,
+  classifyMatrix3,
+  det3,
+  eigenvalues3,
+  lerp3,
+  rotationAxis3,
+  svd3,
+} from './math3.js';
 
 const IDENTITY = [1, 0, 0, 1];
 
@@ -41,11 +51,16 @@ const state = {
   zoom3d: 1,
   gaussZoom2d: 1,
   gaussZoom3d: 1,
-  lens: 'circle', // 'circle' | 'shadow' | 'relief' | 'gauss'
+  lens: 'circle', // 'circle' | 'shadow' | 'relief' | 'gauss' | 'matrix3'
   reliefMode: window.innerWidth < 760 ? '3d' : 'both', // 'both' | '3d' | '2d'
   userPickedReliefMode: false,
   showGrid: true,
   showSVD: false,
+  matrix3: [1.45, 0.25, 0.08, 0.25, 0.9, 0.28, 0.08, 0.28, 0.52],
+  morph3T: 1,
+  m3Zoom: 1,
+  isMorph3Playing: false,
+  m3AutoRotate: false,
   selectedHierarchyId: 'invertible',
   solvedChallenges: new Set(),
   isMorphPlaying: false,
@@ -109,6 +124,7 @@ const liveTags = document.getElementById('live-tags');
 const gauss2dEl = document.getElementById('gauss2d-canvas');
 const gauss3dEl = document.getElementById('gauss3d-canvas');
 const quad3dEl = document.getElementById('quad3d-canvas');
+const matrix3dEl = document.getElementById('matrix3d-canvas');
 const qfDescentBtn = document.getElementById('qf-descent-btn');
 
 let alignAnim = null;
@@ -132,7 +148,12 @@ function updateZoom2DLabel() {
 }
 
 function updateZoom3DLabel() {
-  const z = state.lens === 'gauss' ? state.gaussZoom3d : state.zoom3d;
+  const z =
+    state.lens === 'gauss'
+      ? state.gaussZoom3d
+      : state.lens === 'matrix3'
+        ? state.m3Zoom
+        : state.zoom3d;
   if (zoom3dResetBtn) zoom3dResetBtn.textContent = `${Math.round(z * 100)}%`;
 }
 
@@ -151,6 +172,9 @@ function setZoom3D(nextZoom) {
   if (state.lens === 'gauss') {
     state.gaussZoom3d = Math.max(0.5, Math.min(2.6, nextZoom));
     gauss3d.setState({ zoom: state.gaussZoom3d });
+  } else if (state.lens === 'matrix3') {
+    state.m3Zoom = Math.max(0.5, Math.min(2.7, nextZoom));
+    mat3d.setState({ zoom: state.m3Zoom });
   } else {
     state.zoom3d = Math.max(0.5, Math.min(2.6, nextZoom));
     quad3d.setState({ zoom: state.zoom3d });
@@ -222,6 +246,31 @@ const shadowWave = new ShadowWaveCanvas(document.getElementById('shadow-wave-can
   mCanvas.setState({ theta: newTheta }, true);
   updateThetaDependentUI();
 });
+const mat3d = new Matrix3DCanvas(matrix3dEl, {
+  onMatrixChange(nextMatrix) {
+    state.matrix3 = nextMatrix;
+    syncMatrix3UI();
+  },
+  onZoomChange(nextZoom) {
+    state.m3Zoom = nextZoom;
+    updateZoom3DLabel();
+  },
+  onProbeChange(info) {
+    updateM3ProbeHud(info);
+  },
+});
+
+function updateM3ProbeHud(info = null) {
+  const el = document.getElementById('m3-hud-ax');
+  if (!el) return;
+  const chk = document.getElementById('m3-probe-chk');
+  if (chk && !chk.checked) {
+    el.textContent = '—';
+    return;
+  }
+  const data = info || mat3d.getProbeInfo();
+  if (data) el.textContent = formatNum(data.ratio, 2);
+}
 
 // Theme Toggle
 const themeBtn = document.getElementById('theme-toggle');
@@ -232,6 +281,7 @@ function setTheme(theme) {
   gauss2d.setState({ theme });
   gauss3d.setState({ theme });
   shadowWave.setState({ theme });
+  mat3d.setState({ theme }, true);
   try {
     localStorage.setItem('la_theme_v1', theme);
   } catch {}
@@ -252,6 +302,7 @@ const lensBtns = Array.from(document.querySelectorAll('.lens-btn'));
 const footerCircle = document.getElementById('footer-circle');
 const footerTheta = document.getElementById('footer-theta');
 const footerGauss = document.getElementById('footer-gauss');
+const footerMatrix3 = document.getElementById('footer-matrix3');
 const ctxCircle = document.getElementById('lab-ctx-circle');
 const ctxShadow = document.getElementById('lab-ctx-shadow');
 const ctxRelief = document.getElementById('lab-ctx-relief');
@@ -344,6 +395,7 @@ function setReliefMode(rmode) {
 function setLens(lens, syncTab = true) {
   state.lens = lens;
   stageViewport.setAttribute('data-lens', lens);
+  if (stageColumn) stageColumn.dataset.lens = lens;
   lensBtns.forEach((b) => {
     const active = b.dataset.lens === lens;
     b.classList.toggle('active', active);
@@ -351,17 +403,31 @@ function setLens(lens, syncTab = true) {
   });
 
   const isGauss = lens === 'gauss';
+  const isM3 = lens === 'matrix3';
   const isSplit = lens === 'relief' || isGauss;
 
+  if (!isM3 && state.m3AutoRotate) {
+    state.m3AutoRotate = false;
+    mat3d.setState({ autoRotate: false });
+    document.getElementById('m3-spin-btn')?.classList.remove('active');
+  }
+  if (!isM3 && state.isMorph3Playing) {
+    state.isMorph3Playing = false;
+    document.getElementById('m3-morph-play')?.classList.remove('playing');
+    const btn = document.getElementById('m3-morph-play');
+    if (btn) btn.textContent = '▶';
+  }
+
   // Toggle 2D/3D canvas pairs
-  canvasEl.classList.toggle('hidden', isGauss);
-  quad3dEl.classList.toggle('hidden', isGauss);
+  canvasEl.classList.toggle('hidden', isGauss || isM3);
+  quad3dEl.classList.toggle('hidden', isGauss || isM3);
   gauss2dEl.classList.toggle('hidden', !isGauss);
   gauss3dEl.classList.toggle('hidden', !isGauss);
-  if (qfDescentBtn) qfDescentBtn.classList.toggle('hidden', isGauss);
+  matrix3dEl.classList.toggle('hidden', !isM3);
+  if (qfDescentBtn) qfDescentBtn.classList.toggle('hidden', isGauss || isM3);
 
   // Stage Header Tools
-  wrapGridToggle.classList.toggle('hidden', isSplit);
+  wrapGridToggle.classList.toggle('hidden', isSplit || isM3);
   wrapSVDToggle.classList.toggle('hidden', lens !== 'circle');
   reliefModeSwitch.classList.toggle('hidden', !isSplit);
 
@@ -369,6 +435,7 @@ function setLens(lens, syncTab = true) {
   footerCircle.classList.toggle('hidden', lens !== 'circle');
   footerTheta.classList.toggle('hidden', lens !== 'shadow' && lens !== 'relief');
   footerGauss.classList.toggle('hidden', !isGauss);
+  footerMatrix3.classList.toggle('hidden', !isM3);
 
   // Lab Context Blocks
   ctxCircle.classList.toggle('hidden', lens !== 'circle');
@@ -390,13 +457,21 @@ function setLens(lens, syncTab = true) {
     updateCanvasLegend();
     syncGaussUI();
     if (syncTab) setTab('gauss', false);
+  } else if (isM3) {
+    syncMatrix3UI();
+    if (syncTab) setTab('matrix3', false);
   } else {
     hudFirstLabel.textContent = 'det';
     hudSecondLabel.textContent = 'rank';
     if (hudQfZPrefix) hudQfZPrefix.textContent = 'z';
     applyCanvasLayersForLens();
     syncDerivedUI();
-    if (syncTab && document.querySelector('.tab-btn.active')?.dataset.tab === 'gauss') {
+    if (
+      syncTab &&
+      ['gauss', 'matrix3'].includes(
+        document.querySelector('.tab-btn.active')?.dataset.tab
+      )
+    ) {
       setTab('lab', false);
     }
   }
@@ -405,6 +480,8 @@ function setLens(lens, syncTab = true) {
     if (isGauss) {
       gauss2d.render();
       gauss3d.render();
+    } else if (isM3) {
+      mat3d.render();
     } else {
       mCanvas.render();
       if (lens === 'relief') quad3d.render();
@@ -449,12 +526,17 @@ function setTab(tabName, syncLens = true) {
   if (syncLens) {
     if (tabName === 'gauss' && state.lens !== 'gauss') {
       setLens('gauss', false);
-    } else if (tabName === 'lab' && state.lens === 'gauss') {
+    } else if (tabName === 'matrix3' && state.lens !== 'matrix3') {
+      setLens('matrix3', false);
+    } else if (tabName === 'lab' && (state.lens === 'gauss' || state.lens === 'matrix3')) {
       setLens('circle', false);
     }
   }
   if (tabName === 'lab' && state.lens === 'shadow') {
     requestAnimationFrame(() => shadowWave.render());
+  }
+  if (tabName === 'matrix3' && state.lens === 'matrix3') {
+    requestAnimationFrame(() => mat3d.render());
   }
 }
 
@@ -462,23 +544,52 @@ tabBtns.forEach((btn) => {
   btn.addEventListener('click', () => setTab(btn.dataset.tab));
 });
 
-// Mobile & Tablet Fullscreen Stage Toggle
+// Fullscreen visualization stage: works on mobile, tablet and desktop.
 if (stageExpandBtn && stageColumn) {
-  stageExpandBtn.addEventListener('click', () => {
-    const expanded = stageColumn.classList.toggle('expanded');
+  const renderStage = () => {
+    if (state.lens === 'gauss') {
+      gauss2d.render();
+      gauss3d.render();
+    } else if (state.lens === 'matrix3') {
+      mat3d.render();
+    } else {
+      mCanvas.render();
+      quad3d.render();
+    }
+  };
+
+  const setStageExpanded = (expanded) => {
+    if (stageColumn.classList.contains('expanded') === expanded) return;
+    stageColumn.classList.toggle('expanded', expanded);
     document.body.classList.toggle('stage-fullscreen', expanded);
     stageExpandBtn.textContent = expanded ? '✕' : '⤢';
     stageExpandBtn.setAttribute('aria-pressed', String(expanded));
-    requestAnimationFrame(() => {
-      if (state.lens === 'gauss') {
-        gauss2d.render();
-        gauss3d.render();
-      } else {
-        mCanvas.render();
-        quad3d.render();
-      }
-    });
+    stageExpandBtn.setAttribute(
+      'aria-label',
+      expanded ? 'Выйти из полноэкранной сцены' : 'Полноэкранный режим сцены'
+    );
+    stageExpandBtn.title = expanded ? 'Выйти из полноэкранного режима (Esc)' : 'На весь экран';
+    mat3d.setState({ expanded }, true);
+    requestAnimationFrame(renderStage);
+    // Layout settles after the CSS transition; repaint once more at the final size.
+    setTimeout(renderStage, 260);
+  };
+
+  stageExpandBtn.addEventListener('click', () => {
+    setStageExpanded(!stageColumn.classList.contains('expanded'));
   });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && stageColumn.classList.contains('expanded')) {
+      setStageExpanded(false);
+    }
+  });
+}
+
+// On phones the fullscreen shortcut lives inside the 3D scene.
+const m3FsBtn = document.getElementById('m3-fs-btn');
+if (m3FsBtn && stageExpandBtn) {
+  m3FsBtn.addEventListener('click', () => stageExpandBtn.click());
 }
 
 const fsResetBtn = document.getElementById('fs-reset-btn');
@@ -493,6 +604,9 @@ if (fsResetBtn) {
       setZoom2D(1);
       setZoom3D(1);
       applyGaussState(false);
+    } else if (state.lens === 'matrix3') {
+      setZoom3D(1);
+      setMatrix3([...IDENTITY3]);
     } else {
       document.getElementById('reset-identity').click();
     }
@@ -511,11 +625,21 @@ document.getElementById('zoom-out').addEventListener('click', () => {
 zoomResetBtn.addEventListener('click', () => setZoom2D(1));
 
 document.getElementById('zoom3d-in').addEventListener('click', () => {
-  const cur = state.lens === 'gauss' ? state.gaussZoom3d : state.zoom3d;
+  const cur =
+    state.lens === 'gauss'
+      ? state.gaussZoom3d
+      : state.lens === 'matrix3'
+        ? state.m3Zoom
+        : state.zoom3d;
   setZoom3D(cur * 1.2);
 });
 document.getElementById('zoom3d-out').addEventListener('click', () => {
-  const cur = state.lens === 'gauss' ? state.gaussZoom3d : state.zoom3d;
+  const cur =
+    state.lens === 'gauss'
+      ? state.gaussZoom3d
+      : state.lens === 'matrix3'
+        ? state.m3Zoom
+        : state.zoom3d;
   setZoom3D(cur / 1.2);
 });
 zoom3dResetBtn.addEventListener('click', () => setZoom3D(1));
@@ -882,6 +1006,351 @@ GAUSS_PRESETS.forEach((p) => {
   gaussPresetsContainer.appendChild(btn);
 });
 
+// ============================================================================
+// CHAPTER: 3x3 MATRICES — SPHERE → ELLIPSOID
+// ============================================================================
+const m3Inputs = Array.from(document.querySelectorAll('.mat3-input'));
+const m3Steps = Array.from(document.querySelectorAll('.step3'));
+const m3Tags = document.getElementById('m3-tags');
+const m3Story = document.getElementById('m3-story-card');
+const m3Det = document.getElementById('m3-det');
+const m3DetSub = document.getElementById('m3-det-sub');
+const m3Sigmas = document.getElementById('m3-sigmas');
+const m3SigmasSub = document.getElementById('m3-sigmas-sub');
+const m3Rank = document.getElementById('m3-rank');
+const m3RankSub = document.getElementById('m3-rank-sub');
+const m3MathBox = document.getElementById('m3-math-box');
+const m3MorphSlider = document.getElementById('m3-morph-slider');
+const m3MorphVal = document.getElementById('m3-morph-val');
+const m3MorphPlay = document.getElementById('m3-morph-play');
+const m3SpinBtn = document.getElementById('m3-spin-btn');
+const m3SphereChk = document.getElementById('m3-sphere-chk');
+const m3CubeChk = document.getElementById('m3-cube-chk');
+const m3SvdChk = document.getElementById('m3-svd-chk');
+const m3ProbeChk = document.getElementById('m3-probe-chk');
+const m3CamBtns = Array.from(document.querySelectorAll('[data-m3view]'));
+
+function setMorph3(value) {
+  state.morph3T = Math.max(0, Math.min(1, value));
+  m3MorphSlider.value = String(state.morph3T);
+  m3MorphVal.textContent = `${Math.round(state.morph3T * 100)}%`;
+}
+
+function setMatrix3(nextMatrix, resetMorph = true) {
+  state.matrix3 = nextMatrix.map((v) => (Number.isFinite(v) ? roundNice(v, 3) : 0));
+  if (resetMorph) {
+    setMorph3(1);
+    state.isMorph3Playing = false;
+    m3MorphPlay.classList.remove('playing');
+    m3MorphPlay.textContent = '▶';
+  }
+  mat3d.setState({ matrix: state.matrix3, morphT: state.morph3T });
+  syncMatrix3UI();
+}
+
+function buildMatrix3Story(cls, eig, sv) {
+  const s1 = formatNum(sv.sigma1, 2);
+  const s2 = formatNum(sv.sigma2, 2);
+  const s3 = formatNum(sv.sigma3, 2);
+  const vol = Math.abs(cls.det);
+  const volSentence =
+    vol < 1e-3
+      ? 'Объём обратился в ноль: сфера потеряла целое измерение.'
+      : `Объём единичного шара умножился на <strong>${formatNum(vol, 2)}</strong>${
+          cls.det < 0 ? ', а ориентация перевернулась (det < 0).' : '.'
+        }`;
+
+  if (cls.isZero) {
+    return `<h3 class="story-title">Всё пространство схлопнулось в точку</h3>
+      <p class="small">A = 0 отправляет каждый вектор в начало координат. Ранг 0, объём 0: от сферы не остаётся даже направления.</p>`;
+  }
+  if (cls.rank === 1) {
+    return `<h3 class="story-title">Сфера → отрезок (ранг 1)</h3>
+      <p class="small">Образ матрицы одномерен: все точки сферы легли на одну прямую. ${volSentence}</p>`;
+  }
+  if (cls.rank === 2) {
+    return `<h3 class="story-title">Сфера → плоский эллипс (ранг 2)</h3>
+      <p class="small">Трёхмерный объём исчез, но осталась двумерная поверхность. Полуоси: σ₁ = ${s1}, σ₂ = ${s2}, σ₃ = 0.</p>`;
+  }
+  if (cls.isIdentity) {
+    return `<h3 class="story-title">Единичная матрица: всё на месте</h3>
+      <p class="small">Сфера, оси и куб совпадают с исходными. Полуоси σ = (1, 1, 1), объём сохранён.</p>`;
+  }
+  if (cls.isOrthogonal) {
+    return `<h3 class="story-title">${
+      cls.det > 0 ? 'Чистое вращение без искажения' : 'Отражение пространства'
+    }</h3>
+      <p class="small">${
+        cls.det > 0
+          ? 'Ортогональная матрица с det = +1 поворачивает сферу в себя: все полуоси равны 1, объём сохраняется.'
+          : 'Ортогональная матрица с det = −1 отражает пространство: форма сферы сохраняется, но правая тройка осей становится левой.'
+      }</p>`;
+  }
+
+  let title = 'Сфера превратилась в эллипсоид';
+  let body = `Полуоси эллипсоида равны σ₁ = ${s1}, σ₂ = ${s2}, σ₃ = ${s3}. ${volSentence}`;
+
+  if (cls.isSymmetric) {
+    title = 'Симметричное растяжение';
+    body = `A = Aᵀ: главные оси эллипсоида совпадают с собственными векторами матрицы. Полуоси ${s1}, ${s2}, ${s3}. ${volSentence}`;
+  } else if (cls.isDiagonal) {
+    title = 'Растяжение вдоль координатных осей';
+    body = `Диагональная матрица масштабирует каждую ось независимо. Полуоси ${s1}, ${s2}, ${s3}. ${volSentence}`;
+  } else if (eig.isAllReal) {
+    body += ' Все три собственных числа вещественны, поэтому у деформации есть три неподвижных направления.';
+  } else {
+    body += ' Одна пара собственных чисел комплексная — внутри деформации спрятан поворот.';
+  }
+
+  return `<h3 class="story-title">${title}</h3><p class="small">${body}</p>`;
+}
+
+function syncMatrix3UI() {
+  const A = lerp3(IDENTITY3, state.matrix3, state.morph3T);
+  const cls = classifyMatrix3(A);
+  const eig = eigenvalues3(A);
+  const sv = cls.svd;
+
+  m3Inputs.forEach((input, idx) => {
+    if (document.activeElement !== input) {
+      input.value = formatNum(state.matrix3[idx], 2);
+    }
+  });
+
+  m3Tags.innerHTML = cls.tags
+    .map((t) => `<span class="tag tag-${t.tone}">${t.label}</span>`)
+    .join('');
+
+  m3Det.textContent = formatNum(cls.det, 2);
+  const volume = Math.abs(cls.det);
+  m3DetSub.textContent =
+    volume < 1e-3
+      ? 'Объём 0 · сплющено'
+      : `Объём ×${formatNum(volume, 2)}${cls.det < 0 ? ' · ориентация −' : ''}`;
+
+  m3Sigmas.textContent = sv.sigmas.map((s) => formatNum(s, 2)).join(', ');
+  m3SigmasSub.textContent = Number.isFinite(sv.conditionNumber)
+    ? `κ = ${formatNum(sv.conditionNumber, 2)}`
+    : 'κ = ∞';
+
+  m3Rank.textContent = String(cls.rank);
+  m3RankSub.textContent = ['Схлопнулось в точку', 'Осталась прямая', 'Плоская поверхность', 'Полный объём'][
+    cls.rank
+  ];
+
+  m3Story.innerHTML = buildMatrix3Story(cls, eig, sv);
+
+  const eigTxt = eig.isAllReal
+    ? eig.values.map((v) => formatNum(v.re, 2)).join(', ')
+    : `${formatNum(eig.values[0].re, 2)}, ${formatNum(eig.values[1].re, 2)} ± ${formatNum(
+        Math.abs(eig.values[1].im),
+        2
+      )}i`;
+
+  const columns = [
+    [A[0], A[3], A[6]],
+    [A[1], A[4], A[7]],
+    [A[2], A[5], A[8]],
+  ];
+  m3MathBox.innerHTML = `
+    <div class="spectral-row">
+      <span class="muted">Полуоси σ (AᵀA):</span>
+      <span class="mono">σ₁=${formatNum(sv.sigma1, 2)}, σ₂=${formatNum(sv.sigma2, 2)}, σ₃=${formatNum(
+        sv.sigma3,
+        2
+      )}</span>
+    </div>
+    <div class="spectral-row">
+      <span class="muted">Собственные λ (A):</span>
+      <span class="mono">${eigTxt}</span>
+    </div>
+    <div class="spectral-row">
+      <span class="muted">След и объём:</span>
+      <span class="mono">tr=${formatNum(A[0] + A[4] + A[8], 2)} · |det|=${formatNum(
+        volume,
+        2
+      )} · κ=${Number.isFinite(sv.conditionNumber) ? formatNum(sv.conditionNumber, 2) : '∞'}</span>
+    </div>
+    ${columns
+      .map(
+        (c, i) =>
+          `<div class="spectral-row"><span class="muted">Ae${['₁', '₂', '₃'][i]}:</span><span class="mono">(${formatNum(
+            c[0],
+            2
+          )}, ${formatNum(c[1], 2)}, ${formatNum(c[2], 2)})</span></div>`
+      )
+      .join('')}
+  `;
+
+  document.getElementById('m3-hud-det').textContent = formatNum(cls.det, 2);
+  document.getElementById('m3-hud-rank').textContent = String(cls.rank);
+  document.getElementById('m3-hud-s1').textContent = formatNum(sv.sigma1, 2);
+  updateM3ProbeHud();
+
+  if (state.lens === 'matrix3') {
+    statusPill.textContent = `${cls.tags[0]?.label || 'Матрица 3×3'} · rank ${cls.rank}`;
+  }
+}
+
+m3Inputs.forEach((input) => {
+  input.addEventListener('input', () => {
+    const idx = Number(input.dataset.m3Idx);
+    const val = parseFloat(input.value);
+    if (Number.isNaN(val)) return;
+    const next = [...state.matrix3];
+    next[idx] = val;
+    setMatrix3(next);
+  });
+  input.addEventListener('blur', () => {
+    const idx = Number(input.dataset.m3Idx);
+    if (input.value === '' || Number.isNaN(parseFloat(input.value))) {
+      input.value = formatNum(state.matrix3[idx], 2);
+    }
+  });
+});
+
+m3Steps.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const idx = Number(btn.dataset.m3Idx);
+    const delta = parseFloat(btn.dataset.m3Delta);
+    const next = [...state.matrix3];
+    next[idx] = roundNice(next[idx] + delta, 2);
+    setMatrix3(next);
+  });
+});
+
+document.getElementById('m3-identity').addEventListener('click', () => {
+  setZoom3D(1);
+  setMatrix3([...IDENTITY3]);
+});
+
+function randomMatrix3() {
+  const rand = (min, max) => min + Math.random() * (max - min);
+  const r = () => roundNice(rand(-1.4, 1.4), 2);
+  const kind = Math.random();
+
+  if (kind < 0.3) {
+    const a = roundNice(rand(0.55, 1.75), 2);
+    const d = roundNice(rand(0.45, 1.45), 2);
+    const f = roundNice(rand(0.35, 1.35), 2);
+    const b = roundNice(r() * 0.62, 2);
+    const c = roundNice(r() * 0.62, 2);
+    const e = roundNice(r() * 0.62, 2);
+    return [a, b, c, b, d, e, c, e, f];
+  }
+
+  if (kind < 0.52) {
+    return [
+      roundNice(rand(0.3, 1.8), 2),
+      0,
+      0,
+      0,
+      roundNice(rand(0.3, 1.8), 2),
+      0,
+      0,
+      0,
+      roundNice(rand(0.3, 1.8), 2),
+    ];
+  }
+
+  if (kind < 0.74) {
+    const axis = { x: r(), y: r(), z: r() };
+    const scale = rand(0.7, 1.35);
+    return rotationAxis3(axis, rand(25, 150)).map((v) => roundNice(v * scale, 2));
+  }
+
+  return Array.from({ length: 9 }, () =>
+    Math.random() < 0.14 ? 0 : roundNice(rand(-1.4, 1.4), 2)
+  );
+}
+
+document.getElementById('m3-random').addEventListener('click', () => {
+  setMatrix3(randomMatrix3());
+});
+
+const M3_PRESETS = [
+  { label: 'Единичная I', note: 'сфера → сфера', matrix: [...IDENTITY3] },
+  { label: 'Растяжение X', note: 'det = 1.9', matrix: [1.9, 0, 0, 0, 1, 0, 0, 0, 1] },
+  { label: 'Блин по z', note: 'σ₃ → 0.3', matrix: [1.35, 0, 0, 0, 1.35, 0, 0, 0, 0.3] },
+  { label: 'Игла по z', note: 'σ₃ = 1.9', matrix: [0.38, 0, 0, 0, 0.38, 0, 0, 0, 1.9] },
+  { label: 'Сдвиг XY', note: 'det = 1 · объём тот же', matrix: [1, 0.95, 0, 0, 1, 0, 0, 0, 1] },
+  {
+    label: 'Поворот Z 45°',
+    note: 'сфера та же, куб повёрнут',
+    matrix: rotationAxis3({ x: 0, y: 0, z: 1 }, 45).map((v) => roundNice(v, 2)),
+  },
+  {
+    label: 'Поворот 3D',
+    note: 'ось (1, 1, 1) · 55°',
+    matrix: rotationAxis3({ x: 1, y: 1, z: 1 }, 55).map((v) => roundNice(v, 2)),
+  },
+  {
+    label: 'Симметричная',
+    note: 'A = Aᵀ · три оси',
+    matrix: [1.3, 0.55, 0.15, 0.55, 0.95, 0.3, 0.15, 0.3, 1.1],
+  },
+  { label: 'Отражение z', note: 'det = −1', matrix: [1, 0, 0, 0, 1, 0, 0, 0, -1] },
+  { label: 'Проекция XY', note: 'rank 2 · det = 0', matrix: [1, 0, 0, 0, 1, 0, 0, 0, 0] },
+  { label: 'Прямая X', note: 'rank 1', matrix: [1, 0, 0, 0, 0, 0, 0, 0, 0] },
+  { label: 'Нулевая', note: 'rank 0 · точка', matrix: [0, 0, 0, 0, 0, 0, 0, 0, 0] },
+];
+
+const m3PresetsContainer = document.getElementById('m3-presets');
+M3_PRESETS.forEach((p) => {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'preset-btn';
+  btn.innerHTML = `<div>${p.label}</div><div class="tiny muted" style="font-weight:400;margin-top:2px">${p.note}</div>`;
+  btn.addEventListener('click', () => {
+    setMatrix3(p.matrix);
+    mat3d.setState({ zoom: state.m3Zoom }, true);
+  });
+  m3PresetsContainer.appendChild(btn);
+});
+
+m3MorphSlider.addEventListener('input', () => {
+  setMorph3(parseFloat(m3MorphSlider.value));
+  state.isMorph3Playing = false;
+  m3MorphPlay.classList.remove('playing');
+  m3MorphPlay.textContent = '▶';
+  mat3d.setState({ morphT: state.morph3T }, true);
+  syncMatrix3UI();
+});
+
+m3MorphPlay.addEventListener('click', () => {
+  state.isMorph3Playing = !state.isMorph3Playing;
+  if (state.isMorph3Playing && state.morph3T >= 0.99) setMorph3(0);
+  m3MorphPlay.classList.toggle('playing', state.isMorph3Playing);
+  m3MorphPlay.textContent = state.isMorph3Playing ? '❚❚' : '▶';
+});
+
+m3SpinBtn.addEventListener('click', () => {
+  state.m3AutoRotate = !state.m3AutoRotate;
+  m3SpinBtn.classList.toggle('active', state.m3AutoRotate);
+  mat3d.setState({ autoRotate: state.m3AutoRotate });
+});
+
+m3SphereChk.addEventListener('change', () => {
+  mat3d.setState({ showSphere: m3SphereChk.checked }, true);
+});
+m3CubeChk.addEventListener('change', () => {
+  mat3d.setState({ showCube: m3CubeChk.checked }, true);
+});
+m3SvdChk.addEventListener('change', () => {
+  mat3d.setState({ showSvd: m3SvdChk.checked }, true);
+});
+m3ProbeChk.addEventListener('change', () => {
+  mat3d.setState({ showProbe: m3ProbeChk.checked }, true);
+  updateM3ProbeHud();
+});
+
+m3CamBtns.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    m3CamBtns.forEach((b) => b.classList.toggle('active', b === btn));
+    mat3d.setView(btn.dataset.m3view);
+  });
+});
+
 // Gradient Descent Ball (ML intuition: synced on both 2D contours & 3D surface)
 document.getElementById('qf-descent-btn').addEventListener('click', () => {
   const A = lerpMatrix(IDENTITY, state.matrix, state.morphT);
@@ -964,6 +1433,20 @@ function animate(now) {
     morphVal.textContent = `${Math.round(state.morphT * 100)}%`;
     syncDerivedUI();
     needsRender = true;
+  }
+
+  if (state.isMorph3Playing) {
+    state.morph3T += dt * 0.5;
+    if (state.morph3T >= 1) {
+      state.morph3T = 1;
+      state.isMorph3Playing = false;
+      m3MorphPlay.classList.remove('playing');
+      m3MorphPlay.textContent = '▶';
+    }
+    m3MorphSlider.value = state.morph3T.toFixed(2);
+    m3MorphVal.textContent = `${Math.round(state.morph3T * 100)}%`;
+    mat3d.setState({ morphT: state.morph3T }, true);
+    syncMatrix3UI();
   }
 
   if (alignAnim) {
@@ -1133,7 +1616,7 @@ function buildLiveStory(A, cls, svd, eig, qf) {
 
 // Update Shadow & 3D Z readouts when theta moves
 function updateThetaDependentUI() {
-  if (state.lens === 'gauss') return;
+  if (state.lens === 'gauss' || state.lens === 'matrix3') return;
   const A = lerpMatrix(IDENTITY, state.matrix, state.morphT);
   const px = Math.cos(state.theta);
   const py = Math.sin(state.theta);
@@ -1267,7 +1750,7 @@ function syncDerivedUI() {
   const eig = computeEigen(A);
   const qf = classifyQuadraticForm(A);
 
-  if (state.lens !== 'gauss') {
+  if (state.lens !== 'gauss' && state.lens !== 'matrix3') {
     hudDet.textContent = formatNum(cls.det, 2);
     hudRank.textContent = String(cls.rank);
     statusPill.textContent = `${cls.tags[0]?.label || 'Матрица 2×2'} · rank ${cls.rank}`;
@@ -1309,7 +1792,7 @@ function syncDerivedUI() {
     'trough-neg': 'Жёлоб −',
     flat: 'Плоскость',
   }[qf.kind] || 'Форма';
-  if (state.lens !== 'gauss') {
+  if (state.lens !== 'gauss' && state.lens !== 'matrix3') {
     hudQfKind.textContent = shortKind;
   }
 
@@ -1373,3 +1856,8 @@ syncAllUI();
 gauss3d.setState({ ...state.gauss, samples: gauss2d.state.samples }, true);
 syncGaussUI();
 mCanvas.setState({ matrix: state.matrix, morphT: state.morphT, theta: state.theta }, true);
+mat3d.setState(
+  { matrix: state.matrix3, morphT: state.morph3T, zoom: state.m3Zoom },
+  true
+);
+syncMatrix3UI();

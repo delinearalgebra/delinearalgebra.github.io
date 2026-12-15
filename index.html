@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Линейная алгебра на окружности — Интерактивная лаборатория</title>
+  <title>Линейная алгебра на окружности и в 3D — Интерактивная лаборатория</title>
   <meta
     name="description"
-    content="Связная интерактивная лаборатория линейной алгебры 2×2: преобразование окружности, иерархия матриц, проекция xᵀAx и 3D-рельеф квадратичных форм."
+    content="Связная интерактивная лаборатория линейной алгебры 2×2 и 3×3: окружность, матрицы, проекция xᵀAx, 3D-рельеф квадратичных форм и деформация сферы трёхмерной матрицей."
   />
   <link rel="stylesheet" href="styles.css" />
 </head>
@@ -57,6 +57,9 @@
             </button>
             <button class="lens-btn" role="tab" aria-selected="false" data-lens="gauss">
               <span class="lens-num">4. </span>Гаусс 𝒩
+            </button>
+            <button class="lens-btn" role="tab" aria-selected="false" data-lens="matrix3">
+              <span class="lens-num">5. </span>3D-матрица
             </button>
           </div>
 
@@ -122,10 +125,54 @@
             </div>
           </div>
 
-          <!-- 3D Surface Pane (Shown in Relief & Gauss Lenses) -->
+          <!-- 3D Surface Pane (Shown in Relief, Gauss & 3D Matrix Lenses) -->
           <div class="viewport-pane pane-3d">
             <canvas id="quad3d-canvas"></canvas>
             <canvas id="gauss3d-canvas" class="hidden"></canvas>
+            <canvas id="matrix3d-canvas" class="hidden"></canvas>
+
+            <div class="m3-overlay">
+              <div class="m3-toolbar">
+                <div class="cam-pills">
+                  <button type="button" class="cam-btn active" data-m3view="iso">Изометрия</button>
+                  <button type="button" class="cam-btn" data-m3view="top">Сверху</button>
+                  <button type="button" class="cam-btn" data-m3view="side">Сбоку</button>
+                </div>
+                <div class="m3-toggles">
+                  <label class="tool-chip" title="Показать исходную единичную сферу">
+                    <input id="m3-sphere-chk" type="checkbox" checked />
+                    <span>Сфера I</span>
+                  </label>
+                  <label class="tool-chip" title="Показать образ единичного куба — объём |det A|">
+                    <input id="m3-cube-chk" type="checkbox" checked />
+                    <span>Куб</span>
+                  </label>
+                  <label class="tool-chip" title="Показать главные полуоси эллипсоида (SVD)">
+                    <input id="m3-svd-chk" type="checkbox" />
+                    <span>Оси σ</span>
+                  </label>
+                  <label class="tool-chip" title="Точка x на сфере и её образ Ax">
+                    <input id="m3-probe-chk" type="checkbox" checked />
+                    <span>Точка x</span>
+                  </label>
+                </div>
+              </div>
+              <div class="m3-hud">
+                <span class="hud-pill">det <strong id="m3-hud-det">0.54</strong></span>
+                <span class="hud-pill">rank <strong id="m3-hud-rank">3</strong></span>
+                <span class="hud-pill">σ₁ <strong id="m3-hud-s1">1.58</strong></span>
+                <span class="hud-pill" title="Растяжение вдоль выбранного направления x">|Ax| <strong id="m3-hud-ax">1.49</strong></span>
+              </div>
+              <button
+                id="m3-fs-btn"
+                class="m3-fs-btn"
+                type="button"
+                aria-label="Полноэкранный режим сцены"
+                title="На весь экран"
+              >
+                ⤢
+              </button>
+            </div>
 
             <div class="canvas3d-toolbar">
               <div class="cam-pills">
@@ -201,17 +248,36 @@
               </button>
             </div>
           </div>
+          <!-- Mode 5 Footer: 3x3 Matrix Morph & Scene Spin -->
+          <div id="footer-matrix3" class="footer-band hidden">
+            <button id="m3-morph-play" class="play-btn" type="button" title="Анимация I → A для 3×3">▶</button>
+            <div class="slider-group">
+              <div class="slider-label-row">
+                <span>Морфинг I → A · сфера → эллипсоид</span>
+                <span id="m3-morph-val" class="mono">100%</span>
+              </div>
+              <input id="m3-morph-slider" type="range" min="0" max="1" step="0.01" value="1" />
+            </div>
+            <div class="footer-quick-actions">
+              <button id="m3-spin-btn" type="button" class="quick-pill" title="Медленно вращать сцену">
+                Крутить 3D
+              </button>
+            </div>
+          </div>
         </div>
       </section>
 
-      <!-- Right / Bottom Guided Panel (4 Chapters) -->
+      <!-- Right / Bottom Guided Panel (5 Chapters) -->
       <aside class="panel-column" aria-label="Управление и обучение">
-        <nav class="tab-bar tab-bar-4" role="tablist">
+        <nav class="tab-bar tab-bar-5" role="tablist">
           <button class="tab-btn active" role="tab" aria-selected="true" data-tab="lab">
             Лаборатория
           </button>
           <button class="tab-btn" role="tab" aria-selected="false" data-tab="gauss">
             Гаусс 𝒩
+          </button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="matrix3">
+            3D
           </button>
           <button class="tab-btn" role="tab" aria-selected="false" data-tab="atlas">
             Атлас
@@ -474,7 +540,151 @@
             </div>
           </section>
 
-          <!-- CHAPTER 3: ATLAS OF MATRIX TYPES & QUADRATIC FORMS -->
+          <!-- CHAPTER 3: 3x3 MATRICES — SPHERE TO ELLIPSOID -->
+          <section id="tab-matrix3" class="tab-pane" role="tabpanel" aria-label="Трёхмерные матрицы">
+            <div class="card insight-card">
+              <div class="insight-kicker">Матрица 3×3 как деформация пространства</div>
+              <p class="small">
+                Единичная сфера под действием <strong>A</strong> превращается в <strong>эллипсоид</strong>.
+                Его полуоси — сингулярные числа <strong>σ₁ ≥ σ₂ ≥ σ₃</strong>, а объём меняется ровно в
+                <strong>|det A|</strong> раз. Серая сетка — исходная сфера, синяя — её образ: видно, какая
+                линия куда перешла. Тяни сцену, чтобы облететь форму, тяни наконечники
+                <strong>Ae₁, Ae₂, Ae₃</strong> и точку <strong>x</strong> — рядом показано, во сколько раз
+                растянулось выбранное направление.
+              </p>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h2>Матрица A · 3×3</h2>
+                <div class="card-head-actions">
+                  <button id="m3-random" class="text-btn" type="button" title="Случайная матрица 3×3">🎲</button>
+                  <button id="m3-identity" class="text-btn" type="button" title="Сбросить к единичной I">I</button>
+                </div>
+              </div>
+
+              <div class="matrix-editor m3-editor">
+                <div class="matrix-bracket left" aria-hidden="true"></div>
+                <div class="matrix-cells m3-cells">
+                  <div class="cell-box c1-accent">
+                    <label for="in3-0">a₁₁</label>
+                    <div class="num-stepper">
+                      <button type="button" class="step-btn step3" data-m3-idx="0" data-m3-delta="-0.1">−</button>
+                      <input id="in3-0" class="mat-input mat3-input" data-m3-idx="0" type="number" step="0.1" value="1.45" />
+                      <button type="button" class="step-btn step3" data-m3-idx="0" data-m3-delta="0.1">+</button>
+                    </div>
+                  </div>
+                  <div class="cell-box c2-accent">
+                    <label for="in3-1">a₁₂</label>
+                    <div class="num-stepper">
+                      <button type="button" class="step-btn step3" data-m3-idx="1" data-m3-delta="-0.1">−</button>
+                      <input id="in3-1" class="mat-input mat3-input" data-m3-idx="1" type="number" step="0.1" value="0.25" />
+                      <button type="button" class="step-btn step3" data-m3-idx="1" data-m3-delta="0.1">+</button>
+                    </div>
+                  </div>
+                  <div class="cell-box c3-accent">
+                    <label for="in3-2">a₁₃</label>
+                    <div class="num-stepper">
+                      <button type="button" class="step-btn step3" data-m3-idx="2" data-m3-delta="-0.1">−</button>
+                      <input id="in3-2" class="mat-input mat3-input" data-m3-idx="2" type="number" step="0.1" value="0.08" />
+                      <button type="button" class="step-btn step3" data-m3-idx="2" data-m3-delta="0.1">+</button>
+                    </div>
+                  </div>
+
+                  <div class="cell-box c1-accent">
+                    <label for="in3-3">a₂₁</label>
+                    <div class="num-stepper">
+                      <button type="button" class="step-btn step3" data-m3-idx="3" data-m3-delta="-0.1">−</button>
+                      <input id="in3-3" class="mat-input mat3-input" data-m3-idx="3" type="number" step="0.1" value="0.25" />
+                      <button type="button" class="step-btn step3" data-m3-idx="3" data-m3-delta="0.1">+</button>
+                    </div>
+                  </div>
+                  <div class="cell-box c2-accent">
+                    <label for="in3-4">a₂₂</label>
+                    <div class="num-stepper">
+                      <button type="button" class="step-btn step3" data-m3-idx="4" data-m3-delta="-0.1">−</button>
+                      <input id="in3-4" class="mat-input mat3-input" data-m3-idx="4" type="number" step="0.1" value="0.90" />
+                      <button type="button" class="step-btn step3" data-m3-idx="4" data-m3-delta="0.1">+</button>
+                    </div>
+                  </div>
+                  <div class="cell-box c3-accent">
+                    <label for="in3-5">a₂₃</label>
+                    <div class="num-stepper">
+                      <button type="button" class="step-btn step3" data-m3-idx="5" data-m3-delta="-0.1">−</button>
+                      <input id="in3-5" class="mat-input mat3-input" data-m3-idx="5" type="number" step="0.1" value="0.28" />
+                      <button type="button" class="step-btn step3" data-m3-idx="5" data-m3-delta="0.1">+</button>
+                    </div>
+                  </div>
+
+                  <div class="cell-box c1-accent">
+                    <label for="in3-6">a₃₁</label>
+                    <div class="num-stepper">
+                      <button type="button" class="step-btn step3" data-m3-idx="6" data-m3-delta="-0.1">−</button>
+                      <input id="in3-6" class="mat-input mat3-input" data-m3-idx="6" type="number" step="0.1" value="0.08" />
+                      <button type="button" class="step-btn step3" data-m3-idx="6" data-m3-delta="0.1">+</button>
+                    </div>
+                  </div>
+                  <div class="cell-box c2-accent">
+                    <label for="in3-7">a₃₂</label>
+                    <div class="num-stepper">
+                      <button type="button" class="step-btn step3" data-m3-idx="7" data-m3-delta="-0.1">−</button>
+                      <input id="in3-7" class="mat-input mat3-input" data-m3-idx="7" type="number" step="0.1" value="0.28" />
+                      <button type="button" class="step-btn step3" data-m3-idx="7" data-m3-delta="0.1">+</button>
+                    </div>
+                  </div>
+                  <div class="cell-box c3-accent">
+                    <label for="in3-8">a₃₃</label>
+                    <div class="num-stepper">
+                      <button type="button" class="step-btn step3" data-m3-idx="8" data-m3-delta="-0.1">−</button>
+                      <input id="in3-8" class="mat-input mat3-input" data-m3-idx="8" type="number" step="0.1" value="0.52" />
+                      <button type="button" class="step-btn step3" data-m3-idx="8" data-m3-delta="0.1">+</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="matrix-bracket right" aria-hidden="true"></div>
+              </div>
+
+              <div id="m3-tags" class="tags-wrap"></div>
+            </div>
+
+            <div id="m3-story-card" class="card story-card"></div>
+
+            <div class="metrics-strip">
+              <div class="m-tile">
+                <span class="m-k">det(A)</span>
+                <strong id="m3-det" class="m-v">0.54</strong>
+                <span id="m3-det-sub" class="m-s">Объём ×0.54</span>
+              </div>
+              <div class="m-tile">
+                <span class="m-k">Полуоси σ</span>
+                <strong id="m3-sigmas" class="m-v">1.58, 0.92, 0.37</strong>
+                <span id="m3-sigmas-sub" class="m-s">κ = 4.27</span>
+              </div>
+              <div class="m-tile">
+                <span class="m-k">Ранг</span>
+                <strong id="m3-rank" class="m-v">3</strong>
+                <span id="m3-rank-sub" class="m-s">Полный объём</span>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h3>Спектр и геометрия</h3>
+                <span class="muted tiny">A = U Σ Vᵀ</span>
+              </div>
+              <div id="m3-math-box" class="spectral-box" style="margin-top:0"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h3>Готовые деформации</h3>
+                <span class="muted tiny">нажми и покрути</span>
+              </div>
+              <div id="m3-presets" class="preset-grid"></div>
+            </div>
+          </section>
+
+          <!-- CHAPTER 4: ATLAS OF MATRIX TYPES & QUADRATIC FORMS -->
           <section id="tab-atlas" class="tab-pane" role="tabpanel">
             <div class="card insight-card">
               <div class="insight-kicker">Единая картина линейной алгебры</div>
@@ -496,7 +706,7 @@
             </div>
           </section>
 
-          <!-- CHAPTER 3: GUIDED PRACTICE CHALLENGES -->
+          <!-- CHAPTER 5: GUIDED PRACTICE CHALLENGES -->
           <section id="tab-practice" class="tab-pane" role="tabpanel">
             <div class="card">
               <div class="card-head">

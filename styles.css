@@ -208,10 +208,10 @@ body[data-theme='dark'] .theme-icon-light {
   background: var(--surface);
 }
 
-/* 4-Lens Segmented Control */
+/* 5-Lens Segmented Control */
 .lens-switch {
   display: inline-grid;
-  grid-template-columns: repeat(4, minmax(0, auto));
+  grid-template-columns: repeat(5, minmax(0, auto));
   padding: 3px;
   border-radius: 11px;
   background: var(--surface-2);
@@ -333,6 +333,32 @@ body[data-theme='dark'] .theme-icon-light {
   height: clamp(320px, 55dvh, 480px);
 }
 
+/* Fullscreen visualization stage — used on every breakpoint, desktop included */
+body.stage-fullscreen {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.stage-column.expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  width: 100%;
+  height: 100dvh;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  border: none;
+  box-shadow: none;
+  background: var(--surface);
+}
+
+.stage-column.expanded .stage-viewport {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+}
+
 .viewport-pane {
   position: relative;
   flex: 1;
@@ -375,10 +401,25 @@ body[data-theme='dark'] .theme-icon-light {
   display: block;
 }
 
+/* 3D matrix lens: a single full-size 3D scene */
+.stage-viewport[data-lens='matrix3'] .pane-2d {
+  display: none;
+}
+.stage-viewport[data-lens='matrix3'] .pane-3d {
+  display: block;
+}
+
+/* The shared 3D toolbar/HUD belongs to the relief and Gauss lenses */
+.stage-viewport[data-lens='matrix3'] .canvas3d-toolbar,
+.stage-viewport[data-lens='matrix3'] .pane-3d > .canvas-hud {
+  display: none;
+}
+
 #matrix-canvas,
 #quad3d-canvas,
 #gauss2d-canvas,
-#gauss3d-canvas {
+#gauss3d-canvas,
+#matrix3d-canvas {
   display: block;
   width: 100%;
   height: 100%;
@@ -387,11 +428,13 @@ body[data-theme='dark'] .theme-icon-light {
 }
 
 #quad3d-canvas,
-#gauss3d-canvas {
+#gauss3d-canvas,
+#matrix3d-canvas {
   cursor: grab;
 }
 #quad3d-canvas:active,
-#gauss3d-canvas:active {
+#gauss3d-canvas:active,
+#matrix3d-canvas:active {
   cursor: grabbing;
 }
 
@@ -541,6 +584,177 @@ body[data-theme='dark'] .cam-btn {
   background: var(--coral-soft);
   color: var(--coral);
   border-color: rgba(225, 29, 72, 0.25);
+}
+
+/* 3D matrix overlay */
+.m3-overlay {
+  position: absolute;
+  inset: 0;
+  display: none;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.stage-viewport[data-lens='matrix3'] .m3-overlay {
+  display: block;
+}
+
+.stage-viewport[data-lens='matrix3'] .canvas-zoom-3d {
+  top: 10px;
+}
+
+.m3-toolbar {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  max-width: calc(100% - 62px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.m3-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  pointer-events: auto;
+  max-width: 100%;
+}
+
+.m3-toggles .tool-chip {
+  font-size: 0.71rem;
+  padding: 3px 7px;
+  animation: none;
+}
+
+.m3-hud {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  pointer-events: none;
+}
+
+.m3-hud .hud-pill {
+  animation: none;
+}
+
+/* Fullscreen: breathing room around the scene, controls stay at the edges */
+.stage-column.expanded .stage-header {
+  padding: 8px 14px;
+}
+
+.stage-column.expanded .stage-footer {
+  padding: 8px 14px;
+}
+
+.stage-column.expanded .m3-toolbar {
+  top: 12px;
+  left: 12px;
+}
+
+.stage-column.expanded .m3-hud {
+  left: 12px;
+  bottom: 12px;
+  gap: 6px;
+}
+
+.stage-column.expanded .canvas-zoom-controls {
+  top: 12px;
+  right: 12px;
+}
+
+.stage-column.expanded .m3-toggles .tool-chip {
+  font-size: 0.78rem;
+  padding: 5px 9px;
+}
+
+.stage-column.expanded .m3-toolbar .cam-btn {
+  font-size: 0.78rem;
+  padding: 5px 11px;
+}
+
+@media (max-width: 540px) {
+  .stage-column.expanded .m3-toggles .tool-chip {
+    font-size: 0.72rem;
+    padding: 4px 7px;
+  }
+
+  .stage-column.expanded .m3-toolbar .cam-btn {
+    font-size: 0.72rem;
+    padding: 5px 9px;
+  }
+}
+
+/* Fullscreen shortcut inside the scene on narrow screens, where the stage
+   header has no room for a separate tools row. */
+.m3-fs-btn {
+  position: absolute;
+  top: 123px;
+  right: 10px;
+  width: 34px;
+  height: 34px;
+  display: none;
+  place-items: center;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.88);
+  color: var(--text-muted);
+  font-size: 1rem;
+  cursor: pointer;
+  pointer-events: auto;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.m3-fs-btn:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+body[data-theme='dark'] .m3-fs-btn {
+  background: rgba(17, 17, 20, 0.88);
+  color: #f4f4f5;
+}
+
+@media (max-width: 540px) {
+  .m3-fs-btn {
+    display: grid;
+  }
+
+  .stage-column.expanded .m3-fs-btn {
+    display: none;
+  }
+
+  /* The scene carries its own fullscreen button, so the header keeps a single
+     row of lens tabs. Reset/exit appear again in fullscreen. */
+  .stage-column[data-lens='matrix3']:not(.expanded) .stage-tools {
+    display: none;
+  }
+}
+
+/* Touch: keep every scene control comfortably tappable */
+@media (pointer: coarse) {
+  .m3-toggles .tool-chip,
+  .stage-tools .tool-chip {
+    min-height: 30px;
+    padding: 5px 9px;
+  }
+
+  .m3-toolbar .cam-btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 30px;
+    padding: 5px 10px;
+  }
+
+  .m3-hud .hud-pill {
+    min-height: 24px;
+  }
 }
 
 .canvas-hud {
@@ -731,6 +945,10 @@ input[type='range']::-moz-range-thumb {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
+.tab-bar.tab-bar-5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
 .tab-btn {
   min-width: 0;
   padding: 12px 6px;
@@ -857,6 +1075,64 @@ input[type='range']::-moz-range-thumb {
   gap: 8px;
 }
 
+/* Matrix 3x3 Editor */
+.m3-editor {
+  gap: 6px;
+}
+
+.m3-cells {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.m3-cells .cell-box {
+  padding: 6px 5px;
+  gap: 4px;
+}
+
+.m3-cells .cell-box label {
+  font-size: 0.68rem;
+  text-align: center;
+}
+
+.step3 {
+  width: 21px;
+  height: 30px;
+  font-size: 0.82rem;
+}
+
+.mat3-input {
+  height: 30px;
+  font-size: 14px;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.mat3-input::-webkit-outer-spin-button,
+.mat3-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+#m3-sigmas {
+  font-size: 0.78rem;
+  letter-spacing: -0.02em;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.15;
+}
+
+.cell-box.c3-accent {
+  border-top: 2.5px solid var(--purple);
+}
+
+.card-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .cell-box {
   min-width: 0;
   background: var(--surface-2);
@@ -940,6 +1216,7 @@ input[type='range']::-moz-range-thumb {
 .tag-emerald { background: var(--emerald-soft); color: var(--emerald); }
 .tag-purple { background: var(--purple-soft); color: var(--purple); }
 .tag-warn { background: var(--amber-soft); color: var(--amber); }
+.tag-coral { background: var(--coral-soft); color: var(--coral); }
 .tag-blue { background: var(--accent-soft); color: var(--accent); }
 .tag-slate { background: var(--surface-2); color: var(--text-muted); border: 1px solid var(--border); }
 
@@ -1276,24 +1553,6 @@ input[type='range']::-moz-range-thumb {
     box-shadow: 0 4px 18px rgba(24, 24, 27, 0.08);
   }
 
-  .stage-column.expanded {
-    position: fixed;
-    inset: 0;
-    z-index: 80;
-    height: 100dvh;
-    width: 100%;
-    padding-top: env(safe-area-inset-top);
-    padding-bottom: env(safe-area-inset-bottom);
-    box-shadow: none;
-  }
-
-  .stage-column.expanded .stage-viewport {
-    flex: 1;
-    height: auto;
-    min-height: 0;
-    max-height: none;
-  }
-
   body[data-theme='dark'] .stage-column {
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
   }
@@ -1301,10 +1560,6 @@ input[type='range']::-moz-range-thumb {
 
 /* Desktop Layout (>= 960px) */
 @media (min-width: 960px) {
-  .tool-icon-btn {
-    display: none;
-  }
-
   .app-shell {
     height: 100dvh;
     overflow: hidden;
@@ -1349,7 +1604,18 @@ input[type='range']::-moz-range-thumb {
 }
 
 /* Mobile Narrow Tweaks (<= 540px) */
+/* Portrait tablets: a 3D scene needs more vertical room than the 2D strip */
+@media (min-width: 541px) and (max-width: 959px) and (orientation: portrait) {
+  .stage-viewport[data-lens='matrix3'] {
+    height: clamp(300px, 42dvh, 420px);
+  }
+}
+
 @media (max-width: 540px) {
+  .stage-viewport[data-lens='matrix3'] {
+    height: clamp(255px, 40dvh, 330px);
+  }
+
   .topbar {
     padding: 7px 12px;
   }
@@ -1375,7 +1641,7 @@ input[type='range']::-moz-range-thumb {
 
   .lens-switch {
     width: 100%;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 
   .lens-num {
@@ -1383,14 +1649,19 @@ input[type='range']::-moz-range-thumb {
   }
 
   .lens-btn {
-    padding: 6px 3px;
-    font-size: 0.7rem;
+    padding: 6px 2px;
+    font-size: 0.66rem;
     text-align: center;
   }
 
-  .tab-bar-4 .tab-btn {
-    font-size: 0.76rem;
-    padding: 11px 3px;
+  .tab-bar-4 .tab-btn,
+  .tab-bar-5 .tab-btn {
+    font-size: 0.72rem;
+    padding: 11px 2px;
+  }
+
+  .tab-bar-5 .mini-badge {
+    display: none;
   }
 
   .stage-tools {
@@ -1421,6 +1692,25 @@ input[type='range']::-moz-range-thumb {
     gap: 4px;
   }
 
+  .m3-cells {
+    gap: 4px;
+  }
+
+  .m3-cells .cell-box {
+    padding: 5px 4px;
+  }
+
+  .step3 {
+    width: 20px;
+    height: 28px;
+    font-size: 0.78rem;
+  }
+
+  .mat3-input {
+    height: 28px;
+    font-size: 14px;
+  }
+
   .chip-btn {
     padding: 8px 12px;
   }
@@ -1447,5 +1737,31 @@ input[type='range']::-moz-range-thumb {
   .footer-quick-actions {
     width: 100%;
     justify-content: flex-end;
+  }
+}
+
+/* Very narrow phones: keep the 3x3 steppers from clipping their values */
+@media (max-width: 400px) {
+  .m3-cells {
+    gap: 3px;
+  }
+
+  .m3-cells .cell-box {
+    padding: 5px 3px;
+  }
+
+  .m3-cells .num-stepper {
+    gap: 2px;
+  }
+
+  .step3 {
+    width: 18px;
+    padding: 0;
+    font-size: 0.72rem;
+  }
+
+  .mat3-input {
+    font-size: 13px;
+    padding: 0 1px;
   }
 }
