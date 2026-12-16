@@ -338,3 +338,138 @@ export function rotationAxis3(axis, deg) {
     c + z * z * C,
   ];
 }
+
+// Symmetric part S = (A + A^T) / 2.
+export function symmetricPart3(A) {
+  return [
+    A[0],
+    0.5 * (A[1] + A[3]),
+    0.5 * (A[2] + A[6]),
+    0.5 * (A[3] + A[1]),
+    A[4],
+    0.5 * (A[5] + A[7]),
+    0.5 * (A[6] + A[2]),
+    0.5 * (A[7] + A[5]),
+    A[8],
+  ];
+}
+
+// Axial vector of the skew part: K x = k × x, so K = [k]_×.
+export function axialVector3(A) {
+  return {
+    x: 0.5 * (A[7] - A[5]),
+    y: 0.5 * (A[2] - A[6]),
+    z: 0.5 * (A[3] - A[1]),
+  };
+}
+
+// Skew-symmetric part K = (A - A^T) / 2. In 3D it is an "infinitesimal
+// rotation": K x = k × x is a 90° turn about k, scaled by |k|.
+export function skewPart3(A) {
+  const k = axialVector3(A);
+  return [0, -k.z, k.y, k.z, 0, -k.x, -k.y, k.x, 0];
+}
+
+function vCross(a, b) {
+  return {
+    x: a.y * b.z - a.z * b.y,
+    y: a.z * b.x - a.x * b.z,
+    z: a.x * b.y - a.y * b.x,
+  };
+}
+
+function vNormalize(v) {
+  const len = Math.hypot(v.x, v.y, v.z) || 1;
+  return { x: v.x / len, y: v.y / len, z: v.z / len };
+}
+
+// Polar decomposition A = Q P with Q orthogonal and P = sqrt(A^T A) PSD,
+// computed from the SVD: A = U S V^T, P = V S V^T, Q = U V^T.
+export function polarDecomposition3(A) {
+  const svd = svd3(A);
+  const s = svd.sigmas;
+  const V = svd.vectors;
+
+  const P = new Array(9).fill(0);
+  for (let i = 0; i < 3; i++) {
+    const v = V[i];
+    const w = s[i];
+    P[0] += w * v.x * v.x;
+    P[1] += w * v.x * v.y;
+    P[2] += w * v.x * v.z;
+    P[3] += w * v.y * v.x;
+    P[4] += w * v.y * v.y;
+    P[5] += w * v.y * v.z;
+    P[6] += w * v.z * v.x;
+    P[7] += w * v.z * v.y;
+    P[8] += w * v.z * v.z;
+  }
+
+  const scale = Math.max(1e-9, s[0]);
+  let u = svd.u.map((v) => ({ x: v.x, y: v.y, z: v.z }));
+  if (s[0] <= 1e-7) {
+    u = [
+      { x: 1, y: 0, z: 0 },
+      { x: 0, y: 1, z: 0 },
+      { x: 0, y: 0, z: 1 },
+    ];
+  } else {
+    u[0] = vNormalize(u[0]);
+    if (s[1] <= 1e-6 * scale) {
+      // Rank 1: any unit vector perpendicular to u1 completes the rotation.
+      const ref = Math.abs(u[0].x) < 0.9 ? { x: 1, y: 0, z: 0 } : { x: 0, y: 1, z: 0 };
+      u[1] = vNormalize(vCross(u[0], ref));
+    } else {
+      u[1] = vNormalize(u[1]);
+    }
+    if (s[2] <= 1e-6 * scale) {
+      u[2] = vNormalize(vCross(u[0], u[1]));
+    } else {
+      u[2] = vNormalize(u[2]);
+    }
+  }
+
+  const Q = new Array(9).fill(0);
+  for (let i = 0; i < 3; i++) {
+    Q[0] += u[i].x * V[i].x;
+    Q[1] += u[i].x * V[i].y;
+    Q[2] += u[i].x * V[i].z;
+    Q[3] += u[i].y * V[i].x;
+    Q[4] += u[i].y * V[i].y;
+    Q[5] += u[i].y * V[i].z;
+    Q[6] += u[i].z * V[i].x;
+    Q[7] += u[i].z * V[i].y;
+    Q[8] += u[i].z * V[i].z;
+  }
+
+  const detQ = det3(Q);
+  const isReflection = detQ < 0;
+  let angle = 0;
+  let axis = { x: 0, y: 0, z: 1 };
+
+  if (!isReflection) {
+    angle = Math.acos(clamp01((Q[0] + Q[4] + Q[8] - 1) / 2));
+    if (angle > 1e-4) {
+      if (angle < Math.PI - 1e-4) {
+        axis = vNormalize({
+          x: (Q[7] - Q[5]) / 2,
+          y: (Q[2] - Q[6]) / 2,
+          z: (Q[3] - Q[1]) / 2,
+        });
+      } else {
+        // Near 180° the skew part vanishes; take the dominant column of Q + I.
+        const cols = [
+          { x: Q[0] + 1, y: Q[3], z: Q[6] },
+          { x: Q[1], y: Q[4] + 1, z: Q[7] },
+          { x: Q[2], y: Q[5], z: Q[8] + 1 },
+        ];
+        const best = cols.reduce((a, b) =>
+          Math.hypot(b.x, b.y, b.z) > Math.hypot(a.x, a.y, a.z) ? b : a
+        );
+        axis = vNormalize(best);
+      }
+    }
+  }
+
+  return { P, Q, svd, detQ, angle, axis, isReflection };
+}

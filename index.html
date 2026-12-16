@@ -73,6 +73,10 @@
               <input id="toggle-svd" type="checkbox" />
               <span>SVD</span>
             </label>
+            <label class="tool-chip" id="wrap-decomp-toggle" title="Разложить A на симметричную и кососимметричную части или на Q·P">
+              <input id="toggle-decomp" type="checkbox" />
+              <span>S+K</span>
+            </label>
             <div class="relief-mode-switch hidden" id="relief-mode-switch">
               <button type="button" class="mini-seg active" data-rmode="both">Оба</button>
               <button type="button" class="mini-seg" data-rmode="3d">3D</button>
@@ -155,6 +159,10 @@
                     <input id="m3-probe-chk" type="checkbox" checked />
                     <span>Точка x</span>
                   </label>
+                  <label class="tool-chip" title="Разложить A на S + K или на Q·P">
+                    <input id="m3-decomp-chk" type="checkbox" />
+                    <span>S+K</span>
+                  </label>
                 </div>
               </div>
               <div class="m3-hud">
@@ -162,6 +170,7 @@
                 <span class="hud-pill">rank <strong id="m3-hud-rank">3</strong></span>
                 <span class="hud-pill">σ₁ <strong id="m3-hud-s1">1.58</strong></span>
                 <span class="hud-pill" title="Растяжение вдоль выбранного направления x">|Ax| <strong id="m3-hud-ax">1.49</strong></span>
+                <span class="hud-pill hidden" id="m3-decomp-pill">S + K</span>
               </div>
               <button
                 id="m3-fs-btn"
@@ -377,6 +386,23 @@
                   <span id="rot-angle-label" class="mono">0°</span>
                 </div>
                 <input id="rot-generator" type="range" min="-180" max="180" step="1" value="0" />
+              </div>
+
+              <div class="card decomp-card hidden" id="decomp-card">
+                <div class="card-head">
+                  <h3>Разложение A</h3>
+                  <span id="decomp-kind" class="mono">S + K</span>
+                </div>
+                <div class="decomp-switch" id="decomp-mode-switch" role="group" aria-label="Тип разложения">
+                  <button type="button" class="mini-seg active" data-dmode="sk">S + K</button>
+                  <button type="button" class="mini-seg" data-dmode="polar">Q · P</button>
+                </div>
+                <div class="slider-label-row decomp-slider-row">
+                  <span id="decomp-slider-label">Добавить K к S</span>
+                  <span id="decomp-slider-val" class="mono">100%</span>
+                </div>
+                <input id="decomp-slider" type="range" min="0" max="1" step="0.01" value="1" />
+                <div id="decomp-readout" class="decomp-readout"></div>
               </div>
 
               <div class="card">
@@ -673,6 +699,23 @@
                 <span class="muted tiny">A = U Σ Vᵀ</span>
               </div>
               <div id="m3-math-box" class="spectral-box" style="margin-top:0"></div>
+            </div>
+
+            <div class="card decomp-card hidden" id="m3-decomp-card">
+              <div class="card-head">
+                <h3>Разложение A</h3>
+                <span id="m3-decomp-kind" class="mono">S + K</span>
+              </div>
+              <div class="decomp-switch" id="m3-decomp-switch" role="group" aria-label="Тип разложения 3×3">
+                <button type="button" class="mini-seg active" data-m3dmode="sk">S + K</button>
+                <button type="button" class="mini-seg" data-m3dmode="polar">Q · P</button>
+              </div>
+              <div class="slider-label-row decomp-slider-row">
+                <span id="m3-decomp-slider-label">Добавить K к S</span>
+                <span id="m3-decomp-slider-val" class="mono">100%</span>
+              </div>
+              <input id="m3-decomp-slider" type="range" min="0" max="1" step="0.01" value="1" />
+              <div id="m3-decomp-readout" class="decomp-readout"></div>
             </div>
 
             <div class="card">

@@ -1,5 +1,14 @@
 import { formatNum } from './math.js';
-import { IDENTITY3, lerp3, svd3 } from './math3.js';
+import {
+  IDENTITY3,
+  axialVector3,
+  lerp3,
+  multiply3,
+  polarDecomposition3,
+  rotationAxis3,
+  symmetricPart3,
+  svd3,
+} from './math3.js';
 
 const TAU = Math.PI * 2;
 
@@ -62,6 +71,9 @@ export class Matrix3DCanvas {
       showCube: true,
       showSvd: false,
       showProbe: true,
+      showDecomp: false,
+      decompMode: 'sk', // 'sk' = A = S + K, 'polar' = A = Q·P
+      decompT: 1,
       probe: normalize({ x: 0.9, y: 0.15, z: 0.4 }),
       autoRotate: false,
       expanded: false,
@@ -92,6 +104,7 @@ export class Matrix3DCanvas {
       matrix: [...this.state.matrix],
       morphT: this.state.morphT,
       zoom: this.state.zoom,
+      decompT: this.state.decompT,
     };
 
     this._setupResizeObserver();
@@ -110,6 +123,7 @@ export class Matrix3DCanvas {
       if (partial.matrix) this.anim.matrix = [...partial.matrix];
       if (partial.morphT !== undefined) this.anim.morphT = partial.morphT;
       if (partial.zoom !== undefined) this.anim.zoom = partial.zoom;
+      if (partial.decompT !== undefined) this.anim.decompT = partial.decompT;
       this.render();
       return;
     }
@@ -166,6 +180,14 @@ export class Matrix3DCanvas {
         active = true;
       } else {
         this.anim.morphT = this.state.morphT;
+      }
+
+      const dDecomp = this.state.decompT - this.anim.decompT;
+      if (Math.abs(dDecomp) > 0.0008) {
+        this.anim.decompT += dDecomp * k;
+        active = true;
+      } else {
+        this.anim.decompT = this.state.decompT;
       }
 
       if (this.camAnim) {
@@ -718,7 +740,7 @@ export class Matrix3DCanvas {
     ctx.restore();
   }
 
-  _drawEllipsoid(ctx, A, dark, nLat, nLon) {
+  _drawEllipsoid(ctx, A, dark, nLat, nLon, alphaScale = 1) {
     const rows = [];
 
     for (let i = 0; i <= nLat; i++) {
@@ -812,7 +834,7 @@ export class Matrix3DCanvas {
         // its normal points toward the camera. Using the depth sign alone fails
         // for stretched ellipsoids and leaves notches in the surface.
         const front = nx * view.x + ny * view.y + nz * view.z < 0.06;
-        const alpha = dark ? 0.3 : 0.32;
+        const alpha = (dark ? 0.3 : 0.32) * alphaScale;
 
         quads.push({
           p00,
@@ -848,6 +870,252 @@ export class Matrix3DCanvas {
       ctx.stroke();
     }
     ctx.restore();
+  }
+
+  _decompColors(dark) {
+    return {
+      s: dark ? '#2dd4bf' : '#0d9488',
+      k: dark ? '#fb923c' : '#ea580c',
+      sRgb: dark ? '45, 212, 191' : '13, 148, 136',
+      kRgb: dark ? '251, 146, 60' : '234, 88, 12',
+    };
+  }
+
+  _mapPoint(M, sx, sy, sz) {
+    return {
+      x: M[0] * sx + M[1] * sy + M[2] * sz,
+      y: M[3] * sx + M[4] * sy + M[5] * sz,
+      z: M[6] * sx + M[7] * sy + M[8] * sz,
+    };
+  }
+
+  // A light reference wireframe for the symmetric factor P (or S).
+  _drawWireEllipsoid(ctx, M, dark, nLat = 10, nLon = 14, colorKey = 's') {
+    const cs = this._decompColors(dark);
+    const rgb = colorKey === 'k' ? cs.kRgb : cs.sRgb;
+    const alphaMain = dark ? 0.3 : 0.28;
+    const alphaAccent = dark ? 0.5 : 0.45;
+    const samples = 46;
+
+    const curve = (pointAt, alpha) => {
+      ctx.strokeStyle = `rgba(${rgb}, ${alpha})`;
+      ctx.beginPath();
+      for (let i = 0; i <= samples; i++) {
+        const t = (i / samples) * TAU;
+        const w = pointAt(t);
+        const p = this._project(w.x, w.y, w.z);
+        if (i === 0) ctx.moveTo(p.sx, p.sy);
+        else ctx.lineTo(p.sx, p.sy);
+      }
+      ctx.stroke();
+    };
+
+    ctx.save();
+    ctx.lineWidth = 1;
+    for (let i = 1; i < nLat; i += 2) {
+      const phi = (i / nLat) * Math.PI;
+      const r = Math.sin(phi);
+      const z = Math.cos(phi);
+      curve(
+        (t) => this._mapPoint(M, r * Math.cos(t), r * Math.sin(t), z),
+        i === Math.round(nLat / 2) ? alphaAccent : alphaMain
+      );
+    }
+    for (let j = 0; j < nLon; j += 2) {
+      const theta = (j / nLon) * TAU;
+      curve(
+        (t) =>
+          this._mapPoint(
+            M,
+            Math.sin(t) * Math.cos(theta),
+            Math.sin(t) * Math.sin(theta),
+            Math.cos(t)
+          ),
+        j === 0 ? alphaAccent : alphaMain
+      );
+    }
+    ctx.restore();
+  }
+
+  _drawSkewDecomp(ctx, A, dark, d, t) {
+    const cs = this._decompColors(dark);
+    const origin = this._project(0, 0, 0);
+    const S = symmetricPart3(A);
+
+    // A e_i = S e_i + t·K e_i, so the column splits into a symmetric step
+    // and a perpendicular skew step.
+    for (let i = 0; i < 3; i++) {
+      const sx = S[i];
+      const sy = S[3 + i];
+      const sz = S[6 + i];
+      const ax = A[i];
+      const ay = A[3 + i];
+      const az = A[6 + i];
+      const sp = this._project(sx, sy, sz);
+      const kp = this._project(sx + (ax - sx) * t, sy + (ay - sy) * t, sz + (az - sz) * t);
+
+      if (Math.hypot(sp.sx - origin.sx, sp.sy - origin.sy) > 4) {
+        this._drawArrow(ctx, origin, sp, cs.s, null, {
+          width: 2,
+          head: 7,
+          halo: false,
+          alpha: 0.8,
+        });
+        ctx.save();
+        ctx.fillStyle = cs.s;
+        ctx.beginPath();
+        ctx.arc(sp.sx, sp.sy, 2.6, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      if (t > 0.02 && Math.hypot(kp.sx - sp.sx, kp.sy - sp.sy) > 6) {
+        this._drawArrow(ctx, sp, kp, cs.k, null, {
+          width: 1.6,
+          head: 6.5,
+          dash: [5, 4],
+          halo: false,
+          alpha: 0.9,
+        });
+      }
+    }
+
+    const k = axialVector3(A);
+    const len = Math.hypot(k.x, k.y, k.z);
+    if (len * t > 0.05 && this.height > 230) {
+      const kn = normalize(k);
+      const ref = Math.abs(kn.z) < 0.9 ? { x: 0, y: 0, z: 1 } : { x: 1, y: 0, z: 0 };
+      const u = normalize(cross(kn, ref));
+      const v = cross(kn, u);
+      const R = (0.45 + Math.min(0.45, len * 0.3)) * t;
+      const steps = 60;
+      const span = Math.PI * 1.45;
+      const pts = [];
+      for (let i = 0; i <= steps; i++) {
+        const a = (i / steps) * span;
+        const x = R * (Math.cos(a) * u.x + Math.sin(a) * v.x);
+        const y = R * (Math.cos(a) * u.y + Math.sin(a) * v.y);
+        const z = R * (Math.cos(a) * u.z + Math.sin(a) * v.z);
+        pts.push(this._project(x, y, z));
+      }
+
+      ctx.save();
+      ctx.strokeStyle = cs.k;
+      ctx.globalAlpha = 0.5;
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      pts.forEach((p, idx) => {
+        if (idx === 0) ctx.moveTo(p.sx, p.sy);
+        else ctx.lineTo(p.sx, p.sy);
+      });
+      ctx.stroke();
+      ctx.restore();
+
+      const p1 = pts[pts.length - 1];
+      this._drawArrow(ctx, pts[pts.length - 4], p1, cs.k, null, {
+        width: 1.4,
+        head: 6,
+        halo: false,
+        alpha: 0.9,
+      });
+
+      const tip = this._project(k.x, k.y, k.z);
+      const back = this._project(-k.x, -k.y, -k.z);
+      ctx.save();
+      ctx.strokeStyle = cs.k;
+      ctx.globalAlpha = 0.3;
+      ctx.setLineDash([4, 5]);
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(back.sx, back.sy);
+      ctx.lineTo(tip.sx, tip.sy);
+      ctx.stroke();
+      ctx.restore();
+      this._drawLabel(
+        ctx,
+        'k',
+        origin.sx + (tip.sx - origin.sx) * 0.62 + 11,
+        origin.sy + (tip.sy - origin.sy) * 0.62 - 8,
+        cs.k
+      );
+    }
+  }
+
+  _drawPolarDecomp(ctx, A, dark, d, t) {
+    const cs = this._decompColors(dark);
+    const origin = this._project(0, 0, 0);
+    const v1 = d.svd.vectors[0];
+    const pAxis = this._mapPoint(d.P, v1.x, v1.y, v1.z);
+    const pl = this._project(pAxis.x, pAxis.y, pAxis.z);
+    this._drawLabel(
+      ctx,
+      'P',
+      origin.sx + (pl.sx - origin.sx) * 0.78 + 7,
+      origin.sy + (pl.sy - origin.sy) * 0.78 - 7,
+      cs.s
+    );
+
+    if (d.isReflection) return;
+
+    if (d.angle > 0.04) {
+      const axis = d.axis;
+      const span = 2.35;
+      const tip = this._project(axis.x * span, axis.y * span, axis.z * span);
+      const back = this._project(-axis.x * span, -axis.y * span, -axis.z * span);
+      ctx.save();
+      ctx.strokeStyle = cs.k;
+      ctx.globalAlpha = 0.28;
+      ctx.setLineDash([4, 6]);
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(back.sx, back.sy);
+      ctx.lineTo(tip.sx, tip.sy);
+      ctx.stroke();
+      ctx.restore();
+      this._drawLabel(ctx, 'ось Q', tip.sx + 8, tip.sy - 6, cs.k);
+
+      const sweep = d.angle * t;
+      if (sweep > 0.05) {
+        const ref = Math.abs(axis.z) < 0.9 ? { x: 0, y: 0, z: 1 } : { x: 1, y: 0, z: 0 };
+        const u = normalize(cross(axis, ref));
+        const v = cross(axis, u);
+        const R = 0.95;
+        const steps = 56;
+        const pts = [];
+        for (let i = 0; i <= steps; i++) {
+          const a = (i / steps) * sweep;
+          const x = R * (Math.cos(a) * u.x + Math.sin(a) * v.x);
+          const y = R * (Math.cos(a) * u.y + Math.sin(a) * v.y);
+          const z = R * (Math.cos(a) * u.z + Math.sin(a) * v.z);
+          pts.push(this._project(x, y, z));
+        }
+        ctx.save();
+        ctx.strokeStyle = cs.k;
+        ctx.globalAlpha = 0.72;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        pts.forEach((p, idx) => {
+          if (idx === 0) ctx.moveTo(p.sx, p.sy);
+          else ctx.lineTo(p.sx, p.sy);
+        });
+        ctx.stroke();
+        ctx.restore();
+        this._drawArrow(ctx, pts[pts.length - 3], pts[pts.length - 1], cs.k, null, {
+          width: 1.6,
+          head: 6.5,
+          halo: false,
+          alpha: 0.9,
+        });
+        const mid = pts[Math.floor(pts.length / 2)];
+        this._drawLabel(
+          ctx,
+          `${Math.round((sweep * 180) / Math.PI)}°`,
+          mid.sx + 8,
+          mid.sy - 6,
+          cs.k
+        );
+      }
+    }
   }
 
   _drawGround(ctx, dark) {
@@ -1320,6 +1588,22 @@ export class Matrix3DCanvas {
     const dark = this.state.theme === 'dark';
     const A = lerp3(IDENTITY3, this.anim.matrix, this.anim.morphT);
     const svd = svd3(A);
+    const decomp = this.state.showDecomp ? polarDecomposition3(A) : null;
+    const decompT = clamp(this.anim.decompT, 0, 1);
+
+    // In polar mode the visible ellipsoid travels from P to Q·P = A.
+    let shell = A;
+    if (decomp && this.state.decompMode === 'polar') {
+      if (decomp.isReflection) {
+        shell = lerp3(decomp.P, A, decompT);
+      } else {
+        shell = multiply3(
+          rotationAxis3(decomp.axis, (decomp.angle * decompT * 180) / Math.PI),
+          decomp.P
+        );
+      }
+    }
+    const svdShell = decomp && this.state.decompMode === 'polar' ? svd3(shell) : svd;
 
     const extent = Math.max(1e-4, svd.sigma1);
     const fit = 1 / Math.max(1, Math.pow(extent, 0.62));
@@ -1348,8 +1632,8 @@ export class Matrix3DCanvas {
     // Depth anchors: floor grid, soft contact shadow, and the orthogonal
     // projections of the ellipsoid onto the coordinate planes.
     this._drawGround(ctx, dark);
-    this._drawShadow(ctx, A, dark);
-    this._drawProjections(ctx, A, dark);
+    this._drawShadow(ctx, shell, dark);
+    this._drawProjections(ctx, shell, dark);
 
     if (this.state.showSphere) this._drawReferenceSphere(ctx, dark, nLat, nLon);
 
@@ -1389,7 +1673,7 @@ export class Matrix3DCanvas {
         by: a.tip.sy,
       }));
     const arrowAlpha = (i) =>
-      activeColumn == null || i === activeColumn ? 1 : 0.26;
+      (activeColumn == null || i === activeColumn ? 1 : 0.26) * (decomp ? 0.62 : 1);
 
     // Arrows pointing away are painted before the shell, so the glassy surface
     // hides them like it would in a real 3D scene.
@@ -1409,10 +1693,32 @@ export class Matrix3DCanvas {
     const probeAx = probe ? this._project(probe.ax.x, probe.ax.y, probe.ax.z) : null;
     if (probe) this._drawProbeXBody(ctx, origin, probePx, dark);
 
-    this._drawEllipsoid(ctx, A, dark, nLat, nLon);
+    this._drawEllipsoid(ctx, shell, dark, nLat, nLon, decomp ? 0.62 : 1);
+    if (decomp) {
+      // The decomposition grids sit inside the glass shell, so they have to be
+      // painted on top of it or the blue facets swallow them. In polar mode
+      // the teal P grid turns into the orange Q·P grid as the slider moves.
+      // Small stages get a sparser grid so the lines do not turn into moiré.
+      const wLat = this.height < 380 ? 6 : 8;
+      const wLon = this.height < 380 ? 8 : 12;
+      if (this.state.decompMode === 'polar') {
+        this._drawWireEllipsoid(ctx, decomp.P, dark, wLat, wLon, 's');
+        if (decompT > 0.02) this._drawWireEllipsoid(ctx, shell, dark, wLat, wLon, 'k');
+      } else {
+        this._drawWireEllipsoid(ctx, symmetricPart3(A), dark, wLat, wLon, 's');
+      }
+    }
     if (this.state.showCube) this._drawCube(ctx, A, dark);
-    if (this.state.showSvd) this._drawSvdAxes(ctx, dark, svd);
+    if (this.state.showSvd) this._drawSvdAxes(ctx, dark, svdShell);
     this._drawAxes(ctx, dark);
+
+    if (decomp) {
+      if (this.state.decompMode === 'sk') {
+        this._drawSkewDecomp(ctx, A, dark, decomp, decompT);
+      } else {
+        this._drawPolarDecomp(ctx, A, dark, decomp, decompT);
+      }
+    }
 
     for (const a of arrows) {
       if (!a.visible || a.behind) continue;

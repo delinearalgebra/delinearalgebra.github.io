@@ -6,7 +6,12 @@ import {
   det,
   formatNum,
   lerpMatrix,
+  multiplyMatrix,
+  polarDecomposition,
   quadraticForm,
+  rotationMatrix,
+  skewPart,
+  symmetricPart,
 } from './math.js';
 
 const IDENTITY = [1, 0, 0, 1];
@@ -22,6 +27,9 @@ export class MatrixCanvas {
       morphT: 1, // 0 = I, 1 = matrix
       theta: Math.PI / 5, // probe vector angle on unit circle
       zoom: 1, // 1 => ~2.8 world units per half-min-dimension
+      decomp: false,
+      decompMode: 'sk', // 'sk' = A = S + K, 'polar' = A = Q·P
+      decompT: 1, // how much of the second term / second stage is shown
       layers: {
         grid: true,
         basis: true,
@@ -50,6 +58,7 @@ export class MatrixCanvas {
       morphT: this.state.morphT,
       theta: this.state.theta,
       zoom: this.state.zoom,
+      decompT: this.state.decompT,
     };
     this._animRaf = null;
 
@@ -104,6 +113,14 @@ export class MatrixCanvas {
         this.anim.theta = this.state.theta;
       }
 
+      const dDecomp = this.state.decompT - this.anim.decompT;
+      if (Math.abs(dDecomp) > 0.0008) {
+        this.anim.decompT += dDecomp * k;
+        moving = true;
+      } else {
+        this.anim.decompT = this.state.decompT;
+      }
+
       this.render();
       if (moving) {
         this._animRaf = requestAnimationFrame(step);
@@ -122,6 +139,7 @@ export class MatrixCanvas {
       if (partial.morphT !== undefined) this.anim.morphT = partial.morphT;
       if (partial.theta !== undefined) this.anim.theta = partial.theta;
       if (partial.zoom !== undefined) this.anim.zoom = partial.zoom;
+      if (partial.decompT !== undefined) this.anim.decompT = partial.decompT;
       this.render();
       return;
     }
@@ -396,6 +414,11 @@ export class MatrixCanvas {
       ellipseFillNeg: dark ? 'rgba(192, 132, 252, 0.13)' : 'rgba(147, 51, 234, 0.09)',
       areaFillPos: dark ? 'rgba(96, 165, 250, 0.13)' : 'rgba(37, 99, 235, 0.11)',
       areaFillNeg: dark ? 'rgba(192, 132, 252, 0.15)' : 'rgba(147, 51, 234, 0.12)',
+      areaStrokePos: dark ? 'rgba(96, 165, 250, 0.55)' : 'rgba(2, 132, 199, 0.4)',
+      areaStrokeNeg: dark ? 'rgba(192, 132, 252, 0.55)' : 'rgba(147, 51, 234, 0.4)',
+      areaChipBg: dark ? 'rgba(9, 9, 11, 0.8)' : 'rgba(255, 255, 255, 0.92)',
+      areaChipText: dark ? '#93c5fd' : '#0369a1',
+      areaChipTextNeg: dark ? '#d8b4fe' : '#7e22ce',
       c1: dark ? '#fb7185' : '#e11d48',
       c2: dark ? '#34d399' : '#059669',
       svd: dark ? '#f472b6' : '#db2777',
@@ -407,6 +430,10 @@ export class MatrixCanvas {
       contourZero: dark ? 'rgba(161, 161, 170, 0.45)' : 'rgba(113, 113, 122, 0.45)',
       shadowPos: dark ? '#34d399' : '#059669',
       shadowNeg: dark ? '#f472b6' : '#db2777',
+      decompS: dark ? '#2dd4bf' : '#0d9488',
+      decompK: dark ? '#fb923c' : '#ea580c',
+      decompSFill: dark ? 'rgba(45, 212, 191, 0.09)' : 'rgba(13, 148, 136, 0.07)',
+      decompKFill: dark ? 'rgba(251, 146, 60, 0.09)' : 'rgba(234, 88, 12, 0.07)',
       text: dark ? '#f4f4f5' : '#18181b',
       mutedText: dark ? '#a1a1aa' : '#71717a',
       handleBg: dark ? '#18181b' : '#ffffff',
@@ -456,6 +483,7 @@ export class MatrixCanvas {
     const pal = this._palette();
     const A = this.getActiveMatrix();
     const dt = det(A);
+    const decomp = this.state.decomp ? this._decompData(A) : null;
     const ppu = this.getPixelsPerUnit();
     const origin = this.worldToScreen(0, 0);
 
@@ -565,10 +593,11 @@ export class MatrixCanvas {
       const p1 = this.worldToScreen(A[0], A[2]);
       const p2 = this.worldToScreen(A[0] + A[1], A[2] + A[3]);
       const p3 = this.worldToScreen(A[1], A[3]);
+      const pos = dt >= 0;
 
       ctx.save();
-      ctx.fillStyle = dt >= 0 ? pal.areaFillPos : pal.areaFillNeg;
-      ctx.strokeStyle = dt >= 0 ? 'rgba(2, 132, 199, 0.35)' : 'rgba(147, 51, 234, 0.35)';
+      ctx.fillStyle = pos ? pal.areaFillPos : pal.areaFillNeg;
+      ctx.strokeStyle = pos ? pal.areaStrokePos : pal.areaStrokeNeg;
       ctx.lineWidth = 1;
       ctx.setLineDash([4, 4]);
       ctx.beginPath();
@@ -580,6 +609,43 @@ export class MatrixCanvas {
       ctx.fill();
       ctx.stroke();
       ctx.restore();
+
+      // Explain the highlighted shape: it is the image of the unit square,
+      // and its area is |det A|. The chip keeps the blue patch from looking
+      // like an arbitrary decoration.
+      const cx = (p0.x + p1.x + p2.x + p3.x) / 4;
+      const cy = (p0.y + p1.y + p2.y + p3.y) / 4;
+      const outLen = Math.hypot(p2.x - cx, p2.y - cy) || 1;
+      const label = `S□ → A□ · ${formatNum(Math.abs(dt), 2)}`;
+      ctx.save();
+      ctx.font = '600 11px system-ui, -apple-system, sans-serif';
+      const tw = ctx.measureText(label).width;
+      const padX = 7;
+      const chipH = 19;
+      let bx = p2.x + ((p2.x - cx) / outLen) * 14 - tw / 2 - padX;
+      let by = p2.y + ((p2.y - cy) / outLen) * 14 - chipH / 2;
+      bx = Math.max(6, Math.min(this.width - tw - padX * 2 - 6, bx));
+      by = Math.max(6, Math.min(this.height - chipH - 6, by));
+      const bw = tw + padX * 2;
+      const r = chipH / 2;
+      ctx.beginPath();
+      ctx.moveTo(bx + r, by);
+      ctx.arcTo(bx + bw, by, bx + bw, by + chipH, r);
+      ctx.arcTo(bx + bw, by + chipH, bx, by + chipH, r);
+      ctx.arcTo(bx, by + chipH, bx, by, r);
+      ctx.arcTo(bx, by, bx + bw, by, r);
+      ctx.closePath();
+      ctx.fillStyle = pal.areaChipBg;
+      ctx.fill();
+      ctx.strokeStyle = pos ? pal.areaStrokePos : pal.areaStrokeNeg;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = pos ? pal.areaChipText : pal.areaChipTextNeg;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, bx + padX, by + chipH / 2 + 0.5);
+      ctx.restore();
+      this._labelRects.push({ x: bx, y: by + chipH, w: bw, h: chipH });
     }
 
     // 4. Ghost Unit Circle (Reference S^1)
@@ -602,6 +668,9 @@ export class MatrixCanvas {
 
     // 5. Transformed Unit Circle (Ellipse / Segment / Origin)
     const isSingular = Math.abs(dt) < 1e-3;
+    // With a decomposition on, A's image becomes context: S / P and Q·P carry
+    // the story, so the base ellipse recedes instead of fighting for attention.
+    const ellipseAlpha = decomp ? 0.4 : 1;
     const ellipseColor = isSingular
       ? pal.ellipseSing
       : dt >= 0
@@ -623,17 +692,20 @@ export class MatrixCanvas {
     if (this.state.layers.contours) {
       // Keep transformed ellipse subtle so level curves and S^1 stand out
       ctx.strokeStyle = ellipseColor;
-      ctx.globalAlpha = 0.35;
+      ctx.globalAlpha = 0.35 * ellipseAlpha;
       ctx.lineWidth = 1.6;
       ctx.setLineDash([4, 4]);
       ctx.stroke();
     } else {
       if (!isSingular) {
         ctx.fillStyle = ellipseFill;
+        ctx.globalAlpha = ellipseAlpha;
         ctx.fill();
+        ctx.globalAlpha = 1;
       }
       const ellipseActive = this.hoverTarget === 'ellipse' || this.dragTarget === 'ellipse';
       ctx.strokeStyle = ellipseColor;
+      ctx.globalAlpha = ellipseAlpha;
       ctx.lineWidth = ellipseActive ? 4.2 : 3;
       if (ellipseActive) {
         ctx.shadowColor = ellipseColor;
@@ -659,6 +731,7 @@ export class MatrixCanvas {
           const uy = vy / vlen;
           const sz = 7;
           ctx.save();
+          ctx.globalAlpha = decomp ? 0.35 : 1;
           ctx.fillStyle = ellipseColor;
           ctx.beginPath();
           ctx.moveTo(sp.x + ux * sz, sp.y + uy * sz);
@@ -682,7 +755,12 @@ export class MatrixCanvas {
       }
     }
 
-    // 6. Eigenvectors (real eigen-spans)
+    // 6. Decomposition curves (S, K / P, Q·P)
+    if (decomp) {
+      this._drawDecompShapes(A, pal, decomp);
+    }
+
+    // 7. Eigenvectors (real eigen-spans)
     if (this.state.layers.eigen) {
       const eig = computeEigen(A);
       if (eig.type !== 'complex' && !eig.isAllSpace) {
@@ -730,6 +808,11 @@ export class MatrixCanvas {
       ctx.restore();
     }
 
+    // 7b. Column chains: A e_i = S e_i + K e_i (drawn under the main arrows)
+    if (decomp) {
+      this._drawDecompChains(A, pal, decomp);
+    }
+
     // 8. Basis vectors & Draggable Columns c1, c2
     if (this.state.layers.basis) {
       // Ghost î and ĵ
@@ -744,8 +827,11 @@ export class MatrixCanvas {
       const c1 = this.worldToScreen(A[0], A[2]);
       const c2 = this.worldToScreen(A[1], A[3]);
 
+      ctx.save();
+      ctx.globalAlpha = decomp ? 0.5 : 1;
       this._drawArrow(origin.x, origin.y, c1.x, c1.y, pal.c1, 3, 10);
       this._drawArrow(origin.x, origin.y, c2.x, c2.y, pal.c2, 3, 10);
+      ctx.restore();
 
       // Draggable handles on c1, c2 with live coordinate label when hovered/dragged
       const c1Active = this.dragTarget === 'c1' || this.hoverTarget === 'c1';
@@ -871,6 +957,237 @@ export class MatrixCanvas {
     }
 
     ctx.restore();
+  }
+
+  _decompData(A) {
+    const S = symmetricPart(A);
+    const K = skewPart(A);
+    const polar = polarDecomposition(A);
+    return { S, K, w: K[2], ...polar };
+  }
+
+  _traceEllipse(M, color, width = 2.2, fill = null, dash = []) {
+    const ctx = this.ctx;
+    const origin = this.worldToScreen(0, 0);
+    const steps = 160;
+    let far = { d2: -1, x: origin.x, y: origin.y };
+    ctx.save();
+    ctx.beginPath();
+    for (let i = 0; i <= steps; i++) {
+      const ang = (i / steps) * Math.PI * 2;
+      const pt = applyMatrix(M, Math.cos(ang), Math.sin(ang));
+      const sp = this.worldToScreen(pt.x, pt.y);
+      if (i === 0) ctx.moveTo(sp.x, sp.y);
+      else ctx.lineTo(sp.x, sp.y);
+      const d2 = (sp.x - origin.x) ** 2 + (sp.y - origin.y) ** 2;
+      if (d2 > far.d2) far = { d2, x: sp.x, y: sp.y };
+    }
+    ctx.closePath();
+    if (fill) {
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
+    ctx.setLineDash(dash);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke();
+    ctx.restore();
+    return far;
+  }
+
+  _arrowHead(px, py, dx, dy, color, size = 7) {
+    const len = Math.hypot(dx, dy) || 1;
+    const ux = dx / len;
+    const uy = dy / len;
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(px, py);
+    ctx.lineTo(px - ux * size - uy * size * 0.55, py - uy * size + ux * size * 0.55);
+    ctx.lineTo(px - ux * size + uy * size * 0.55, py - uy * size - ux * size * 0.55);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  _labelFar(far, text, color, pal, offset = 11) {
+    const origin = this.worldToScreen(0, 0);
+    const dx = far.x - origin.x;
+    const dy = far.y - origin.y;
+    const len = Math.hypot(dx, dy) || 1;
+    // Sit inside the shape, a little before the rim: the rim is where the
+    // column arrows and their Aî / Aĵ labels already live.
+    const px = origin.x + (dx / len) * Math.max(0, len - offset) * 0.72;
+    const py = origin.y + (dy / len) * Math.max(0, len - offset) * 0.72;
+    this._drawTextHalo(
+      text,
+      px + 2,
+      py + 4,
+      color,
+      pal.bg,
+      '700 11px system-ui, -apple-system, sans-serif'
+    );
+  }
+
+  _drawArcArrow(origin, r, a0, a1, color, pal) {
+    const ctx = this.ctx;
+    const dir = a1 > a0 ? 1 : -1;
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.globalAlpha = 0.85;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(origin.x, origin.y, r, -a0, -a1, a1 > a0);
+    ctx.stroke();
+
+    const px = origin.x + r * Math.cos(a1);
+    const py = origin.y - r * Math.sin(a1);
+    this._arrowHead(px, py, -Math.sin(a1) * dir, -Math.cos(a1) * dir, color, 7.5);
+
+    const am = (a0 + a1) / 2;
+    this._drawTextHalo(
+      `${formatNum(((a1 - a0) * 180) / Math.PI, 0)}°`,
+      origin.x + (r + 9) * Math.cos(am),
+      origin.y - (r + 9) * Math.sin(am) + 4,
+      color,
+      pal.bg,
+      '600 11px system-ui, -apple-system, sans-serif'
+    );
+    ctx.restore();
+  }
+
+  _drawDecompShapes(A, pal, d) {
+    const ctx = this.ctx;
+    const origin = this.worldToScreen(0, 0);
+    const t = Math.max(0, Math.min(1, this.anim.decompT));
+
+    if (this.state.decompMode === 'polar') {
+      const farP = this._traceEllipse(d.P, pal.decompS, 2.1, pal.decompSFill, [7, 5]);
+      this._labelFar(farP, 'P', pal.decompS, pal);
+
+      const M = d.isReflection
+        ? lerpMatrix(d.P, A, t)
+        : multiplyMatrix(rotationMatrix(t * d.angle), d.P);
+      const farM = this._traceEllipse(M, pal.decompK, 2.5, pal.decompKFill);
+      if (t > 0.02) this._labelFar(farM, 'Q·P', pal.decompK, pal);
+
+      if (d.isReflection) {
+        const dirX = Math.cos(d.mirrorAngle);
+        const dirY = -Math.sin(d.mirrorAngle);
+        const len = Math.max(70, Math.min(180, this.getPixelsPerUnit() * 1.5));
+        const p1 = { x: origin.x + dirX * len, y: origin.y + dirY * len };
+        const p2 = { x: origin.x - dirX * len, y: origin.y - dirY * len };
+        ctx.save();
+        ctx.setLineDash([4, 6]);
+        ctx.strokeStyle = pal.decompK;
+        ctx.globalAlpha = 0.4;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.stroke();
+        ctx.restore();
+        this._drawTextHalo(
+          'зеркало Q',
+          Math.min(p1.x, this.width - 70) - 6,
+          Math.max(p1.y, 16) - 8,
+          pal.decompK,
+          pal.bg,
+          '600 10.5px system-ui, -apple-system, sans-serif'
+        );
+      } else if (Math.abs(d.angle * t) > 0.05) {
+        const a0 = Math.atan2(d.svd.v1.y, d.svd.v1.x);
+        const a1 = a0 + d.angle * t;
+        const r = Math.max(24, Math.min(88, this.getPixelsPerUnit() * 0.52));
+        this._drawArcArrow(origin, r, a0, a1, pal.decompK, pal);
+      }
+      return;
+    }
+
+    const farS = this._traceEllipse(d.S, pal.decompS, 2.2, pal.decompSFill);
+    this._labelFar(farS, 'S', pal.decompS, pal);
+
+    const r = Math.abs(d.w) * this.getPixelsPerUnit() * t;
+    if (r > 5) {
+      ctx.save();
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = pal.decompK;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(origin.x, origin.y, r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      // A single arrowhead reads as "the skew part spins the plane".
+      const ang = -0.5;
+      const px = origin.x + r * Math.cos(ang);
+      const py = origin.y - r * Math.sin(ang);
+      const spin = d.w >= 0 ? 1 : -1;
+      this._arrowHead(px, py, -Math.sin(ang) * spin, -Math.cos(ang) * spin, pal.decompK, 7);
+      ctx.restore();
+      if (r > 14) {
+        const la = 2.35;
+        this._drawTextHalo(
+          'K',
+          origin.x + (r + 9) * Math.cos(la) - 4,
+          origin.y - (r + 9) * Math.sin(la) + 4,
+          pal.decompK,
+          pal.bg,
+          '700 11px system-ui, -apple-system, sans-serif'
+        );
+      }
+    }
+  }
+
+  _drawDecompChains(A, pal, d) {
+    if (this.state.decompMode !== 'sk') return;
+    const ctx = this.ctx;
+    const origin = this.worldToScreen(0, 0);
+    const t = Math.max(0, Math.min(1, this.anim.decompT));
+
+    for (let i = 0; i < 2; i++) {
+      const s = i === 0 ? { x: d.S[0], y: d.S[2] } : { x: d.S[1], y: d.S[3] };
+      const a = i === 0 ? { x: A[0], y: A[2] } : { x: A[1], y: A[3] };
+      const sp = this.worldToScreen(s.x, s.y);
+      const kx = s.x + (a.x - s.x) * t;
+      const ky = s.y + (a.y - s.y) * t;
+      const kp = this.worldToScreen(kx, ky);
+
+      if (Math.hypot(sp.x - origin.x, sp.y - origin.y) > 4) {
+        this._drawArrow(origin.x, origin.y, sp.x, sp.y, pal.decompS, 2.1, 7.5);
+        ctx.save();
+        ctx.fillStyle = pal.decompS;
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      if (t > 0.02 && Math.hypot(kp.x - sp.x, kp.y - sp.y) > 7) {
+        ctx.save();
+        ctx.strokeStyle = pal.bg;
+        ctx.globalAlpha = 0.75;
+        ctx.lineWidth = 4;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(sp.x, sp.y);
+        ctx.lineTo(kp.x, kp.y);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.save();
+        ctx.strokeStyle = pal.decompK;
+        ctx.lineWidth = 1.9;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(sp.x, sp.y);
+        ctx.lineTo(kp.x, kp.y);
+        ctx.stroke();
+        ctx.restore();
+        this._arrowHead(kp.x, kp.y, kp.x - sp.x, kp.y - sp.y, pal.decompK, 7.5);
+      }
+    }
   }
 
   _drawTextHalo(text, x, y, color, bgColor, font) {

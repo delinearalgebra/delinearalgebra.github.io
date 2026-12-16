@@ -25,18 +25,25 @@ import {
   formatQuadPoly,
   fromSpectral,
   lerpMatrix,
+  polarDecomposition,
   quadraticForm,
   roundNice,
+  skewPart,
+  symmetricPart,
 } from './math.js';
 import { QuadForm3D, ShadowWaveCanvas } from './quadform3d.js';
 import { Matrix3DCanvas } from './matrix3d.js';
 import {
   IDENTITY3,
+  axialVector3,
   classifyMatrix3,
   det3,
   eigenvalues3,
   lerp3,
+  polarDecomposition3,
   rotationAxis3,
+  skewPart3,
+  symmetricPart3,
   svd3,
 } from './math3.js';
 
@@ -56,11 +63,17 @@ const state = {
   userPickedReliefMode: false,
   showGrid: true,
   showSVD: false,
+  showDecomp2: false,
+  decomp2Mode: 'sk', // 'sk' | 'polar'
+  decomp2T: 1,
   matrix3: [1.45, 0.25, 0.08, 0.25, 0.9, 0.28, 0.08, 0.28, 0.52],
   morph3T: 1,
   m3Zoom: 1,
   isMorph3Playing: false,
   m3AutoRotate: false,
+  showDecomp3: false,
+  decomp3Mode: 'sk',
+  decomp3T: 1,
   selectedHierarchyId: 'invertible',
   solvedChallenges: new Set(),
   isMorphPlaying: false,
@@ -106,8 +119,10 @@ const rotAngleLabel = document.getElementById('rot-angle-label');
 
 const toggleGrid = document.getElementById('toggle-grid');
 const toggleSVD = document.getElementById('toggle-svd');
+const toggleDecomp = document.getElementById('toggle-decomp');
 const wrapGridToggle = document.getElementById('wrap-grid-toggle');
 const wrapSVDToggle = document.getElementById('wrap-svd-toggle');
+const wrapDecompToggle = document.getElementById('wrap-decomp-toggle');
 const reliefModeSwitch = document.getElementById('relief-mode-switch');
 
 const hudFirstLabel = document.getElementById('hud-first-label');
@@ -313,10 +328,18 @@ const canvasLegend = document.getElementById('canvas-legend');
 function updateCanvasLegend() {
   if (!canvasLegend) return;
   if (state.lens === 'circle') {
+    const decompBits = state.showDecomp2
+      ? state.decomp2Mode === 'polar'
+        ? `<span class="leg-item"><i class="dot dot-s"></i>P</span>
+           <span class="leg-item"><i class="dot dot-k"></i>Q·P</span>`
+        : `<span class="leg-item"><i class="dot dot-s"></i>S</span>
+           <span class="leg-item"><i class="dot dot-k"></i>K</span>`
+      : '';
     canvasLegend.innerHTML = `
       <span class="leg-item"><i class="dot dot-c1"></i>Aî</span>
       <span class="leg-item"><i class="dot dot-c2"></i>Aĵ</span>
       <span class="leg-item"><i class="dot dot-probe"></i>x → Ax</span>
+      ${decompBits}
       <span class="leg-item"><i class="dot dot-ellipse"></i>Образ S¹</span>
     `;
   } else if (state.lens === 'shadow') {
@@ -429,6 +452,7 @@ function setLens(lens, syncTab = true) {
   // Stage Header Tools
   wrapGridToggle.classList.toggle('hidden', isSplit || isM3);
   wrapSVDToggle.classList.toggle('hidden', lens !== 'circle');
+  wrapDecompToggle.classList.toggle('hidden', lens !== 'circle');
   reliefModeSwitch.classList.toggle('hidden', !isSplit);
 
   // Stage Footer
@@ -509,6 +533,146 @@ toggleGrid.addEventListener('change', () => {
 toggleSVD.addEventListener('change', () => {
   state.showSVD = toggleSVD.checked;
   applyCanvasLayersForLens();
+});
+
+// ---------------------------------------------------------------
+// Decomposition of the 2x2 matrix: A = S + K and A = Q·P
+// ---------------------------------------------------------------
+const decompCard = document.getElementById('decomp-card');
+const decompKind = document.getElementById('decomp-kind');
+const decompModeBtns = Array.from(document.querySelectorAll('[data-dmode]'));
+const decompSlider = document.getElementById('decomp-slider');
+const decompSliderLabel = document.getElementById('decomp-slider-label');
+const decompSliderVal = document.getElementById('decomp-slider-val');
+const decompReadout = document.getElementById('decomp-readout');
+
+function matrixGrid(M, n) {
+  return `<div class="decomp-matrix cols-${n}">${M.map(
+    (v) => `<span>${formatNum(v, 2)}</span>`
+  ).join('')}</div>`;
+}
+
+function fmtDeg(rad) {
+  return `${formatNum((rad * 180) / Math.PI, 1)}°`;
+}
+
+function updateDecomp2UI() {
+  if (!decompCard) return;
+  const visible = state.showDecomp2 && state.lens === 'circle';
+  decompCard.classList.toggle('hidden', !visible);
+  if (!visible) return;
+
+  const polar = state.decomp2Mode === 'polar';
+  decompKind.textContent = polar ? 'Q · P' : 'S + K';
+  const chipLabel = wrapDecompToggle.querySelector('span');
+  if (chipLabel) chipLabel.textContent = polar ? 'Q·P' : 'S+K';
+  decompModeBtns.forEach((b) => {
+    b.classList.toggle('active', b.dataset.dmode === state.decomp2Mode);
+  });
+  decompSliderLabel.textContent = polar ? 'Повернуть P на Q' : 'Добавить K к S';
+  decompSliderVal.textContent = `${Math.round(state.decomp2T * 100)}%`;
+
+  const A = lerpMatrix(IDENTITY, state.matrix, state.morphT);
+  if (!polar) {
+    const S = symmetricPart(A);
+    const K = skewPart(A);
+    const w = K[2];
+    decompReadout.innerHTML = `
+      <div class="decomp-matrices">
+        <div class="decomp-mat"><span class="dm-label"><i class="dot dot-s"></i>S = ½(A + Aᵀ)</span>${matrixGrid(S, 2)}</div>
+        <div class="decomp-mat"><span class="dm-label"><i class="dot dot-k"></i>K = ½(A − Aᵀ)</span>${matrixGrid(K, 2)}</div>
+      </div>
+      <div class="spectral-row"><span class="muted">Кососимметрия</span><span class="mono">K = ${formatNum(w, 2)}·J, поворот 90°</span></div>
+      ${
+        Math.abs(w) < 1e-3
+          ? '<div class="decomp-note">K = 0: матрица уже симметрична. Попробуй пресет «Винт (S + K)».</div>'
+          : ''
+      }
+      <div class="spectral-row"><span class="muted">Проверка</span><span class="mono">S + K = A</span></div>
+    `;
+    return;
+  }
+
+  const pol = polarDecomposition(A);
+  const qDesc = pol.isReflection
+    ? 'отражение · det Q = −1'
+    : `поворот ${fmtDeg(pol.angle)}`;
+  decompReadout.innerHTML = `
+    <div class="decomp-matrices">
+      <div class="decomp-mat"><span class="dm-label"><i class="dot dot-s"></i>P = √(AᵀA)</span>${matrixGrid(pol.P, 2)}</div>
+      <div class="decomp-mat"><span class="dm-label"><i class="dot dot-k"></i>Q · Qᵀ = I</span>${matrixGrid(pol.Q, 2)}</div>
+    </div>
+    <div class="spectral-row"><span class="muted">Ортогональная часть</span><span class="mono">${qDesc}</span></div>
+    <div class="spectral-row"><span class="muted">Полуоси P</span><span class="mono">σ₁ = ${formatNum(pol.svd.sigma1, 2)} · σ₂ = ${formatNum(pol.svd.sigma2, 2)}</span></div>
+    ${
+      !pol.isReflection && Math.abs(pol.angle) < 1e-3
+        ? '<div class="decomp-note">Q = I: матрица уже симметрична, поэтому A = P.</div>'
+        : ''
+    }
+    <div class="spectral-row"><span class="muted">Проверка</span><span class="mono">Q · P = A</span></div>
+  `;
+}
+
+// The right panel scrolls independently on desktop. After the decomposition is
+// switched on, bring its card into view and flash it once so the new controls
+// are not left below the fold.
+function revealDecompCard(card) {
+  if (!card || !card.offsetParent) return;
+  const flash = () => {
+    card.classList.remove('decomp-spotlight');
+    void card.offsetWidth;
+    card.classList.add('decomp-spotlight');
+    window.setTimeout(() => card.classList.remove('decomp-spotlight'), 1300);
+  };
+
+  const scroller = card.closest('.tab-panels');
+  if (scroller && scroller.scrollHeight > scroller.clientHeight + 2) {
+    const cr = card.getBoundingClientRect();
+    const sr = scroller.getBoundingClientRect();
+    if (cr.top < sr.top || cr.bottom > sr.bottom) {
+      const target = scroller.scrollTop + (cr.top - sr.top) - 12;
+      scroller.scrollTo({ top: Math.max(0, target), behavior: 'smooth' });
+    }
+    flash();
+    return;
+  }
+
+  const r = card.getBoundingClientRect();
+  if (r.top < 0 || r.bottom > window.innerHeight) {
+    // Below 960px the stage is sticky, so centering the card would hide its
+    // header behind the scene. Aim for just under the stage instead.
+    const stage = document.querySelector('.stage-column');
+    let offset = 12;
+    if (stage) {
+      const sticky = getComputedStyle(stage).position === 'sticky';
+      if (sticky) offset = stage.getBoundingClientRect().bottom + 12;
+    }
+    const targetY = window.scrollY + r.top - offset;
+    window.scrollTo({ top: Math.max(0, targetY), behavior: 'smooth' });
+  }
+  flash();
+}
+
+toggleDecomp.addEventListener('change', () => {
+  state.showDecomp2 = toggleDecomp.checked;
+  mCanvas.setState({ decomp: state.showDecomp2 }, true);
+  updateDecomp2UI();
+  updateCanvasLegend();
+  if (state.showDecomp2) requestAnimationFrame(() => revealDecompCard(decompCard));
+});
+
+decompModeBtns.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    state.decomp2Mode = btn.dataset.dmode;
+    mCanvas.setState({ decompMode: state.decomp2Mode }, true);
+    updateDecomp2UI();
+  });
+});
+
+decompSlider.addEventListener('input', () => {
+  state.decomp2T = parseFloat(decompSlider.value);
+  mCanvas.setState({ decompT: state.decomp2T }, true);
+  updateDecomp2UI();
 });
 
 // Panel Chapter Tabs (Lab | Gauss | Atlas | Practice)
@@ -1028,6 +1192,15 @@ const m3SphereChk = document.getElementById('m3-sphere-chk');
 const m3CubeChk = document.getElementById('m3-cube-chk');
 const m3SvdChk = document.getElementById('m3-svd-chk');
 const m3ProbeChk = document.getElementById('m3-probe-chk');
+const m3DecompChk = document.getElementById('m3-decomp-chk');
+const m3DecompCard = document.getElementById('m3-decomp-card');
+const m3DecompKind = document.getElementById('m3-decomp-kind');
+const m3DecompBtns = Array.from(document.querySelectorAll('[data-m3dmode]'));
+const m3DecompSlider = document.getElementById('m3-decomp-slider');
+const m3DecompSliderLabel = document.getElementById('m3-decomp-slider-label');
+const m3DecompSliderVal = document.getElementById('m3-decomp-slider-val');
+const m3DecompReadout = document.getElementById('m3-decomp-readout');
+const m3DecompPill = document.getElementById('m3-decomp-pill');
 const m3CamBtns = Array.from(document.querySelectorAll('[data-m3view]'));
 
 function setMorph3(value) {
@@ -1190,6 +1363,81 @@ function syncMatrix3UI() {
   if (state.lens === 'matrix3') {
     statusPill.textContent = `${cls.tags[0]?.label || 'Матрица 3×3'} · rank ${cls.rank}`;
   }
+
+  updateDecomp3UI();
+}
+
+function updateDecomp3UI() {
+  if (!m3DecompCard) return;
+  m3DecompCard.classList.toggle('hidden', !state.showDecomp3);
+  m3DecompPill.classList.toggle('hidden', !state.showDecomp3);
+  if (!state.showDecomp3) return;
+
+  const polar = state.decomp3Mode === 'polar';
+  m3DecompKind.textContent = polar ? 'Q · P' : 'S + K';
+  const chipLabel = m3DecompChk.parentElement.querySelector('span');
+  if (chipLabel) chipLabel.textContent = polar ? 'Q·P' : 'S+K';
+  m3DecompBtns.forEach((b) => {
+    b.classList.toggle('active', b.dataset.m3dmode === state.decomp3Mode);
+  });
+  m3DecompSliderLabel.textContent = polar ? 'Повернуть P на Q' : 'Добавить K к S';
+  m3DecompSliderVal.textContent = `${Math.round(state.decomp3T * 100)}%`;
+
+  const A = lerp3(IDENTITY3, state.matrix3, state.morph3T);
+  if (!polar) {
+    const S = symmetricPart3(A);
+    const K = skewPart3(A);
+    const k = axialVector3(A);
+    const kLen = Math.hypot(k.x, k.y, k.z);
+    m3DecompPill.textContent = `S + K · |k| ${formatNum(kLen, 2)}`;
+    m3DecompReadout.innerHTML = `
+      <div class="decomp-matrices">
+        <div class="decomp-mat"><span class="dm-label"><i class="dot dot-s"></i>S = ½(A + Aᵀ)</span>${matrixGrid(S, 3)}</div>
+        <div class="decomp-mat"><span class="dm-label"><i class="dot dot-k"></i>K = ½(A − Aᵀ)</span>${matrixGrid(K, 3)}</div>
+      </div>
+      <div class="spectral-row"><span class="muted">Ось K</span><span class="mono">k = (${formatNum(k.x, 2)}, ${formatNum(k.y, 2)}, ${formatNum(k.z, 2)})</span></div>
+      <div class="spectral-row"><span class="muted">Действие</span><span class="mono">Kx = k × x, поворот 90°</span></div>
+      ${
+        kLen < 1e-3
+          ? '<div class="decomp-note">K = 0: матрица уже симметрична. Попробуй пресет «Винт z».</div>'
+          : ''
+      }
+      <div class="spectral-row"><span class="muted">Проверка</span><span class="mono">S + K = A</span></div>
+    `;
+    return;
+  }
+
+  const pol = polarDecomposition3(A);
+  const axis = pol.axis;
+  const qDesc = pol.isReflection
+    ? 'отражение · det Q = −1'
+    : pol.angle < 1e-3
+      ? 'Q = I · поворота нет'
+      : `поворот ${formatNum((pol.angle * 180) / Math.PI, 1)}°`;
+  m3DecompPill.textContent = pol.isReflection
+    ? 'Q · P · отражение'
+    : `Q · P · ${formatNum((pol.angle * 180) / Math.PI, 0)}°`;
+  m3DecompReadout.innerHTML = `
+    <div class="decomp-matrices">
+      <div class="decomp-mat"><span class="dm-label"><i class="dot dot-s"></i>P = √(AᵀA)</span>${matrixGrid(pol.P, 3)}</div>
+      <div class="decomp-mat"><span class="dm-label"><i class="dot dot-k"></i>Q · Qᵀ = I</span>${matrixGrid(pol.Q, 3)}</div>
+    </div>
+    <div class="spectral-row"><span class="muted">Ортогональная часть</span><span class="mono">${qDesc}</span></div>
+    ${
+      pol.isReflection
+        ? ''
+        : `<div class="spectral-row"><span class="muted">Ось Q</span><span class="mono">(${formatNum(axis.x, 2)}, ${formatNum(axis.y, 2)}, ${formatNum(axis.z, 2)})</span></div>`
+    }
+    <div class="spectral-row"><span class="muted">Полуоси P</span><span class="mono">${pol.svd.sigmas
+      .map((s) => formatNum(s, 2))
+      .join(' · ')}</span></div>
+    ${
+      !pol.isReflection && pol.angle < 1e-3
+        ? '<div class="decomp-note">Q = I: матрица уже симметрична, поэтому A = P. Попробуй пресет «Поворот + растяжение».</div>'
+        : ''
+    }
+    <div class="spectral-row"><span class="muted">Проверка</span><span class="mono">Q · P = A</span></div>
+  `;
 }
 
 m3Inputs.forEach((input) => {
@@ -1289,6 +1537,16 @@ const M3_PRESETS = [
     note: 'A = Aᵀ · три оси',
     matrix: [1.3, 0.55, 0.15, 0.55, 0.95, 0.3, 0.15, 0.3, 1.1],
   },
+  {
+    label: 'Винт z',
+    note: 'K ≠ 0 · S + K',
+    matrix: [1.5, -0.8, 0, 0.8, 1.1, 0, 0, 0, 0.8],
+  },
+  {
+    label: 'Поворот + растяжение',
+    note: 'Q 55° · P = diag(1.6, 0.9, 0.5)',
+    matrix: [1.15, -0.3, 0.31, 0.98, 0.64, -0.17, -0.53, 0.55, 0.36],
+  },
   { label: 'Отражение z', note: 'det = −1', matrix: [1, 0, 0, 0, 1, 0, 0, 0, -1] },
   { label: 'Проекция XY', note: 'rank 2 · det = 0', matrix: [1, 0, 0, 0, 1, 0, 0, 0, 0] },
   { label: 'Прямая X', note: 'rank 1', matrix: [1, 0, 0, 0, 0, 0, 0, 0, 0] },
@@ -1342,6 +1600,27 @@ m3SvdChk.addEventListener('change', () => {
 m3ProbeChk.addEventListener('change', () => {
   mat3d.setState({ showProbe: m3ProbeChk.checked }, true);
   updateM3ProbeHud();
+});
+
+m3DecompChk.addEventListener('change', () => {
+  state.showDecomp3 = m3DecompChk.checked;
+  mat3d.setState({ showDecomp: state.showDecomp3 }, true);
+  updateDecomp3UI();
+  if (state.showDecomp3) requestAnimationFrame(() => revealDecompCard(m3DecompCard));
+});
+
+m3DecompBtns.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    state.decomp3Mode = btn.dataset.m3dmode;
+    mat3d.setState({ decompMode: state.decomp3Mode }, true);
+    updateDecomp3UI();
+  });
+});
+
+m3DecompSlider.addEventListener('input', () => {
+  state.decomp3T = parseFloat(m3DecompSlider.value);
+  mat3d.setState({ decompT: state.decomp3T }, true);
+  updateDecomp3UI();
 });
 
 m3CamBtns.forEach((btn) => {
@@ -1833,6 +2112,7 @@ function syncDerivedUI() {
   quad3d.setState({ matrix: state.matrix, morphT: state.morphT });
   shadowWave.setState({ matrix: state.matrix, morphT: state.morphT });
   updateThetaDependentUI();
+  updateDecomp2UI();
   renderHierarchyTree(cls.activeNodes);
   updateChallenges();
 }

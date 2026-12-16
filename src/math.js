@@ -185,6 +185,60 @@ export function symmetricPart(A) {
   return [A[0], off, off, A[3]];
 }
 
+// Skew-symmetric part K = (A - A^T)/2 = w * J, J = [[0, -1], [1, 0]].
+// In 2D every skew matrix is a scaled 90° rotation, so K is fully described
+// by the single number w.
+export function skewPart(A) {
+  const w = 0.5 * (A[2] - A[1]);
+  return [0, -w, w, 0];
+}
+
+export function multiplyMatrix(A, B) {
+  return [
+    A[0] * B[0] + A[1] * B[2],
+    A[0] * B[1] + A[1] * B[3],
+    A[2] * B[0] + A[3] * B[2],
+    A[2] * B[1] + A[3] * B[3],
+  ];
+}
+
+export function rotationMatrix(angle) {
+  const c = Math.cos(angle);
+  const s = Math.sin(angle);
+  return [c, -s, s, c];
+}
+
+// Polar decomposition A = Q P: Q orthogonal (rotation or reflection),
+// P = sqrt(A^T A) symmetric positive semidefinite. Built from the exact SVD:
+// A = U S V^T, so P = V S V^T and Q = U V^T.
+export function polarDecomposition(A) {
+  const svd = computeSVD(A);
+  const { sigma1, sigma2, v1, v2, u1, u2 } = svd;
+
+  const P = [
+    sigma1 * v1.x * v1.x + sigma2 * v2.x * v2.x,
+    sigma1 * v1.x * v1.y + sigma2 * v2.x * v2.y,
+    sigma1 * v1.y * v1.x + sigma2 * v2.y * v2.x,
+    sigma1 * v1.y * v1.y + sigma2 * v2.y * v2.y,
+  ];
+
+  const Q = [
+    u1.x * v1.x + u2.x * v2.x,
+    u1.x * v1.y + u2.x * v2.y,
+    u1.y * v1.x + u2.y * v2.x,
+    u1.y * v1.y + u2.y * v2.y,
+  ];
+
+  const detQ = det(Q);
+  const isReflection = detQ < 0;
+  // For a proper rotation Q = R(phi); a reflection has no rotation angle.
+  const angle = isReflection ? 0 : Math.atan2(Q[2], Q[0]);
+  // Mirror line of a reflection Q = [[cos2a, sin2a], [sin2a, -cos2a]].
+  const mirrorAngle = isReflection ? 0.5 * Math.atan2(Q[1] + Q[2], Q[0] - Q[3]) : 0;
+
+  return { P, Q, detQ, angle, mirrorAngle, isReflection, svd };
+}
+
 export function quadraticForm(A, x, y) {
   return A[0] * x * x + (A[1] + A[2]) * x * y + A[3] * y * y;
 }
