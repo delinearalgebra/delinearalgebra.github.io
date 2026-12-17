@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Опыт 1: собрать волну — Преобразование Фурье</title>
+  <meta name="description" content="Соберите волну из простых вращений: меняйте число слагаемых и смотрите, как сумма приближается к идеальной форме." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563eb'/%3E%3Cpath d='M10 32c7-18 14-18 22 0s15 18 22 0' fill='none' stroke='white' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="fourier.css" />
+</head>
+<body data-theme="light">
+<header class="site-header">
+    <a class="brand" href="fourier.html" aria-label="Лаборатория Фурье — на главную страницу раздела">
+      <span class="brand-mark" aria-hidden="true">∿</span>
+      <span class="brand-text">
+        <strong><span class="brand-long">Преобразование Фурье</span><span class="brand-short">Фурье</span></strong>
+        <small>сигналы · частоты · фильтры</small>
+      </span>
+    </a>
+    <div class="header-actions">
+      <a class="back-link" href="index.html">
+        <span class="back-arrow" aria-hidden="true">←</span>
+        <span class="back-long">Линейная алгебра</span><span class="back-short">Назад</span>
+      </a>
+      <button id="theme-toggle" class="icon-btn" type="button" aria-label="Переключить тему" title="Светлая / тёмная тема">
+        <span class="theme-icon-light" aria-hidden="true">☀️</span>
+        <span class="theme-icon-dark" aria-hidden="true">🌙</span>
+      </button>
+    </div>
+  </header>
+
+  <nav class="lab-nav" id="lab-nav" aria-label="Разделы лаборатории">
+    <div class="lab-nav-inner">
+        <a class="lab-nav-link is-active" href="fourier.html" aria-current="page"><span class="nav-num">01</span> Собрать</a>
+        <a class="lab-nav-link" href="fourier-analyze.html"><span class="nav-num">02</span> Частоты</a>
+        <a class="lab-nav-link" href="fourier-filter.html"><span class="nav-num">03</span> Очистить</a>
+        <a class="lab-nav-link" href="fourier-cheatsheet.html"><span class="nav-num">04</span> Формулы</a>
+        <a class="lab-nav-link" href="fourier-quiz.html"><span class="nav-num">05</span> Тест</a>
+    </div>
+  </nav>
+
+  <main id="top">
+    <div class="page-wrap">
+<section id="lab-synth" class="lab-section" aria-labelledby="synth-title">
+        <div class="section-head">
+          <div class="section-num" aria-hidden="true">01</div>
+          <div class="section-head-text">
+            <div class="kicker">Опыт 1 · собираем волну</div>
+            <h2 id="synth-title">Собери волну из простых вращений</h2>
+            <p class="section-lead">
+              Крутятся стрелки, их концы складываются — и получается волна. Выберите форму,
+              двигайте ползунок или колесо мыши и смотрите, как сумма приближается к идеалу.
+            </p>
+          </div>
+        </div>
+
+        <div class="lab-layout">
+          <div class="viz-card synth-card">
+            <div class="viz-topline">
+              <div class="viz-title"><span class="legend-swatch swatch-accent"></span> Вращения → волна</div>
+              <div class="viz-legend">
+                <span><i class="legend-dash"></i> идеальная форма</span>
+                <span><i class="legend-swatch swatch-accent"></i> итог</span>
+                <span id="synth-legend-parts"><i class="legend-swatch swatch-muted"></i> отдельные волны</span>
+                <span class="wheel-hint">↕ колесо мыши — число волн</span>
+              </div>
+            </div>
+            <div class="synth-canvas-wrap">
+              <canvas id="synth-canvas" aria-label="Цепочка вращающихся стрелок и график итоговой волны">Интерактивный график: вращающиеся стрелки и итоговая волна.</canvas>
+            </div>
+            <div class="transport">
+              <button id="synth-play" class="round-btn" type="button" aria-label="Пауза" title="Пуск / пауза">⏸</button>
+              <div class="transport-slider">
+                <div class="slider-meta"><span>Прокрутить время</span><span id="synth-phase-val" class="mono">0.00</span></div>
+                <input id="synth-phase" type="range" min="0" max="1" step="0.001" value="0.1" aria-label="Положение во времени" />
+              </div>
+            </div>
+            <div class="formula-strip">
+              <span class="formula-sigma" aria-hidden="true">Σ</span>
+              <code id="synth-formula">s(t) = …</code>
+            </div>
+          </div>
+
+          <aside class="controls-card" aria-label="Управление синтезом">
+            <div class="control-block">
+              <div class="control-label">Выберите форму</div>
+              <div id="synth-presets" class="preset-grid" role="group" aria-label="Формы сигнала">
+                <button type="button" class="preset-btn is-active" data-preset="square"><strong>Квадрат</strong><small>резкие углы</small></button>
+                <button type="button" class="preset-btn" data-preset="saw"><strong>Пила</strong><small>зубцы</small></button>
+                <button type="button" class="preset-btn" data-preset="triangle"><strong>Треугольник</strong><small>гладкие зигзаги</small></button>
+                <button type="button" class="preset-btn" data-preset="chord"><strong>Аккорд</strong><small>музыкальные волны</small></button>
+              </div>
+            </div>
+
+            <div class="control-block">
+              <div class="slider-meta">
+                <span>Сколько волн складываем</span>
+                <strong id="synth-n-val" class="mono">5 / 12</strong>
+              </div>
+              <input id="synth-n" type="range" min="1" max="12" step="1" value="5" aria-label="Сколько волн складываем" />
+            </div>
+
+            <label class="check-row">
+              <input id="synth-show-parts" type="checkbox" checked />
+              <span>Показать отдельные волны</span>
+            </label>
+
+            <div class="metric-row">
+              <div class="mini-metric">
+                <span>Совпадение</span>
+                <strong id="synth-quality">—</strong>
+              </div>
+              <div class="mini-metric">
+                <span>Какие волны</span>
+                <div id="synth-tags" class="tag-row compact"></div>
+              </div>
+            </div>
+
+            <p id="synth-note" class="insight-text"></p>
+          </aside>
+        </div>
+      </section>
+    </div>
+  </main>
+
+<footer class="site-footer">
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <span class="brand-mark small" aria-hidden="true">∿</span>
+          <div>
+            <strong>Лаборатория Фурье</strong>
+            <p class="muted small">Простое продолжение интерактивной лаборатории линейной алгебры. Без внешних библиотек.</p>
+          </div>
+        </div>
+        <div class="footer-links">
+          <a class="btn btn-ghost" href="index.html">← К линейной алгебре</a>
+          <a class="btn btn-ghost" href="#top">↑ Наверх</a>
+        </div>
+      </div>
+    </footer>
+
+  <script type="module" src="src/fourier.js"></script>
+</body>
+</html>

@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Опыт 2: найти частоты — Преобразование Фурье</title>
+  <meta name="description" content="Намотайте сигнал на окружность и найдите его частоты: меняйте частоту колесом мыши и следите за откликом." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563eb'/%3E%3Cpath d='M10 32c7-18 14-18 22 0s15 18 22 0' fill='none' stroke='white' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="fourier.css" />
+</head>
+<body data-theme="light">
+<header class="site-header">
+    <a class="brand" href="fourier.html" aria-label="Лаборатория Фурье — на главную страницу раздела">
+      <span class="brand-mark" aria-hidden="true">∿</span>
+      <span class="brand-text">
+        <strong><span class="brand-long">Преобразование Фурье</span><span class="brand-short">Фурье</span></strong>
+        <small>сигналы · частоты · фильтры</small>
+      </span>
+    </a>
+    <div class="header-actions">
+      <a class="back-link" href="index.html">
+        <span class="back-arrow" aria-hidden="true">←</span>
+        <span class="back-long">Линейная алгебра</span><span class="back-short">Назад</span>
+      </a>
+      <button id="theme-toggle" class="icon-btn" type="button" aria-label="Переключить тему" title="Светлая / тёмная тема">
+        <span class="theme-icon-light" aria-hidden="true">☀️</span>
+        <span class="theme-icon-dark" aria-hidden="true">🌙</span>
+      </button>
+    </div>
+  </header>
+
+  <nav class="lab-nav" id="lab-nav" aria-label="Разделы лаборатории">
+    <div class="lab-nav-inner">
+        <a class="lab-nav-link" href="fourier.html"><span class="nav-num">01</span> Собрать</a>
+        <a class="lab-nav-link is-active" href="fourier-analyze.html" aria-current="page"><span class="nav-num">02</span> Частоты</a>
+        <a class="lab-nav-link" href="fourier-filter.html"><span class="nav-num">03</span> Очистить</a>
+        <a class="lab-nav-link" href="fourier-cheatsheet.html"><span class="nav-num">04</span> Формулы</a>
+        <a class="lab-nav-link" href="fourier-quiz.html"><span class="nav-num">05</span> Тест</a>
+    </div>
+  </nav>
+
+  <main id="top">
+    <div class="page-wrap">
+<section id="lab-analyze" class="lab-section" aria-labelledby="wrap-title">
+        <div class="section-head">
+          <div class="section-num" aria-hidden="true">02</div>
+          <div class="section-head-text">
+            <div class="kicker">Опыт 2 · ищем частоты</div>
+            <h2 id="wrap-title">Раскрути сигнал и найди его частоты</h2>
+            <p class="section-lead">
+              Будем наматывать сигнал на окружность с разной скоростью. Если скорость совпала с одной из частот сигнала,
+              все точки соберутся с одной стороны — оранжевая точка уйдёт от центра. Это и есть пик на спектре.
+            </p>
+          </div>
+        </div>
+
+        <div class="lab-layout">
+          <div class="viz-card wrap-card">
+            <div class="wrap-grid">
+              <div class="pane orbit-pane">
+                <div class="pane-head">
+                  <span><span class="legend-swatch swatch-accent"></span> Намотка на круг</span>
+                  <span class="pane-hint">оранжевая точка — среднее</span>
+                </div>
+                <div class="orbit-canvas-wrap">
+                  <canvas id="wrap-orbit-canvas" aria-label="Сигнал, намотанный на окружность, и его средняя точка">Интерактивная диаграмма намотки сигнала на окружность.</canvas>
+                  <div class="orbit-hud">
+                    <span class="hud-pill"><i class="legend-dot dot-amber"></i>частота <strong id="wrap-hud-f">2.00</strong></span>
+                    <span class="hud-pill">сила отклика <strong id="wrap-hud-mag">0.500</strong></span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="wrap-side">
+                <div class="pane">
+                  <div class="pane-head">
+                    <span><span class="legend-swatch swatch-accent"></span> Сам сигнал</span>
+                    <span class="pane-hint">один период</span>
+                  </div>
+                  <div class="side-canvas-wrap signal-wrap">
+                    <canvas id="wrap-signal-canvas" aria-label="График исходного сигнала во времени">График исходного сигнала.</canvas>
+                  </div>
+                </div>
+                <div class="pane">
+                  <div class="pane-head">
+                    <span><span class="legend-swatch swatch-purple"></span> Спектр: где прячутся частоты</span>
+                    <span class="pane-hint">тяните по графику или колесо мыши</span>
+                  </div>
+                  <div class="side-canvas-wrap spectrum-wrap">
+                    <canvas id="wrap-spectrum-canvas" aria-label="Спектр сигнала: на каких частотах есть отклик">Спектр сигнала.</canvas>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="transport">
+              <button id="wrap-scan" class="btn btn-small btn-primary-solid" type="button">▶ Перебирать частоты</button>
+              <div class="transport-slider">
+                <div class="slider-meta"><span>Частота намотки</span><span id="wrap-f-val" class="mono">2.00</span></div>
+                <input id="wrap-f" type="range" min="0" max="9" step="0.01" value="2" aria-label="Частота намотки" />
+              </div>
+            </div>
+          </div>
+
+          <aside class="controls-card" aria-label="Управление анализом">
+            <div class="control-block">
+              <div class="control-label">Выберите сигнал</div>
+              <div id="wrap-presets" class="preset-grid" role="group" aria-label="Сигналы для анализа">
+                <button type="button" class="preset-btn is-active" data-wrap-preset="tones"><strong>Три звука</strong><small>частоты 2, 5, 7</small></button>
+                <button type="button" class="preset-btn" data-wrap-preset="am"><strong>Радиоволна</strong><small>несущая и две боковые</small></button>
+                <button type="button" class="preset-btn" data-wrap-preset="square"><strong>Ступеньки</strong><small>ровные полки</small></button>
+                <button type="button" class="preset-btn" data-wrap-preset="saw"><strong>Пила</strong><small>зубчатая волна</small></button>
+              </div>
+              <p id="wrap-signal-note" class="small muted control-note"></p>
+            </div>
+
+            <div id="wrap-resonance-card" class="resonance-card">
+              <div class="resonance-head">
+                <span id="wrap-resonance-badge" class="resonance-badge">● Есть такая частота</span>
+                <span id="wrap-resonance-f" class="mono tiny muted">f = 2.00</span>
+              </div>
+              <p id="wrap-explain" class="insight-text"></p>
+            </div>
+
+            <details class="more-details">
+              <summary>Откуда здесь формула?</summary>
+              <div class="more-details-body">
+                <div class="formula-big">F(f) = <span class="frac"><span>1</span><span>2π</span></span> ∫<sub>0</sub><sup>2π</sup> s(t) e<sup>−ift</sup> dt</div>
+                <p class="tiny muted">Это средняя точка всех точек на круге. Её расстояние от центра — сила отклика, а направление — фаза.</p>
+                <p class="tiny muted">Совсем просто, на четырёх числах, то же самое правило разобрано <a href="fourier-cheatsheet.html#four-points">в шпаргалке →</a></p>
+              </div>
+            </details>
+          </aside>
+        </div>
+      </section>
+    </div>
+  </main>
+
+<footer class="site-footer">
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <span class="brand-mark small" aria-hidden="true">∿</span>
+          <div>
+            <strong>Лаборатория Фурье</strong>
+            <p class="muted small">Простое продолжение интерактивной лаборатории линейной алгебры. Без внешних библиотек.</p>
+          </div>
+        </div>
+        <div class="footer-links">
+          <a class="btn btn-ghost" href="index.html">← К линейной алгебре</a>
+          <a class="btn btn-ghost" href="#top">↑ Наверх</a>
+        </div>
+      </div>
+    </footer>
+
+  <script type="module" src="src/fourier.js"></script>
+</body>
+</html>

@@ -147,6 +147,95 @@ body {
   flex-shrink: 0;
 }
 
+.fourier-top-link {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px 5px 6px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--border));
+  background: linear-gradient(135deg, var(--accent-soft), var(--purple-soft));
+  color: var(--text);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.fourier-top-link:hover {
+  transform: translateY(-1px);
+  border-color: var(--accent);
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.14);
+}
+
+.fourier-top-icon {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, var(--accent), var(--purple));
+  color: #fff;
+  font-size: 1.08rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.fourier-top-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.fourier-top-text strong {
+  font-size: 0.77rem;
+  font-weight: 700;
+}
+
+.fourier-top-text small {
+  font-size: 0.66rem;
+  color: var(--text-muted);
+}
+
+.fourier-top-short {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  .fourier-top-text small {
+    display: none;
+  }
+  .fourier-top-link {
+    padding: 4px 10px 4px 5px;
+  }
+}
+
+@media (max-width: 600px) {
+  .topbar .brand-sub {
+    display: none;
+  }
+  .fourier-top-long {
+    display: none;
+  }
+  .fourier-top-short {
+    display: inline;
+  }
+  .fourier-top-link {
+    gap: 5px;
+    padding: 3px 8px 3px 4px;
+    border-radius: 10px;
+  }
+  .fourier-top-icon {
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+  }
+  .fourier-top-text strong {
+    font-size: 0.74rem;
+  }
+}
+
 .status-pill {
   padding: 4px 10px;
   border-radius: 999px;

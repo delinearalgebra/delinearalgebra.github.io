@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Формулы и свойства — Преобразование Фурье</title>
+  <meta name="description" content="Три главные идеи преобразования Фурье, наглядная схема и формулы для любопытных." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563eb'/%3E%3Cpath d='M10 32c7-18 14-18 22 0s15 18 22 0' fill='none' stroke='white' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="fourier.css" />
+</head>
+<body data-theme="light">
+<header class="site-header">
+    <a class="brand" href="fourier.html" aria-label="Лаборатория Фурье — на главную страницу раздела">
+      <span class="brand-mark" aria-hidden="true">∿</span>
+      <span class="brand-text">
+        <strong><span class="brand-long">Преобразование Фурье</span><span class="brand-short">Фурье</span></strong>
+        <small>сигналы · частоты · фильтры</small>
+      </span>
+    </a>
+    <div class="header-actions">
+      <a class="back-link" href="index.html">
+        <span class="back-arrow" aria-hidden="true">←</span>
+        <span class="back-long">Линейная алгебра</span><span class="back-short">Назад</span>
+      </a>
+      <button id="theme-toggle" class="icon-btn" type="button" aria-label="Переключить тему" title="Светлая / тёмная тема">
+        <span class="theme-icon-light" aria-hidden="true">☀️</span>
+        <span class="theme-icon-dark" aria-hidden="true">🌙</span>
+      </button>
+    </div>
+  </header>
+
+  <nav class="lab-nav" id="lab-nav" aria-label="Разделы лаборатории">
+    <div class="lab-nav-inner">
+        <a class="lab-nav-link" href="fourier.html"><span class="nav-num">01</span> Собрать</a>
+        <a class="lab-nav-link" href="fourier-analyze.html"><span class="nav-num">02</span> Частоты</a>
+        <a class="lab-nav-link" href="fourier-filter.html"><span class="nav-num">03</span> Очистить</a>
+        <a class="lab-nav-link is-active" href="fourier-cheatsheet.html" aria-current="page"><span class="nav-num">04</span> Формулы</a>
+        <a class="lab-nav-link" href="fourier-quiz.html"><span class="nav-num">05</span> Тест</a>
+    </div>
+  </nav>
+
+  <main id="top">
+    <div class="page-wrap">
+<section id="cheatsheet" class="lab-section" aria-labelledby="cheat-title">
+        <div class="section-head">
+          <div class="section-num" aria-hidden="true">04</div>
+          <div class="section-head-text">
+            <div class="kicker">Шпаргалка</div>
+            <h2 id="cheat-title">Три главные идеи</h2>
+            <p class="section-lead">
+              Если запомнить только это — уже будет понятно, о чём вообще преобразование Фурье.
+            </p>
+          </div>
+        </div>
+
+        <div class="cheat-grid">
+          <article class="cheat-card">
+            <div class="cheat-kicker">1 · Волна — это сумма</div>
+            <div class="cheat-formula">сложная волна = простая + простая + …</div>
+            <p>Любой сигнал можно собрать из простых волн разной частоты. Именно это вы делали в первом опыте: добавляли вращения и получали нужную форму.</p>
+          </article>
+          <article class="cheat-card">
+            <div class="cheat-kicker">2 · Спектр — это список частот</div>
+            <div class="cheat-formula">F(f) = <span class="frac"><span>1</span><span>2π</span></span> ∫ s(t) e<sup>−ift</sup> dt</div>
+            <p>Преобразование Фурье отвечает на вопрос: «насколько сильна в сигнале частота f?». Чем дальше оранжевая точка от центра в опыте 2, тем сильнее эта частота.</p>
+          </article>
+          <article class="cheat-card">
+            <div class="cheat-kicker">3 · Короткое — широкое</div>
+            <div class="cheat-formula">Δt · Δf ≥ <span class="frac"><span>1</span><span>4π</span></span></div>
+            <p>Короткий щелчок занимает сразу много частот, а долгий чистый тон — почти одну. Нельзя одновременно точно знать время и частоту.</p>
+          </article>
+        </div>
+
+        <div class="duality-card">
+          <div class="duality-side">
+            <div class="duality-label">Во времени</div>
+            <div class="duality-wave" aria-hidden="true">
+              <svg viewBox="0 0 260 64" preserveAspectRatio="none"><path d="M0 32 C14 4, 24 4, 36 32 S58 60, 72 32 S94 4, 108 32 S130 60, 144 32 S166 4, 180 32 S202 60, 216 32 S242 4, 260 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+            </div>
+            <p>Сложная форма: музыка, речь, шум, щелчки.</p>
+          </div>
+          <div class="duality-arrow" aria-hidden="true">⟷</div>
+          <div class="duality-side">
+            <div class="duality-label">В частотах</div>
+            <div class="duality-bars" aria-hidden="true">
+              <i style="height:24%"></i><i style="height:48%"></i><i style="height:92%"></i><i style="height:38%"></i><i style="height:68%"></i><i style="height:26%"></i><i style="height:12%"></i><i style="height:6%"></i><i style="height:18%"></i><i style="height:9%"></i><i style="height:4%"></i><i style="height:11%"></i>
+            </div>
+            <p>Простой список: какие частоты внутри и насколько они сильны.</p>
+          </div>
+        </div>
+
+        <article class="dft-card" id="four-points" aria-labelledby="dft-title">
+          <div class="dft-head">
+            <div class="cheat-kicker">Разбор на пальцах</div>
+            <h3 id="dft-title">Как детектор Фурье работает на 4 точках</h3>
+            <p class="dft-lead">
+              Представьте, что у нас есть крошечный отрезок звука всего из <strong>4 точек</strong>.
+              Посмотрим, как достать из него рецепт — какие волны и с какой громкостью в нём смешались.
+            </p>
+          </div>
+
+          <div class="dft-step">
+            <div class="dft-step-title"><span>Шаг 1</span> Придумываем два простых эталонных ритма</div>
+            <p>Вместо гладких синусов возьмём самые простые «волны» из единиц и минус единиц:</p>
+            <div class="dft-waves">
+              <div class="dft-wave-row">
+                <span class="dft-wave-name">Медленная волна <small>полпериода наверху, полпериода внизу</small></span>
+                <span class="dft-vec" aria-label="1, 1, минус 1, минус 1"><i>1</i><i>1</i><i>−1</i><i>−1</i></span>
+              </div>
+              <div class="dft-wave-row">
+                <span class="dft-wave-name">Быстрая волна <small>прыгает вверх-вниз на каждой точке</small></span>
+                <span class="dft-vec" aria-label="1, минус 1, 1, минус 1"><i>1</i><i>−1</i><i>1</i><i>−1</i></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="dft-step">
+            <div class="dft-step-title"><span>Шаг 2</span> Смешиваем «звук»</div>
+            <p>Допустим, мы записали звук, в котором смешались <strong>3 громкости</strong> медленной волны и <strong>1 громкость</strong> быстрой:</p>
+            <div class="dft-mix">
+              <div class="dft-mix-row">
+                <span class="dft-mix-coef">3×</span>
+                <span class="dft-vec small"><i>1</i><i>1</i><i>−1</i><i>−1</i></span>
+                <span class="dft-op">=</span>
+                <span class="dft-vec small muted-vec"><i>3</i><i>3</i><i>−3</i><i>−3</i></span>
+              </div>
+              <div class="dft-mix-row">
+                <span class="dft-mix-coef">1×</span>
+                <span class="dft-vec small"><i>1</i><i>−1</i><i>1</i><i>−1</i></span>
+                <span class="dft-op">=</span>
+                <span class="dft-vec small muted-vec"><i>1</i><i>−1</i><i>1</i><i>−1</i></span>
+              </div>
+              <div class="dft-mix-row dft-mix-total">
+                <span class="dft-mix-coef">сумма</span>
+                <span class="dft-mix-note">складываем по точкам</span>
+                <span class="dft-op">=</span>
+                <span class="dft-vec small accent-vec" aria-label="4, 2, минус 2, минус 4"><i>4</i><i>2</i><i>−2</i><i>−4</i></span>
+              </div>
+            </div>
+            <p>Итого звук, который видит компьютер: <strong class="mono">[ 4, 2, −2, −4 ]</strong>. Если просто смотреть на эти четыре числа, непонятно, что внутри намешано.</p>
+          </div>
+
+          <div class="dft-step">
+            <div class="dft-step-title"><span>Шаг 3</span> Включаем «детектор Фурье»</div>
+            <p>Правило детектора всегда одно и то же:</p>
+            <div class="dft-rule">
+              <span>умножить звук на эталон точку на точку</span>
+              <i aria-hidden="true">→</i>
+              <span>всё сложить</span>
+              <i aria-hidden="true">→</i>
+              <span>разделить на 4</span>
+            </div>
+
+            <div class="dft-demo" id="dft-demo">
+              <div class="dft-tabs" role="group" aria-label="Какой эталон проверяем">
+                <button type="button" class="dft-tab is-active" data-dft-wave="slow" aria-pressed="true">
+                  <strong>Медленная</strong><span class="dft-tab-vec">1, 1, −1, −1</span>
+                </button>
+                <button type="button" class="dft-tab" data-dft-wave="fast" aria-pressed="false">
+                  <strong>Быстрая</strong><span class="dft-tab-vec">1, −1, 1, −1</span>
+                </button>
+                <button type="button" class="dft-tab" data-dft-wave="none" aria-pressed="false">
+                  <strong>Которой нет</strong><span class="dft-tab-vec">1, −1, −1, 1</span>
+                </button>
+              </div>
+
+              <div class="dft-check">
+                <div class="dft-check-head">
+                  <span>Точка</span><span>Звук</span><span>× Эталон</span><span>= Произведение</span>
+                </div>
+                <div id="dft-rows" class="dft-rows"></div>
+              </div>
+
+              <div class="dft-out">
+                <div class="dft-sum-line">
+                  <span>Складываем:</span>
+                  <strong id="dft-sum" class="mono">4 + 2 + 2 + 4 = 12</strong>
+                </div>
+                <div class="dft-result-line">
+                  <span>Делим на 4 точки:</span>
+                  <strong id="dft-result" class="mono">12 / 4 = 3</strong>
+                </div>
+                <p id="dft-verdict" class="dft-verdict"></p>
+              </div>
+            </div>
+          </div>
+
+          <div class="dft-conclusion">
+            <div class="cheat-kicker">Вот и всё преобразование Фурье</div>
+            <p>Серьёзно, в этом вся его математическая суть:</p>
+            <ol>
+              <li>В реальном звуке точек не 4, а, например, <strong>1024</strong> — кусочек аудио на долю секунды.</li>
+              <li>Вместо грубых <span class="mono">[1, 1, −1, −1]</span> эталоном служат гладкие значения <strong>синуса</strong> и <strong>косинуса</strong> — не <span class="mono">1</span> и <span class="mono">−1</span>, а дробные вроде <span class="mono">0.71, 1.0, 0.71, 0, −0.71…</span></li>
+              <li>Компьютер прогоняет кусочек звука через десятки таких эталонов: <strong>перемножает точку на точку, складывает и смотрит на итоговую сумму</strong>. Где сумма большая — та частота в звуке играет громко. Где ноль — той частоты нет.</li>
+            </ol>
+          </div>
+        </article>
+
+        <details class="more-details cheat-more">
+          <summary>Для любопытных: формулы и свойства</summary>
+          <div class="more-details-body">
+            <div class="cheat-grid">
+              <article class="cheat-card">
+                <div class="cheat-kicker">Прямое и обратное</div>
+                <div class="cheat-formula">F(ω) = ∫ f(t) e<sup>−iωt</sup> dt</div>
+                <div class="cheat-formula" style="margin-top:2px">f(t) = <span class="frac"><span>1</span><span>2π</span></span> ∫ F(ω) e<sup>iωt</sup> dω</div>
+                <p>Первое превращает сигнал в спектр, второе собирает сигнал обратно — как в первом опыте.</p>
+              </article>
+              <article class="cheat-card">
+                <div class="cheat-kicker">Формула Эйлера</div>
+                <div class="cheat-formula">e<sup>iθ</sup> = cos θ + i·sin θ</div>
+                <p>Вращение на окружности — это косинус и синус. Поэтому преобразование Фурье удобно рисовать кругами и стрелками.</p>
+              </article>
+              <article class="cheat-card">
+                <div class="cheat-kicker">Ряд Фурье</div>
+                <div class="cheat-formula">f(t) = <span class="frac"><span>a₀</span><span>2</span></span> + Σ (a<sub>k</sub> cos kωt + b<sub>k</sub> sin kωt)</div>
+                <p>Для повторяющегося сигнала хватает набора кратных частот: так квадрат, пила и треугольник собираются из гармоник.</p>
+              </article>
+              <article class="cheat-card">
+                <div class="cheat-kicker">Компьютерный вариант · ДПФ</div>
+                <div class="cheat-formula">X<sub>k</sub> = Σ x<sub>n</sub> e<sup>−2πikn/N</sup></div>
+                <p>Для N отсчётов сигнала. Быстрый алгоритм БПФ (FFT) считает это за O(N log N) — на нём держатся звук, связь и картинки.</p>
+              </article>
+              <article class="cheat-card">
+                <div class="cheat-kicker">Задержка ↔ фаза</div>
+                <div class="cheat-formula">f(t − t₀) → F(ω)e<sup>−iωt₀</sup></div>
+                <p>Если сдвинуть сигнал во времени, набор амплитуд не меняется — подкручиваются только фазы.</p>
+              </article>
+              <article class="cheat-card">
+                <div class="cheat-kicker">Свёртка ↔ умножение</div>
+                <div class="cheat-formula">f ∗ g → F(ω)·G(ω)</div>
+                <p>Фильтр — это свёртка во времени и простое умножение в спектре. Поэтому фильтровать удобнее по частотам.</p>
+              </article>
+            </div>
+          </div>
+        </details>
+
+        <div class="apps-head">
+          <h3>Где это работает</h3>
+          <span class="muted small">каждый день вокруг нас</span>
+        </div>
+        <div class="apps-grid">
+          <article class="app-card"><span class="app-icon" aria-hidden="true">♪</span><div><strong>Музыка и MP3</strong><p>Кодек убирает частоты, которые человек почти не слышит, и файл становится в разы легче.</p></div></article>
+          <article class="app-card"><span class="app-icon" aria-hidden="true">▦</span><div><strong>Фото и видео</strong><p>JPEG раскладывает картинку на частоты: мелкие детали можно хранить грубее, а глаз этого почти не заметит.</p></div></article>
+          <article class="app-card"><span class="app-icon" aria-hidden="true">⌁</span><div><strong>Wi‑Fi и связь</strong><p>Сотни сигналов передаются одновременно на разных частотах и разделяются одним быстрым преобразованием.</p></div></article>
+          <article class="app-card"><span class="app-icon" aria-hidden="true">◎</span><div><strong>МРТ и наука</strong><p>Сканер измеряет частоты, а изображение собирает обратным преобразованием. Спектры звёзд рассказывают, из чего они состоят.</p></div></article>
+        </div>
+      </section>
+    </div>
+  </main>
+
+<footer class="site-footer">
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <span class="brand-mark small" aria-hidden="true">∿</span>
+          <div>
+            <strong>Лаборатория Фурье</strong>
+            <p class="muted small">Простое продолжение интерактивной лаборатории линейной алгебры. Без внешних библиотек.</p>
+          </div>
+        </div>
+        <div class="footer-links">
+          <a class="btn btn-ghost" href="index.html">← К линейной алгебре</a>
+          <a class="btn btn-ghost" href="#top">↑ Наверх</a>
+        </div>
+      </div>
+    </footer>
+
+  <script type="module" src="src/fourier.js"></script>
+</body>
+</html>

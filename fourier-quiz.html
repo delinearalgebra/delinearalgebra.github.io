@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Тест — Преобразование Фурье</title>
+  <meta name="description" content="Четыре вопроса на интуицию о преобразовании Фурье с мгновенной проверкой и пояснениями." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563eb'/%3E%3Cpath d='M10 32c7-18 14-18 22 0s15 18 22 0' fill='none' stroke='white' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="fourier.css" />
+</head>
+<body data-theme="light">
+<header class="site-header">
+    <a class="brand" href="fourier.html" aria-label="Лаборатория Фурье — на главную страницу раздела">
+      <span class="brand-mark" aria-hidden="true">∿</span>
+      <span class="brand-text">
+        <strong><span class="brand-long">Преобразование Фурье</span><span class="brand-short">Фурье</span></strong>
+        <small>сигналы · частоты · фильтры</small>
+      </span>
+    </a>
+    <div class="header-actions">
+      <a class="back-link" href="index.html">
+        <span class="back-arrow" aria-hidden="true">←</span>
+        <span class="back-long">Линейная алгебра</span><span class="back-short">Назад</span>
+      </a>
+      <button id="theme-toggle" class="icon-btn" type="button" aria-label="Переключить тему" title="Светлая / тёмная тема">
+        <span class="theme-icon-light" aria-hidden="true">☀️</span>
+        <span class="theme-icon-dark" aria-hidden="true">🌙</span>
+      </button>
+    </div>
+  </header>
+
+  <nav class="lab-nav" id="lab-nav" aria-label="Разделы лаборатории">
+    <div class="lab-nav-inner">
+        <a class="lab-nav-link" href="fourier.html"><span class="nav-num">01</span> Собрать</a>
+        <a class="lab-nav-link" href="fourier-analyze.html"><span class="nav-num">02</span> Частоты</a>
+        <a class="lab-nav-link" href="fourier-filter.html"><span class="nav-num">03</span> Очистить</a>
+        <a class="lab-nav-link" href="fourier-cheatsheet.html"><span class="nav-num">04</span> Формулы</a>
+        <a class="lab-nav-link is-active" href="fourier-quiz.html" aria-current="page"><span class="nav-num">05</span> Тест</a>
+    </div>
+  </nav>
+
+  <main id="top">
+    <div class="page-wrap">
+<section id="quiz" class="lab-section" aria-labelledby="quiz-title">
+        <div class="section-head">
+          <div class="section-num" aria-hidden="true">05</div>
+          <div class="section-head-text">
+            <div class="kicker">Проверь себя</div>
+            <h2 id="quiz-title">Четыре вопроса на интуицию</h2>
+            <p class="section-lead">Можно подсматривать в опытах выше — здесь не экзамен, а способ заметить главное.</p>
+          </div>
+        </div>
+
+        <div class="quiz-card">
+          <div class="quiz-top">
+            <span class="quiz-progress-label">Результат</span>
+            <span id="quiz-score" class="quiz-score mono">0 / 4</span>
+            <button id="quiz-reset" class="btn btn-small btn-ghost" type="button">Сбросить</button>
+          </div>
+          <div id="quiz-list" class="quiz-list"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+<footer class="site-footer">
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <span class="brand-mark small" aria-hidden="true">∿</span>
+          <div>
+            <strong>Лаборатория Фурье</strong>
+            <p class="muted small">Простое продолжение интерактивной лаборатории линейной алгебры. Без внешних библиотек.</p>
+          </div>
+        </div>
+        <div class="footer-links">
+          <a class="btn btn-ghost" href="index.html">← К линейной алгебре</a>
+          <a class="btn btn-ghost" href="#top">↑ Наверх</a>
+        </div>
+      </div>
+    </footer>
+
+  <script type="module" src="src/fourier.js"></script>
+</body>
+</html>

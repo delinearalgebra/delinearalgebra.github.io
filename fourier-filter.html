@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Опыт 3: очистить сигнал — Преобразование Фурье</title>
+  <meta name="description" content="Уберите шум, оставив нужные частоты: двигайте границу среза и слушайте результат." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563eb'/%3E%3Cpath d='M10 32c7-18 14-18 22 0s15 18 22 0' fill='none' stroke='white' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="fourier.css" />
+</head>
+<body data-theme="light">
+<header class="site-header">
+    <a class="brand" href="fourier.html" aria-label="Лаборатория Фурье — на главную страницу раздела">
+      <span class="brand-mark" aria-hidden="true">∿</span>
+      <span class="brand-text">
+        <strong><span class="brand-long">Преобразование Фурье</span><span class="brand-short">Фурье</span></strong>
+        <small>сигналы · частоты · фильтры</small>
+      </span>
+    </a>
+    <div class="header-actions">
+      <a class="back-link" href="index.html">
+        <span class="back-arrow" aria-hidden="true">←</span>
+        <span class="back-long">Линейная алгебра</span><span class="back-short">Назад</span>
+      </a>
+      <button id="theme-toggle" class="icon-btn" type="button" aria-label="Переключить тему" title="Светлая / тёмная тема">
+        <span class="theme-icon-light" aria-hidden="true">☀️</span>
+        <span class="theme-icon-dark" aria-hidden="true">🌙</span>
+      </button>
+    </div>
+  </header>
+
+  <nav class="lab-nav" id="lab-nav" aria-label="Разделы лаборатории">
+    <div class="lab-nav-inner">
+        <a class="lab-nav-link" href="fourier.html"><span class="nav-num">01</span> Собрать</a>
+        <a class="lab-nav-link" href="fourier-analyze.html"><span class="nav-num">02</span> Частоты</a>
+        <a class="lab-nav-link is-active" href="fourier-filter.html" aria-current="page"><span class="nav-num">03</span> Очистить</a>
+        <a class="lab-nav-link" href="fourier-cheatsheet.html"><span class="nav-num">04</span> Формулы</a>
+        <a class="lab-nav-link" href="fourier-quiz.html"><span class="nav-num">05</span> Тест</a>
+    </div>
+  </nav>
+
+  <main id="top">
+    <div class="page-wrap">
+<section id="lab-filter" class="lab-section" aria-labelledby="filter-title">
+        <div class="section-head">
+          <div class="section-num" aria-hidden="true">03</div>
+          <div class="section-head-text">
+            <div class="kicker">Опыт 3 · убираем лишнее</div>
+            <h2 id="filter-title">Убери шум, оставив нужные частоты</h2>
+            <p class="section-lead">
+              В сигнале смешались аккорд, шипение и высокие звуки. На спектре они стоят в разных местах.
+              Сдвигайте красную линию среза и слушайте, что остаётся.
+            </p>
+          </div>
+        </div>
+
+        <div class="lab-layout">
+          <div class="viz-card filter-card">
+            <div class="pane filter-pane">
+              <div class="pane-head">
+                <span>Волна во времени</span>
+                <span class="filter-legend">
+                  <span><i class="legend-swatch swatch-coral"></i> как было</span>
+                  <span><i class="legend-swatch swatch-accent"></i> как стало</span>
+                </span>
+              </div>
+              <div class="filter-wave-wrap">
+                <canvas id="filter-wave-canvas" aria-label="График сигнала до и после фильтра">График сигнала до и после фильтра.</canvas>
+              </div>
+            </div>
+
+            <div class="pane filter-pane">
+              <div class="pane-head">
+                <span>Спектр сигнала</span>
+                <span class="pane-hint">тяните линию или колесо мыши</span>
+              </div>
+              <div class="filter-spec-wrap">
+                <canvas id="filter-spec-canvas" aria-label="Спектр сигнала и срез фильтра">Спектр сигнала: столбики частот и линия среза.</canvas>
+              </div>
+            </div>
+
+            <div class="filter-readout">
+              <div class="readout-chip"><span id="filter-cut-chip-label">Оставляем до</span><strong id="filter-cut-readout" class="mono">8 · 960 Гц</strong></div>
+              <div class="readout-chip"><span>Осталось от сигнала</span><strong id="filter-energy-readout" class="mono">—</strong></div>
+              <div class="readout-chip"><span>Убрано частот</span><strong id="filter-cut-count" class="mono">—</strong></div>
+              <div id="filter-sound-indicator" class="sound-indicator" aria-live="polite"></div>
+            </div>
+          </div>
+
+          <aside class="controls-card" aria-label="Управление фильтром">
+            <div class="control-block">
+              <div class="control-label">Готовая задача</div>
+              <div id="filter-scenarios" class="preset-grid" role="group" aria-label="Сценарии фильтрации">
+                <button type="button" class="preset-btn is-active" data-scenario="clean"><strong>Убрать шум</strong><small>срез после 8-й</small></button>
+                <button type="button" class="preset-btn" data-scenario="bass"><strong>Только бас</strong><small>срез после 3-й</small></button>
+                <button type="button" class="preset-btn" data-scenario="high"><strong>Только высокие</strong><small>оставить с 16-й</small></button>
+                <button type="button" class="preset-btn" data-scenario="band"><strong>Только середина</strong><small>оставить 15–19</small></button>
+              </div>
+            </div>
+
+            <div class="control-block">
+              <div class="control-label">Что оставляем?</div>
+              <div class="segmented" id="filter-mode" role="group" aria-label="Какие частоты оставляем">
+                <button type="button" class="seg-btn is-active" data-mode="low">Низкие</button>
+                <button type="button" class="seg-btn" data-mode="high">Высокие</button>
+                <button type="button" class="seg-btn" data-mode="band">Середину</button>
+              </div>
+            </div>
+
+            <div class="control-block">
+              <div class="slider-meta">
+                <span id="filter-cut-label">Граница среза</span>
+                <strong id="filter-cut-slider-val" class="mono">8 · 960 Гц</strong>
+              </div>
+              <input id="filter-cut" type="range" min="1" max="24" step="1" value="8" aria-label="Граница среза" />
+            </div>
+
+            <div class="audio-box">
+              <button id="audio-input" class="audio-btn" type="button" data-audio="input">▶ Как было</button>
+              <button id="audio-output" class="audio-btn is-accent" type="button" data-audio="output">▶ Как стало</button>
+              <p class="tiny muted">Звук синтезируется прямо в браузере. В наушниках разница слышнее.</p>
+            </div>
+
+            <p id="filter-note" class="insight-text"></p>
+
+            <details class="more-details">
+              <summary>Ещё: добавить или убрать шум</summary>
+              <div class="more-details-body">
+                <div class="slider-meta">
+                  <span>Уровень шума</span>
+                  <strong id="filter-noise-val" class="mono">45%</strong>
+                </div>
+                <input id="filter-noise" type="range" min="0" max="100" step="1" value="45" aria-label="Уровень шума" />
+              </div>
+            </details>
+          </aside>
+        </div>
+      </section>
+    </div>
+  </main>
+
+<footer class="site-footer">
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <span class="brand-mark small" aria-hidden="true">∿</span>
+          <div>
+            <strong>Лаборатория Фурье</strong>
+            <p class="muted small">Простое продолжение интерактивной лаборатории линейной алгебры. Без внешних библиотек.</p>
+          </div>
+        </div>
+        <div class="footer-links">
+          <a class="btn btn-ghost" href="index.html">← К линейной алгебре</a>
+          <a class="btn btn-ghost" href="#top">↑ Наверх</a>
+        </div>
+      </div>
+    </footer>
+
+  <script type="module" src="src/fourier.js"></script>
+</body>
+</html>
