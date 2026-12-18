@@ -235,6 +235,69 @@ button {
   display: none;
 }
 
+/* Shared top navigation: Линейная алгебра / Приложения / Фурье */
+.top-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  margin-inline: auto;
+  flex-shrink: 0;
+}
+
+.top-nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 6px 13px;
+  border-radius: 9px;
+  cursor: pointer;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.top-nav-link svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.85;
+  flex-shrink: 0;
+}
+
+.top-nav-link:hover {
+  color: var(--text);
+}
+
+.top-nav-link.active {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 1px 4px rgba(24, 24, 27, 0.12);
+}
+
+body[data-theme='dark'] .top-nav-link.active {
+  background: #232327;
+  color: #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+
+.top-nav-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
 .icon-btn {
   width: 36px;
   height: 36px;
@@ -2379,7 +2442,24 @@ body[data-theme='dark'] .audio-btn.is-playing {
     scroll-padding-top: 56px;
   }
   .site-header {
+    flex-wrap: wrap;
+    row-gap: 7px;
     padding: 8px 12px;
+  }
+  .header-actions {
+    order: 2;
+    margin-left: auto;
+  }
+  .top-nav {
+    order: 3;
+    flex: 1 0 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-inline: 0;
+  }
+  .top-nav-link {
+    justify-content: center;
+    padding: 6px 10px;
   }
   .lab-nav {
     padding: 0 12px;
@@ -2495,6 +2575,18 @@ body[data-theme='dark'] .audio-btn.is-playing {
 
 @media (max-width: 420px) {
   .brand-text small {
+    display: none;
+  }
+  .top-nav {
+    gap: 0;
+    padding: 2px;
+  }
+  .top-nav-link {
+    gap: 0;
+    padding: 6px 4px;
+    font-size: 0.69rem;
+  }
+  .top-nav-link svg {
     display: none;
   }
   .brand-long {

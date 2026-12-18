@@ -46,8 +46,10 @@ import {
   symmetricPart3,
   svd3,
 } from './math3.js';
+import { PhotoLab } from './apps/photo.js';
 
 const IDENTITY = [1, 0, 0, 1];
+const photoLab = new PhotoLab();
 
 // Unified App State
 const state = {
@@ -297,6 +299,7 @@ function setTheme(theme) {
   gauss3d.setState({ theme });
   shadowWave.setState({ theme });
   mat3d.setState({ theme }, true);
+  photoLab.refresh();
   try {
     localStorage.setItem('la_theme_v1', theme);
   } catch {}
@@ -369,7 +372,6 @@ function applyCanvasLayersForLens() {
       basis: true,
       eigen: true,
       svd: state.showSVD,
-      area: true,
       probe: true,
       contours: false,
       shadow: false,
@@ -515,7 +517,11 @@ function setLens(lens, syncTab = true) {
 }
 
 lensBtns.forEach((btn) => {
-  btn.addEventListener('click', () => setLens(btn.dataset.lens));
+  btn.addEventListener('click', () => {
+    const workspace = document.querySelector('.workspace');
+    if (workspace?.classList.contains('apps-mode')) setTab('lab', false);
+    setLens(btn.dataset.lens);
+  });
 });
 
 reliefSegBtns.forEach((btn) => {
@@ -675,18 +681,15 @@ decompSlider.addEventListener('input', () => {
   updateDecomp2UI();
 });
 
-// Panel Chapter Tabs (Lab | Gauss | Atlas | Practice)
+// Top-level navigation: Core linear algebra vs Applications (e.g. Photo SVD)
 const tabBtns = Array.from(document.querySelectorAll('.tab-btn'));
 const tabPanes = Array.from(document.querySelectorAll('.tab-pane'));
-function setTab(tabName, syncLens = true) {
-  tabBtns.forEach((b) => {
-    const active = b.dataset.tab === tabName;
-    b.classList.toggle('active', active);
-    b.setAttribute('aria-selected', String(active));
-  });
-  tabPanes.forEach((pane) => {
-    pane.classList.toggle('active', pane.id === `tab-${tabName}`);
-  });
+const sectionBtns = Array.from(document.querySelectorAll('.section-btn'));
+const appTabs = Array.from(document.querySelectorAll('.app-tab'));
+const workspaceEl = document.querySelector('.workspace');
+let activeCoreTab = 'lab';
+
+function applyCoreTab(tabName, syncLens) {
   if (syncLens) {
     if (tabName === 'gauss' && state.lens !== 'gauss') {
       setLens('gauss', false);
@@ -704,8 +707,109 @@ function setTab(tabName, syncLens = true) {
   }
 }
 
+function setSection(section, { syncLens = true, syncHash = true } = {}) {
+  const target = section === 'apps' ? 'apps' : 'core';
+  document.body.dataset.section = target;
+  sectionBtns.forEach((b) => {
+    const active = b.dataset.section === target;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-pressed', String(active));
+  });
+  if (workspaceEl) workspaceEl.classList.toggle('apps-mode', target === 'apps');
+
+  if (target === 'apps') {
+    tabBtns.forEach((b) => {
+      b.classList.remove('active');
+      b.setAttribute('aria-selected', 'false');
+    });
+    tabPanes.forEach((pane) => {
+      pane.classList.toggle('active', pane.id === 'tab-photo');
+    });
+    appTabs.forEach((b) => {
+      const active = b.dataset.app === 'photo';
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-selected', String(active));
+    });
+    requestAnimationFrame(() => photoLab.refresh());
+  } else {
+    tabBtns.forEach((b) => {
+      const active = b.dataset.tab === activeCoreTab;
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-selected', String(active));
+    });
+    tabPanes.forEach((pane) => {
+      pane.classList.toggle('active', pane.id === `tab-${activeCoreTab}`);
+    });
+    appTabs.forEach((b) => {
+      b.classList.remove('active');
+      b.setAttribute('aria-selected', 'false');
+    });
+    applyCoreTab(activeCoreTab, syncLens);
+  }
+
+  if (syncHash) {
+    const nextHash = target === 'apps' ? '#apps' : '';
+    if (location.hash !== nextHash) {
+      try {
+        history.replaceState(null, '', `${location.pathname}${location.search}${nextHash}`);
+      } catch {
+        /* file:// or sandboxed contexts may forbid history updates */
+      }
+    }
+  }
+}
+
+function setTab(tabName, syncLens = true) {
+  if (tabName === 'photo') {
+    setSection('apps');
+    return;
+  }
+  activeCoreTab = tabName;
+  setSection('core', { syncLens });
+}
+
 tabBtns.forEach((btn) => {
   btn.addEventListener('click', () => setTab(btn.dataset.tab));
+});
+sectionBtns.forEach((btn) => {
+  btn.addEventListener('click', () => setSection(btn.dataset.section));
+});
+appTabs.forEach((btn) => {
+  btn.addEventListener('click', () => setSection('apps'));
+});
+
+// Deep link from other pages: index.html#apps opens Applications.
+function sectionFromHash() {
+  return location.hash.slice(1) === 'apps' ? 'apps' : 'core';
+}
+
+window.addEventListener('hashchange', () => setSection(sectionFromHash()));
+if (sectionFromHash() === 'apps') setSection('apps');
+
+// Paste an image from the clipboard anywhere in the app (Ctrl+V / ⌘V).
+function imageFromClipboard(data) {
+  if (!data) return null;
+  if (data.items) {
+    for (const item of data.items) {
+      if (item.kind !== 'file') continue;
+      const file = item.getAsFile?.();
+      if (file && (file.type.startsWith('image/') || item.type.startsWith('image/'))) return file;
+    }
+  }
+  if (data.files) {
+    for (const file of data.files) {
+      if (file.type.startsWith('image/')) return file;
+    }
+  }
+  return null;
+}
+
+window.addEventListener('paste', (event) => {
+  const file = imageFromClipboard(event.clipboardData);
+  if (!file) return;
+  event.preventDefault();
+  setSection('apps');
+  photoLab.loadFile(file, { label: 'Вставлено из буфера' });
 });
 
 // Fullscreen visualization stage: works on mobile, tablet and desktop.

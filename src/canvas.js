@@ -36,7 +36,6 @@ export class MatrixCanvas {
         svd: false,
         eigen: true,
         probe: true,
-        area: true,
         contours: false,
         shadow: false,
       },
@@ -414,11 +413,6 @@ export class MatrixCanvas {
       ellipseFillNeg: dark ? 'rgba(192, 132, 252, 0.13)' : 'rgba(147, 51, 234, 0.09)',
       areaFillPos: dark ? 'rgba(96, 165, 250, 0.13)' : 'rgba(37, 99, 235, 0.11)',
       areaFillNeg: dark ? 'rgba(192, 132, 252, 0.15)' : 'rgba(147, 51, 234, 0.12)',
-      areaStrokePos: dark ? 'rgba(96, 165, 250, 0.55)' : 'rgba(2, 132, 199, 0.4)',
-      areaStrokeNeg: dark ? 'rgba(192, 132, 252, 0.55)' : 'rgba(147, 51, 234, 0.4)',
-      areaChipBg: dark ? 'rgba(9, 9, 11, 0.8)' : 'rgba(255, 255, 255, 0.92)',
-      areaChipText: dark ? '#93c5fd' : '#0369a1',
-      areaChipTextNeg: dark ? '#d8b4fe' : '#7e22ce',
       c1: dark ? '#fb7185' : '#e11d48',
       c2: dark ? '#34d399' : '#059669',
       svd: dark ? '#f472b6' : '#db2777',
@@ -585,67 +579,6 @@ export class MatrixCanvas {
         ctx.stroke();
       }
       ctx.restore();
-    }
-
-    // 3. Determinant area parallelogram (unit square image)
-    if (this.state.layers.area && Math.abs(dt) > 1e-4) {
-      const p0 = origin;
-      const p1 = this.worldToScreen(A[0], A[2]);
-      const p2 = this.worldToScreen(A[0] + A[1], A[2] + A[3]);
-      const p3 = this.worldToScreen(A[1], A[3]);
-      const pos = dt >= 0;
-
-      ctx.save();
-      ctx.fillStyle = pos ? pal.areaFillPos : pal.areaFillNeg;
-      ctx.strokeStyle = pos ? pal.areaStrokePos : pal.areaStrokeNeg;
-      ctx.lineWidth = 1;
-      ctx.setLineDash([4, 4]);
-      ctx.beginPath();
-      ctx.moveTo(p0.x, p0.y);
-      ctx.lineTo(p1.x, p1.y);
-      ctx.lineTo(p2.x, p2.y);
-      ctx.lineTo(p3.x, p3.y);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
-
-      // Explain the highlighted shape: it is the image of the unit square,
-      // and its area is |det A|. The chip keeps the blue patch from looking
-      // like an arbitrary decoration.
-      const cx = (p0.x + p1.x + p2.x + p3.x) / 4;
-      const cy = (p0.y + p1.y + p2.y + p3.y) / 4;
-      const outLen = Math.hypot(p2.x - cx, p2.y - cy) || 1;
-      const label = `S□ → A□ · ${formatNum(Math.abs(dt), 2)}`;
-      ctx.save();
-      ctx.font = '600 11px system-ui, -apple-system, sans-serif';
-      const tw = ctx.measureText(label).width;
-      const padX = 7;
-      const chipH = 19;
-      let bx = p2.x + ((p2.x - cx) / outLen) * 14 - tw / 2 - padX;
-      let by = p2.y + ((p2.y - cy) / outLen) * 14 - chipH / 2;
-      bx = Math.max(6, Math.min(this.width - tw - padX * 2 - 6, bx));
-      by = Math.max(6, Math.min(this.height - chipH - 6, by));
-      const bw = tw + padX * 2;
-      const r = chipH / 2;
-      ctx.beginPath();
-      ctx.moveTo(bx + r, by);
-      ctx.arcTo(bx + bw, by, bx + bw, by + chipH, r);
-      ctx.arcTo(bx + bw, by + chipH, bx, by + chipH, r);
-      ctx.arcTo(bx, by + chipH, bx, by, r);
-      ctx.arcTo(bx, by, bx + bw, by, r);
-      ctx.closePath();
-      ctx.fillStyle = pal.areaChipBg;
-      ctx.fill();
-      ctx.strokeStyle = pos ? pal.areaStrokePos : pal.areaStrokeNeg;
-      ctx.lineWidth = 1;
-      ctx.stroke();
-      ctx.fillStyle = pos ? pal.areaChipText : pal.areaChipTextNeg;
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(label, bx + padX, by + chipH / 2 + 0.5);
-      ctx.restore();
-      this._labelRects.push({ x: bx, y: by + chipH, w: bw, h: chipH });
     }
 
     // 4. Ghost Unit Circle (Reference S^1)

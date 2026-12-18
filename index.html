@@ -11,7 +11,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563eb'/%3E%3Cpath d='M10 32c7-18 14-18 22 0s15 18 22 0' fill='none' stroke='white' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="styles.css" />
 </head>
-<body data-theme="light">
+<body data-theme="light" data-section="core">
   <div class="app-shell">
     <!-- Top Header -->
     <header class="topbar">
@@ -23,13 +23,43 @@
         </div>
       </div>
 
-      <a class="fourier-top-link" href="fourier.html" aria-label="Открыть интерактивную лабораторию преобразования Фурье" title="Интерактивная лаборатория преобразования Фурье">
-        <span class="fourier-top-icon" aria-hidden="true">∿</span>
-        <span class="fourier-top-text">
-          <strong><span class="fourier-top-long">Преобразование Фурье</span><span class="fourier-top-short">Фурье</span></strong>
-          <small>Интерактивная лаборатория →</small>
-        </span>
-      </a>
+      <nav class="top-nav" aria-label="Разделы сайта">
+        <button
+          class="section-btn active"
+          type="button"
+          data-section="core"
+          aria-pressed="true"
+        >
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M2 14V2M2 14h12" />
+            <path d="M5 11l3.2-3.8 2.6 2.1L13.5 5" />
+          </svg>
+          Линейная алгебра
+        </button>
+        <button
+          class="section-btn"
+          type="button"
+          data-section="apps"
+          aria-pressed="false"
+        >
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <rect x="2" y="3" width="12" height="10" rx="2" />
+            <circle cx="6" cy="6.5" r="1.1" />
+            <path d="M3 11l3.2-2.8 2.4 2 2-1.6L13 11" />
+          </svg>
+          Приложения
+        </button>
+        <a
+          class="top-nav-link"
+          href="fourier.html"
+          title="Лаборатория преобразования Фурье"
+        >
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M1.5 8c1.4-4 2.8-4 4.2 0s2.8 4 4.2 0 2.8-4 4.2 0" />
+          </svg>
+          Фурье
+        </a>
+      </nav>
 
       <div class="topbar-actions">
         <div id="live-status-pill" class="status-pill" title="Текущий класс матрицы">
@@ -226,7 +256,7 @@
                 <span>Морфинг трансформации I → A</span>
                 <span id="morph-val" class="mono">100%</span>
               </div>
-              <input id="morph-slider" type="range" min="0" max="1" step="0.01" value="1" />
+              <input id="morph-slider" type="range" aria-label="Морфинг I → A" min="0" max="1" step="0.01" value="1" />
             </div>
           </div>
 
@@ -238,7 +268,7 @@
                 <span>Вращать x(θ) по кругу</span>
                 <span id="theta-val" class="mono">36°</span>
               </div>
-              <input id="theta-slider" type="range" min="0" max="360" step="1" value="36" />
+              <input id="theta-slider" type="range" aria-label="Угол пробного луча θ" min="0" max="360" step="1" value="36" />
             </div>
             <div class="footer-quick-actions">
               <button id="qf-snap-l1" type="button" class="quick-pill" title="Найти направление максимальной тени">
@@ -258,7 +288,7 @@
                 <span>Корреляция ρ (наклон облака)</span>
                 <span id="gauss-rho-footer-val" class="mono">0.68</span>
               </div>
-              <input id="gauss-rho-footer" type="range" min="-0.95" max="0.95" step="0.01" value="0.68" />
+              <input id="gauss-rho-footer" type="range" aria-label="Корреляция ρ на нижней панели" min="-0.95" max="0.95" step="0.01" value="0.68" />
             </div>
             <div class="footer-quick-actions">
               <button id="gauss-slice-toggle" type="button" class="quick-pill" title="Показать условное распределение p(y | x)">
@@ -274,7 +304,7 @@
                 <span>Морфинг I → A · сфера → эллипсоид</span>
                 <span id="m3-morph-val" class="mono">100%</span>
               </div>
-              <input id="m3-morph-slider" type="range" min="0" max="1" step="0.01" value="1" />
+              <input id="m3-morph-slider" type="range" aria-label="Морфинг I → A в 3D" min="0" max="1" step="0.01" value="1" />
             </div>
             <div class="footer-quick-actions">
               <button id="m3-spin-btn" type="button" class="quick-pill" title="Медленно вращать сцену">
@@ -285,9 +315,9 @@
         </div>
       </section>
 
-      <!-- Right / Bottom Guided Panel (5 Chapters) -->
+      <!-- Right / Bottom Guided Panel (Core chapters + Applications) -->
       <aside class="panel-column" aria-label="Управление и обучение">
-        <nav class="tab-bar tab-bar-5" role="tablist">
+        <nav class="tab-bar tab-bar-5" role="tablist" aria-label="Разделы линейной алгебры">
           <button class="tab-btn active" role="tab" aria-selected="true" data-tab="lab">
             Лаборатория
           </button>
@@ -303,6 +333,25 @@
           <button class="tab-btn" role="tab" aria-selected="false" data-tab="practice">
             Практика <span id="challenge-badge" class="mini-badge">0/7</span>
           </button>
+        </nav>
+
+        <nav class="apps-bar" role="tablist" aria-label="Приложения">
+          <span class="apps-bar-label">Приложения</span>
+          <button
+            class="app-tab active"
+            type="button"
+            role="tab"
+            aria-selected="true"
+            data-app="photo"
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <rect x="2" y="3" width="12" height="10" rx="2" />
+              <circle cx="6" cy="6.5" r="1.1" />
+              <path d="M3 11l3.2-2.8 2.4 2 2-1.6L13 11" />
+            </svg>
+            Фото SVD
+          </button>
+          <span class="apps-bar-hint">SVD · локально в браузере</span>
         </nav>
 
         <div class="tab-panels">
@@ -327,7 +376,7 @@
                       <input id="in-a" class="mat-input" type="number" step="0.1" value="1.4" />
                       <button type="button" class="step-btn" data-idx="0" data-delta="0.1">+</button>
                     </div>
-                    <input class="mat-range" data-idx="0" type="range" min="-3.5" max="3.5" step="0.05" value="1.4" />
+                    <input class="mat-range" data-idx="0" type="range" aria-label="a₁₁ — элемент матрицы" min="-3.5" max="3.5" step="0.05" value="1.4" />
                   </div>
 
                   <div class="cell-box c2-accent">
@@ -337,7 +386,7 @@
                       <input id="in-b" class="mat-input" type="number" step="0.1" value="0.5" />
                       <button type="button" class="step-btn" data-idx="1" data-delta="0.1">+</button>
                     </div>
-                    <input class="mat-range" data-idx="1" type="range" min="-3.5" max="3.5" step="0.05" value="0.5" />
+                    <input class="mat-range" data-idx="1" type="range" aria-label="a₁₂ — элемент матрицы" min="-3.5" max="3.5" step="0.05" value="0.5" />
                   </div>
 
                   <div class="cell-box c1-accent">
@@ -347,7 +396,7 @@
                       <input id="in-c" class="mat-input" type="number" step="0.1" value="0.2" />
                       <button type="button" class="step-btn" data-idx="2" data-delta="0.1">+</button>
                     </div>
-                    <input class="mat-range" data-idx="2" type="range" min="-3.5" max="3.5" step="0.05" value="0.2" />
+                    <input class="mat-range" data-idx="2" type="range" aria-label="a₂₁ — элемент матрицы" min="-3.5" max="3.5" step="0.05" value="0.2" />
                   </div>
 
                   <div class="cell-box c2-accent">
@@ -357,7 +406,7 @@
                       <input id="in-d" class="mat-input" type="number" step="0.1" value="1.1" />
                       <button type="button" class="step-btn" data-idx="3" data-delta="0.1">+</button>
                     </div>
-                    <input class="mat-range" data-idx="3" type="range" min="-3.5" max="3.5" step="0.05" value="1.1" />
+                    <input class="mat-range" data-idx="3" type="range" aria-label="a₂₂ — элемент матрицы" min="-3.5" max="3.5" step="0.05" value="1.1" />
                   </div>
                 </div>
                 <div class="matrix-bracket right" aria-hidden="true"></div>
@@ -394,7 +443,7 @@
                   <h3>Поворот SO(2)</h3>
                   <span id="rot-angle-label" class="mono">0°</span>
                 </div>
-                <input id="rot-generator" type="range" min="-180" max="180" step="1" value="0" />
+                <input id="rot-generator" type="range" aria-label="Генератор поворота" min="-180" max="180" step="1" value="0" />
               </div>
 
               <div class="card decomp-card hidden" id="decomp-card">
@@ -410,7 +459,7 @@
                   <span id="decomp-slider-label">Добавить K к S</span>
                   <span id="decomp-slider-val" class="mono">100%</span>
                 </div>
-                <input id="decomp-slider" type="range" min="0" max="1" step="0.01" value="1" />
+                <input id="decomp-slider" type="range" aria-label="Доля K в разложении S + K" min="0" max="1" step="0.01" value="1" />
                 <div id="decomp-readout" class="decomp-readout"></div>
               </div>
 
@@ -451,7 +500,7 @@
                       <span>Крутизна λ₁ (ось q₁)</span>
                       <span id="qf-l1-val" class="mono">1.6</span>
                     </div>
-                    <input id="qf-l1-slider" type="range" min="-3" max="3.5" step="0.1" value="1.6" />
+                    <input id="qf-l1-slider" type="range" aria-label="Собственное значение λ₁" min="-3" max="3.5" step="0.1" value="1.6" />
                   </div>
 
                   <div class="qf-slider-row">
@@ -459,7 +508,7 @@
                       <span>Крутизна λ₂ (ось q₂) · &lt; 0 для седла</span>
                       <span id="qf-l2-val" class="mono">0.9</span>
                     </div>
-                    <input id="qf-l2-slider" type="range" min="-3" max="3.5" step="0.1" value="0.9" />
+                    <input id="qf-l2-slider" type="range" aria-label="Собственное значение λ₂" min="-3" max="3.5" step="0.1" value="0.9" />
                   </div>
 
                   <div class="qf-slider-row">
@@ -467,7 +516,7 @@
                       <span>Поворот чаши α (член x₁x₂)</span>
                       <span id="qf-alpha-val" class="mono">0°</span>
                     </div>
-                    <input id="qf-alpha-slider" type="range" min="-90" max="90" step="1" value="0" />
+                    <input id="qf-alpha-slider" type="range" aria-label="Угол поворота α" min="-90" max="90" step="1" value="0" />
                   </div>
                 </div>
 
@@ -507,7 +556,7 @@
                     <span>Корреляция ρ</span>
                     <span id="gauss-rho-val" class="mono">0.68</span>
                   </div>
-                  <input id="gauss-rho-slider" type="range" min="-0.95" max="0.95" step="0.01" value="0.68" />
+                  <input id="gauss-rho-slider" type="range" aria-label="Корреляция ρ" min="-0.95" max="0.95" step="0.01" value="0.68" />
                 </div>
 
                 <div class="gauss-pair-grid">
@@ -516,28 +565,28 @@
                       <span>Разброс σₓ</span>
                       <span id="gauss-sx-val" class="mono">1.15</span>
                     </div>
-                    <input id="gauss-sx-slider" type="range" min="0.25" max="2.2" step="0.05" value="1.15" />
+                    <input id="gauss-sx-slider" type="range" aria-label="Разброс σx" min="0.25" max="2.2" step="0.05" value="1.15" />
                   </div>
                   <div class="qf-slider-row">
                     <div class="slider-label-row">
                       <span>Разброс σᵧ</span>
                       <span id="gauss-sy-val" class="mono">0.90</span>
                     </div>
-                    <input id="gauss-sy-slider" type="range" min="0.25" max="2.2" step="0.05" value="0.9" />
+                    <input id="gauss-sy-slider" type="range" aria-label="Разброс σy" min="0.25" max="2.2" step="0.05" value="0.9" />
                   </div>
                   <div class="qf-slider-row">
                     <div class="slider-label-row">
                       <span>Центр μₓ</span>
                       <span id="gauss-mux-val" class="mono">0</span>
                     </div>
-                    <input id="gauss-mux-slider" type="range" min="-2" max="2" step="0.05" value="0" />
+                    <input id="gauss-mux-slider" type="range" aria-label="Среднее μx" min="-2" max="2" step="0.05" value="0" />
                   </div>
                   <div class="qf-slider-row">
                     <div class="slider-label-row">
                       <span>Центр μᵧ</span>
                       <span id="gauss-muy-val" class="mono">0</span>
                     </div>
-                    <input id="gauss-muy-slider" type="range" min="-2" max="2" step="0.05" value="0" />
+                    <input id="gauss-muy-slider" type="range" aria-label="Среднее μy" min="-2" max="2" step="0.05" value="0" />
                   </div>
                 </div>
               </div>
@@ -723,7 +772,7 @@
                 <span id="m3-decomp-slider-label">Добавить K к S</span>
                 <span id="m3-decomp-slider-val" class="mono">100%</span>
               </div>
-              <input id="m3-decomp-slider" type="range" min="0" max="1" step="0.01" value="1" />
+              <input id="m3-decomp-slider" type="range" aria-label="Доля K в 3D-разложении S + K" min="0" max="1" step="0.01" value="1" />
               <div id="m3-decomp-readout" class="decomp-readout"></div>
             </div>
 
@@ -770,6 +819,155 @@
               </p>
             </div>
             <div id="challenges-list" class="challenges-list"></div>
+          </section>
+
+          <!-- APPLICATION: PHOTO SVD -->
+          <section id="tab-photo" class="tab-pane app-pane" role="tabpanel" aria-label="Фото SVD">
+            <div class="photo-app">
+              <div class="photo-app-head">
+                <div class="photo-app-title">
+                  <span class="photo-eyebrow">Приложение · SVD</span>
+                  <h2>Фотография как матрица</h2>
+                  <p class="photo-sub">
+                    SVD раскладывает снимок на слои — от общих форм к деталям. Вставьте фото через
+                    <kbd>Ctrl</kbd>+<kbd>V</kbd>, перетащите файл или выберите его.
+                  </p>
+                </div>
+                <div class="photo-head-actions">
+                  <button id="photo-demo" class="text-btn" type="button">Пример</button>
+                  <button id="photo-download" class="text-btn" type="button" disabled>Скачать Aₖ</button>
+                </div>
+              </div>
+
+              <!-- SVD controls live at the top -->
+              <div class="card photo-deck">
+                <div class="photo-deck-main">
+                  <div class="photo-deck-head">
+                    <div>
+                      <div class="photo-deck-title">Сингулярные числа</div>
+                      <div class="photo-deck-hint">
+                        Спектр σᵢ · log-масштаб · клик по спектру выбирает k
+                      </div>
+                    </div>
+                    <div class="photo-k-readout" aria-live="polite">
+                      <b id="photo-k">—</b>
+                      <span class="photo-k-of">/ <span id="photo-rank">—</span></span>
+                    </div>
+                  </div>
+
+                  <div class="photo-spectrum-wrap">
+                    <canvas
+                      id="photo-spectrum"
+                      height="96"
+                      aria-label="Спектр сингулярных чисел; кликните, чтобы выбрать число слоёв"
+                    ></canvas>
+                  </div>
+
+                  <input
+                    id="photo-k-slider"
+                    class="photo-rank-range"
+                    type="range"
+                    min="1"
+                    max="10"
+                    value="5"
+                    aria-label="Количество сингулярных чисел"
+                  />
+
+                  <div class="photo-deck-foot">
+                    <div class="photo-chips" id="photo-k-chips"></div>
+                    <div class="photo-mode-row">
+                      <span class="muted">Каналы</span>
+                      <div class="photo-mode-switch" id="photo-mode">
+                        <button class="mini-seg active" type="button" data-photo-mode="color">Цвет</button>
+                        <button class="mini-seg" type="button" data-photo-mode="gray">Ч/б</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="photo-deck-side">
+                  <div class="photo-metrics">
+                    <div class="photo-metric photo-metric--storage">
+                      <span class="photo-metric-label">Хранение</span>
+                      <b id="photo-storage">—</b>
+                      <small>от исходника</small>
+                      <span class="photo-metric-bar"><i id="photo-storage-bar"></i></span>
+                    </div>
+                    <div class="photo-metric photo-metric--energy">
+                      <span class="photo-metric-label">Энергия</span>
+                      <b id="photo-energy">—</b>
+                      <small>сохранено</small>
+                      <span class="photo-metric-bar"><i id="photo-energy-bar"></i></span>
+                    </div>
+                    <div class="photo-metric photo-metric--psnr">
+                      <span class="photo-metric-label">PSNR</span>
+                      <b id="photo-psnr">—</b>
+                      <small>качество</small>
+                      <span class="photo-metric-bar"><i id="photo-psnr-bar"></i></span>
+                    </div>
+                  </div>
+
+                  <div class="photo-formula">
+                    A<sub>k</sub> = Σ<sub>i=1</sub><sup>k</sup> σ<sub>i</sub> u<sub>i</sub> v<sub>i</sub><sup>T</sup>
+                  </div>
+                  <p class="photo-story" id="photo-story">
+                    Загрузите фото — и увидите, как из нескольких слоёв складывается изображение.
+                  </p>
+                </div>
+              </div>
+
+              <div class="card photo-stage-card">
+                <div class="photo-preview-head">
+                  <div class="photo-file-badge">
+                    <span class="photo-file-dot" aria-hidden="true"></span>
+                    <span id="photo-file-info" class="photo-file-info">Изображение не выбрано</span>
+                  </div>
+                  <button id="photo-replace" class="quick-pill photo-replace-btn" type="button">
+                    Заменить фото
+                  </button>
+                </div>
+
+                <div class="photo-preview" id="photo-preview">
+                  <canvas id="photo-canvas" aria-label="Оригинал слева и SVD-приближение справа"></canvas>
+                  <div class="photo-empty" id="photo-empty">
+                    <svg class="photo-empty-icon" viewBox="0 0 48 48" aria-hidden="true">
+                      <rect x="6" y="9" width="36" height="30" rx="4" />
+                      <circle cx="17" cy="19" r="3.4" />
+                      <path d="M8 34l10-9 7 6 6-5 9 8" />
+                    </svg>
+                    <h3>Перетащите, вставьте или выберите фото</h3>
+                    <p>
+                      PNG, JPEG или WebP. Матрица пикселей раскладывается на сингулярные числа прямо в
+                      браузере — файл никуда не загружается.
+                    </p>
+                    <button id="photo-pick" class="quick-pill photo-pick-btn" type="button">
+                      Выбрать фото
+                    </button>
+                    <span class="photo-empty-hint">
+                      <kbd>Ctrl</kbd> + <kbd>V</kbd> · или нажмите «Пример»
+                    </span>
+                  </div>
+                  <div class="photo-loading hidden" id="photo-loading">
+                    <span class="photo-spinner" aria-hidden="true"></span>
+                    <span>Раскладываем матрицу…</span>
+                  </div>
+                  <input id="photo-file" type="file" accept="image/*" aria-label="Файл изображения" hidden />
+                </div>
+
+                <div class="photo-compare">
+                  <span class="photo-compare-label">Оригинал</span>
+                  <input
+                    id="photo-split"
+                    type="range"
+                    min="0"
+                    max="100"
+                    value="55"
+                    aria-label="Граница сравнения оригинала и приближения"
+                  />
+                  <span class="photo-compare-label right">A<sub>k</sub></span>
+                </div>
+              </div>
+            </div>
           </section>
         </div>
       </aside>

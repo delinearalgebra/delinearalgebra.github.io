@@ -17,11 +17,30 @@
         <small>сигналы · частоты · фильтры</small>
       </span>
     </a>
-    <div class="header-actions">
-      <a class="back-link" href="index.html">
-        <span class="back-arrow" aria-hidden="true">←</span>
-        <span class="back-long">Линейная алгебра</span><span class="back-short">Назад</span>
+    <nav class="top-nav" aria-label="Разделы сайта">
+      <a class="top-nav-link" href="index.html">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M2 14V2M2 14h12" />
+          <path d="M5 11l3.2-3.8 2.6 2.1L13.5 5" />
+        </svg>
+        Линейная алгебра
       </a>
+      <a class="top-nav-link" href="index.html#apps">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <rect x="2" y="3" width="12" height="10" rx="2" />
+          <circle cx="6" cy="6.5" r="1.1" />
+          <path d="M3 11l3.2-2.8 2.4 2 2-1.6L13 11" />
+        </svg>
+        Приложения
+      </a>
+      <a class="top-nav-link active" href="fourier.html" aria-current="page">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M1.5 8c1.4-4 2.8-4 4.2 0s2.8 4 4.2 0 2.8-4 4.2 0" />
+        </svg>
+        Фурье
+      </a>
+    </nav>
+    <div class="header-actions">
       <button id="theme-toggle" class="icon-btn" type="button" aria-label="Переключить тему" title="Светлая / тёмная тема">
         <span class="theme-icon-light" aria-hidden="true">☀️</span>
         <span class="theme-icon-dark" aria-hidden="true">🌙</span>
