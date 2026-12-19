@@ -1,0 +1,2047 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Звук и комплексные числа — интерактивная лаборатория</title>
+  <meta
+    name="description"
+    content="Интерактивная лаборатория звука: комплексное число a + bi как рецепт для двух динамиков. Осциллограф, комплексная плоскость, фаза, громкость и × i."
+  />
+  <link
+    rel="icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563eb'/%3E%3Cpath d='M10 32c7-18 14-18 22 0s15 18 22 0' fill='none' stroke='white' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E"
+  />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #07090c;
+      --surface: #0f1217;
+      --surface-2: #141920;
+      --surface-3: #1a2029;
+      --border: #242c37;
+      --border-strong: #33404f;
+      --text: #e8edf4;
+      --text-muted: #8b97a8;
+      --cyan: #22d3ee;
+      --cyan-soft: rgba(34, 211, 238, 0.14);
+      --amber: #fb923c;
+      --amber-soft: rgba(251, 146, 60, 0.14);
+      --lime: #bef264;
+      --lime-soft: rgba(190, 242, 100, 0.14);
+      --violet: #a78bfa;
+      --violet-soft: rgba(167, 139, 250, 0.14);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-text-size-adjust: 100%;
+      overflow-x: clip;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background:
+        radial-gradient(circle at 12% -4%, rgba(34, 211, 238, 0.09), transparent 38%),
+        radial-gradient(circle at 92% 4%, rgba(167, 139, 250, 0.09), transparent 40%),
+        radial-gradient(circle at 50% 110%, rgba(190, 242, 100, 0.05), transparent 45%),
+        var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+
+    a {
+      color: inherit;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    button {
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 2px;
+      border-radius: 6px;
+    }
+
+    .mono {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .c-cyan { color: var(--cyan); }
+    .c-amber { color: var(--amber); }
+    .c-lime { color: var(--lime); }
+    .c-violet { color: var(--violet); }
+    .c-dim { color: var(--text-muted); font-style: normal; }
+    .op { color: var(--text-muted); font-weight: 600; }
+
+    /* ---------- Header ---------- */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 9px 14px;
+      background: rgba(11, 14, 18, 0.9);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      text-decoration: none;
+    }
+
+    .brand-mark {
+      flex-shrink: 0;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-size: 1.15rem;
+      font-weight: 800;
+      line-height: 1;
+      background: linear-gradient(135deg, #0891b2, #7c3aed);
+      box-shadow: 0 4px 14px rgba(34, 211, 238, 0.18);
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.18;
+      min-width: 0;
+    }
+
+    .brand-text strong {
+      font-size: 0.98rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+
+    .brand-text small {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .top-nav {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      margin-inline: auto;
+      flex-shrink: 0;
+    }
+
+    .top-nav-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 6px 13px;
+      border-radius: 9px;
+      cursor: pointer;
+      white-space: nowrap;
+      text-decoration: none;
+      transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .top-nav-link svg {
+      width: 15px;
+      height: 15px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      opacity: 0.85;
+      flex-shrink: 0;
+    }
+
+    .top-nav-link:hover {
+      color: var(--text);
+    }
+
+    .top-nav-link.active {
+      background: #1d2530;
+      color: var(--text);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+    }
+
+    /* ---------- Page ---------- */
+    .page {
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 20px 16px 44px;
+    }
+
+    .intro {
+      margin-bottom: 14px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      margin: 0;
+      font-size: 0.66rem;
+      font-weight: 750;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      color: var(--cyan);
+    }
+
+    .eyebrow::before {
+      content: '';
+      width: 18px;
+      height: 2px;
+      border-radius: 2px;
+      background: linear-gradient(90deg, var(--cyan), var(--amber));
+    }
+
+    h1 {
+      margin: 5px 0 6px;
+      font-size: clamp(1.5rem, 3.4vw, 2.05rem);
+      font-weight: 780;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    .lead {
+      margin: 0;
+      max-width: 760px;
+      font-size: 0.88rem;
+      line-height: 1.55;
+      color: var(--text-muted);
+    }
+
+    .lead b {
+      color: var(--text);
+      font-weight: 650;
+    }
+
+    .card {
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.022), transparent 42%),
+        var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.24);
+    }
+
+    /* ---------- Mini guide ---------- */
+    .guide {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px 16px;
+      padding: 11px 14px;
+      margin-bottom: 14px;
+      border-color: color-mix(in srgb, var(--cyan) 22%, var(--border));
+      background:
+        linear-gradient(135deg, rgba(34, 211, 238, 0.06), rgba(167, 139, 250, 0.05) 55%, transparent),
+        var(--surface);
+    }
+
+    .guide-steps {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .guide-step {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-muted);
+      border-radius: 999px;
+      padding: 5px 11px 5px 6px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
+    }
+
+    .guide-step span {
+      display: inline-grid;
+      place-items: center;
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      background: var(--surface-3);
+      color: var(--text-muted);
+      font-size: 0.66rem;
+      font-weight: 750;
+    }
+
+    .guide-step:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .guide-step.active {
+      border-color: transparent;
+      background: linear-gradient(135deg, rgba(34, 211, 238, 0.2), rgba(167, 139, 250, 0.18));
+      color: var(--text);
+    }
+
+    .guide-step.active span {
+      background: var(--cyan);
+      color: #06202a;
+    }
+
+    .guide-text {
+      flex: 1 1 320px;
+      margin: 0;
+      font-size: 0.79rem;
+      line-height: 1.5;
+      color: var(--text-muted);
+    }
+
+    .guide-text b {
+      color: var(--text);
+    }
+
+    /* ---------- Visual panels ---------- */
+    .viz-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr);
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px 0;
+    }
+
+    .card-head h2,
+    .card-head h3 {
+      margin: 0;
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .card-head p {
+      margin: 2px 0 0;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    .mini-legend {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+      font-size: 0.71rem;
+      color: var(--text-muted);
+    }
+
+    .mini-legend label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .mini-legend input {
+      accent-color: var(--cyan);
+      width: 13px;
+      height: 13px;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .mini-legend label:last-child input {
+      accent-color: var(--amber);
+    }
+
+    .sw {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .sw-a { background: var(--cyan); }
+    .sw-b { background: var(--amber); }
+    .sw-s { background: var(--lime); }
+
+    .canvas-wrap {
+      position: relative;
+      height: clamp(238px, 31vh, 302px);
+      margin: 10px 12px 0;
+      border-radius: 11px;
+      background:
+        radial-gradient(circle at 50% 50%, rgba(34, 211, 238, 0.035), transparent 60%),
+        #0a0d11;
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      overflow: hidden;
+    }
+
+    .canvas-wrap canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    #plane-canvas {
+      cursor: grab;
+    }
+
+    #plane-canvas.rotating {
+      cursor: default;
+    }
+
+    #plane-canvas.dragging {
+      cursor: grabbing;
+    }
+
+    .card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px 12px;
+      font-size: 0.69rem;
+      color: var(--text-muted);
+    }
+
+    .foot-readout {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .switch input {
+      accent-color: var(--lime);
+      width: 14px;
+      height: 14px;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    /* ---------- Passports ---------- */
+    .passport-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 10px;
+    }
+
+    .formula {
+      margin: 9px 14px 2px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0a0d11;
+      font-family: var(--mono);
+      font-size: 1.32rem;
+      font-weight: 700;
+      text-align: center;
+      letter-spacing: 0.015em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .formula-polar {
+      font-size: 1rem;
+      font-weight: 650;
+      padding: 12px;
+    }
+
+    .slider-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 1px 10px;
+      padding: 8px 14px 0;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .slider-row span {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      min-width: 0;
+      white-space: nowrap;
+    }
+
+    .slider-row em {
+      font-style: normal;
+      font-size: 0.66rem;
+      color: var(--text-muted);
+      opacity: 0.8;
+    }
+
+    .slider-row output {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.76rem;
+      font-weight: 650;
+      color: var(--text);
+    }
+
+    .slider-row input[type='range'] {
+      grid-column: 1 / 3;
+      width: 100%;
+      margin: 3px 0 0;
+    }
+
+    /* Range slider skin */
+    input[type='range'] {
+      --accent-c: var(--cyan);
+      -webkit-appearance: none;
+      appearance: none;
+      height: 20px;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    input[type='range']::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: #1a222c;
+      border: 1px solid #2a3542;
+    }
+
+    input[type='range']::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      margin-top: -5.5px;
+      border-radius: 50%;
+      background: var(--accent-c);
+      border: 2px solid #0a0d11;
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-c) 20%, transparent);
+      transition: transform 0.12s ease;
+    }
+
+    input[type='range']:hover::-webkit-slider-thumb,
+    input[type='range']:active::-webkit-slider-thumb {
+      transform: scale(1.12);
+    }
+
+    input[type='range']::-moz-range-track {
+      height: 6px;
+      border-radius: 999px;
+      background: #1a222c;
+      border: 1px solid #2a3542;
+    }
+
+    input[type='range']::-moz-range-progress {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--accent-c);
+    }
+
+    input[type='range']::-moz-range-thumb {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--accent-c);
+      border: 2px solid #0a0d11;
+    }
+
+    .slider-a input { --accent-c: var(--cyan); }
+    .slider-b input { --accent-c: var(--amber); }
+    .slider-r input { --accent-c: var(--lime); }
+    .slider-phi input { --accent-c: var(--violet); }
+
+    .explain {
+      margin: 0 0 14px;
+      padding: 0 4px;
+      font-size: 0.8rem;
+      line-height: 1.5;
+      color: var(--text-muted);
+    }
+
+    .explain b {
+      color: var(--text);
+    }
+
+    /* ---------- Toolbar: presets + sound ---------- */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px 20px;
+      padding: 12px 14px;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .preset {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 5px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-muted);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
+
+    .preset small {
+      font-size: 0.63rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      opacity: 0.75;
+    }
+
+    .preset:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .preset:active {
+      transform: translateY(1px);
+    }
+
+    .accent-btn {
+      border: none;
+      border-radius: 9px;
+      padding: 7px 15px;
+      font-family: var(--mono);
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: #0a1206;
+      background: linear-gradient(135deg, #a3e635, #22d3ee);
+      box-shadow: 0 5px 16px rgba(163, 230, 53, 0.24);
+      cursor: pointer;
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    .accent-btn:hover {
+      filter: brightness(1.07);
+      transform: translateY(-1px);
+    }
+
+    .accent-btn:active {
+      transform: translateY(0);
+    }
+
+    .sound {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 16px;
+      margin-left: auto;
+    }
+
+    .sound-modes {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 3px;
+      border-radius: 999px;
+      background: #0a0d11;
+      border: 1px solid var(--border);
+    }
+
+    .sound-modes button {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .sound-modes button:hover {
+      color: var(--text);
+    }
+
+    .sound-modes button.active {
+      background: #1d2530;
+      color: var(--text);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+    }
+
+    .sound-modes button[data-audio='sum'].active {
+      background: color-mix(in srgb, var(--lime) 18%, #141920);
+      color: var(--lime);
+    }
+
+    .sound-modes button[data-audio='a'].active {
+      background: color-mix(in srgb, var(--cyan) 16%, #141920);
+      color: var(--cyan);
+    }
+
+    .sound-modes button[data-audio='b'].active {
+      background: color-mix(in srgb, var(--amber) 16%, #141920);
+      color: var(--amber);
+    }
+
+    .freq-control {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .freq-control input {
+      width: 112px;
+      --accent-c: var(--violet);
+    }
+
+    .freq-control output {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--text);
+      min-width: 48px;
+    }
+
+    .sound-hint {
+      flex: 1 1 100%;
+      margin: 0;
+      font-size: 0.69rem;
+      line-height: 1.45;
+      color: var(--text-muted);
+    }
+
+    .sound-hint b {
+      color: var(--text);
+    }
+
+    /* ---------- Responsive ---------- */
+    @media (max-width: 980px) {
+      .viz-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .canvas-wrap {
+        height: 264px;
+      }
+    }
+
+    @media (max-width: 900px) {
+      .top-nav-link {
+        font-size: 0.72rem;
+        padding: 5px 9px;
+        gap: 5px;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .passport-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .sound {
+        margin-left: 0;
+      }
+
+      .toolbar {
+        gap: 10px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .site-header {
+        flex-wrap: wrap;
+        row-gap: 7px;
+        padding: 9px 12px;
+      }
+
+      .top-nav {
+        order: 3;
+        flex: 1 0 100%;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        margin-inline: 0;
+      }
+
+      .top-nav > :last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+      }
+
+      .top-nav-link {
+        justify-content: center;
+        padding: 6px 8px;
+      }
+
+      .page {
+        padding: 16px 12px 36px;
+      }
+
+      .canvas-wrap {
+        height: 244px;
+        margin-inline: 9px;
+      }
+    }
+
+    @media (min-width: 601px) and (max-width: 780px) {
+      .site-header {
+        flex-wrap: wrap;
+        row-gap: 7px;
+      }
+
+      .top-nav {
+        order: 3;
+        flex: 1 0 100%;
+        display: flex;
+        justify-content: space-between;
+        margin-inline: 0;
+      }
+
+      .top-nav-link {
+        flex: 1 1 auto;
+        justify-content: center;
+        padding: 5px 8px;
+      }
+    }
+
+    @media (max-width: 420px) {
+      .brand-text small {
+        display: none;
+      }
+
+      .top-nav {
+        gap: 0;
+        padding: 2px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .top-nav-link {
+        gap: 0;
+        padding: 6px 3px;
+        font-size: 0.66rem;
+      }
+
+      .top-nav-link svg {
+        display: none;
+      }
+
+      .guide-step {
+        padding: 4px 8px 4px 5px;
+        font-size: 0.7rem;
+      }
+
+      .card-head {
+        flex-wrap: wrap;
+      }
+
+      .mini-legend {
+        gap: 8px;
+      }
+
+      .formula {
+        font-size: 1.18rem;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="sound.html" aria-label="Звук — на главную страницу раздела">
+      <span class="brand-mark" aria-hidden="true">≋</span>
+      <span class="brand-text">
+        <strong>Звук</strong>
+        <small>комплексные числа в аудио</small>
+      </span>
+    </a>
+    <nav class="top-nav" aria-label="Разделы сайта">
+      <a class="top-nav-link" href="index.html">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M2 14V2M2 14h12" />
+          <path d="M5 11l3.2-3.8 2.6 2.1L13.5 5" />
+        </svg>
+        Линейная алгебра
+      </a>
+      <a class="top-nav-link" href="index.html#apps">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <rect x="2" y="3" width="12" height="10" rx="2" />
+          <circle cx="6" cy="6.5" r="1.1" />
+          <path d="M3 11l3.2-2.8 2.4 2 2-1.6L13 11" />
+        </svg>
+        Приложения
+      </a>
+      <a class="top-nav-link" href="fourier.html">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M1.5 8c1.4-4 2.8-4 4.2 0s2.8 4 4.2 0 2.8-4 4.2 0" />
+        </svg>
+        Фурье
+      </a>
+      <a class="top-nav-link active" href="sound.html" aria-current="page">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M2 9V7M5 12V4M8 13.5V2.5M11 11V5M14 9V7" />
+        </svg>
+        Звук
+      </a>
+      <a class="top-nav-link" href="tones.html" title="Тоны, полутоны, гармоники и тембр">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M1.5 8h1.2l1-3.2 2 6.4 2-8.4 2 7.2 1.4-4 1 2h2.4" />
+        </svg>
+        Тоны и тембр
+      </a>
+    </nav>
+  </header>
+
+  <main class="page">
+    <section class="intro">
+      <p class="eyebrow">Звук · комплексные числа</p>
+      <h1>Одна волна — две ручки</h1>
+      <p class="lead">
+        Число <span class="mono">a + bi</span> — это рецепт для двух неподвижных динамиков:
+        сколько играет <b class="c-cyan">А (косинус)</b> и сколько <b class="c-amber">Б (синус)</b>.
+        В воздухе они сливаются в одну обычную волну — с общей громкостью и сдвигом.
+      </p>
+    </section>
+
+    <section class="guide card" aria-label="Мини-гид по шагам">
+      <div class="guide-steps" role="group" aria-label="Шаги гида">
+        <button class="guide-step active" type="button" data-step="1" aria-pressed="true"><span>1</span> Две ручки</button>
+        <button class="guide-step" type="button" data-step="2" aria-pressed="false"><span>2</span> Синус = косинус</button>
+        <button class="guide-step" type="button" data-step="3" aria-pressed="false"><span>3</span> Сложение</button>
+        <button class="guide-step" type="button" data-step="4" aria-pressed="false"><span>4</span> × i</button>
+      </div>
+      <p class="guide-text" id="guide-text" aria-live="polite">
+        Любая волна задаётся двумя числами: <b>насколько громко</b> (R) и <b>где у неё пик</b> (φ).
+        Сейчас играет только А — пик в самом начале.
+      </p>
+    </section>
+
+    <div class="viz-grid">
+      <section class="card scope-card" aria-label="Осциллограф">
+        <div class="card-head">
+          <div>
+            <h2>Осциллограф</h2>
+            <p>Три периода: два динамика и их сумма</p>
+          </div>
+          <div class="mini-legend">
+            <label><input type="checkbox" id="show-a" checked /> <i class="sw sw-a"></i> А · cos</label>
+            <label><input type="checkbox" id="show-b" checked /> <i class="sw sw-b"></i> Б · sin</label>
+          </div>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="scope-canvas" aria-label="Осциллограф: волны динамиков А, Б и их сумма"></canvas>
+        </div>
+        <div class="card-foot">
+          <span>↑ метки — первые пики волн</span>
+          <span class="foot-readout" id="freq-readout">220 Гц</span>
+        </div>
+      </section>
+
+      <section class="card plane-card" aria-label="Комплексная плоскость">
+        <div class="card-head">
+          <div>
+            <h2>Комплексная плоскость</h2>
+            <p>Потяни точку — или включи вращение</p>
+          </div>
+          <label class="switch"><input type="checkbox" id="phasor-toggle" /> Вращение</label>
+        </div>
+        <div class="canvas-wrap">
+          <canvas
+            id="plane-canvas"
+            tabindex="0"
+            role="application"
+            aria-label="Комплексная плоскость. Перетаскивайте точку мышью или пальцем, чтобы задать a и b."
+          ></canvas>
+        </div>
+        <div class="card-foot">
+          <span>Стрелка — это a + bi</span>
+          <span class="foot-readout" id="ab-readout">a = 1.00 · b = 0.00</span>
+        </div>
+      </section>
+    </div>
+
+    <div class="passport-grid">
+      <section class="card passport" aria-label="Паспорт 1: рецепт двух динамиков">
+        <div class="card-head">
+          <div>
+            <h3>Паспорт 1 · Рецепт двух динамиков</h3>
+            <p>Сколько играет каждый динамик</p>
+          </div>
+        </div>
+        <div class="formula" id="complex-formula" aria-live="polite"></div>
+        <label class="slider-row slider-a">
+          <span>Динамик А · a <em>косинус</em></span>
+          <output id="a-out" for="a-range">1.00</output>
+          <input type="range" id="a-range" min="-1.5" max="1.5" step="0.01" value="1" />
+        </label>
+        <label class="slider-row slider-b">
+          <span>Динамик Б · b <em>синус</em></span>
+          <output id="b-out" for="b-range">0.00</output>
+          <input type="range" id="b-range" min="-1.5" max="1.5" step="0.01" value="0" />
+        </label>
+      </section>
+
+      <section class="card passport" aria-label="Паспорт 2: громкость и фаза">
+        <div class="card-head">
+          <div>
+            <h3>Паспорт 2 · По-человечески</h3>
+            <p>Та же волна: громкость и сдвиг</p>
+          </div>
+        </div>
+        <div class="formula formula-polar" id="polar-formula" aria-live="polite"></div>
+        <label class="slider-row slider-r">
+          <span>Громкость · R</span>
+          <output id="r-out" for="r-range">1.00</output>
+          <input type="range" id="r-range" min="0" max="2.2" step="0.01" value="1" />
+        </label>
+        <label class="slider-row slider-phi">
+          <span>Сдвиг · φ</span>
+          <output id="phi-out" for="phi-range">0°</output>
+          <input type="range" id="phi-range" min="0" max="360" step="1" value="0" />
+        </label>
+      </section>
+    </div>
+
+    <p class="explain" id="explain" aria-live="polite">
+      Звучит только динамик А: пик волны в самом начале (0°).
+    </p>
+
+    <section class="card toolbar" aria-label="Пресеты и звук">
+      <div class="presets" role="group" aria-label="Быстрые пресеты">
+        <button class="preset" type="button" data-preset="a">Только А <small>0°</small></button>
+        <button class="preset" type="button" data-preset="equal">Поровну <small>45°</small></button>
+        <button class="preset" type="button" data-preset="b">Только Б <small>90°</small></button>
+        <button class="preset" type="button" data-preset="inv">Инверсия <small>180°</small></button>
+        <button class="preset" type="button" data-preset="minusb">Минус Б <small>270°</small></button>
+        <button class="accent-btn" type="button" id="times-i" title="Повернуть вектор на +90°">× i</button>
+      </div>
+
+      <div class="sound">
+        <div class="sound-modes" role="group" aria-label="Что слушаем">
+          <button type="button" data-audio="sum">Сумма</button>
+          <button type="button" data-audio="a">Только А</button>
+          <button type="button" data-audio="b">Только Б</button>
+          <button type="button" data-audio="off" class="active">Выкл</button>
+        </div>
+        <label class="freq-control">
+          <span>Частота</span>
+          <input type="range" id="freq-range" min="110" max="440" step="1" value="220" />
+          <output id="freq-out" for="freq-range">220 Гц</output>
+        </label>
+      </div>
+
+      <p class="sound-hint" id="sound-hint">
+        Попробуй послушать «Только А» и «Только Б» — на слух они одинаковы!
+        Разница видна только во времени (сдвиге) и при сложении друг с другом.
+      </p>
+    </section>
+  </main>
+  <script>
+    (() => {
+      'use strict';
+
+      const TAU = Math.PI * 2;
+      const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+      const norm = (rad) => ((rad % TAU) + TAU) % TAU;
+      const snap = (v) => (Math.abs(v) < 1e-4 ? 0 : v);
+
+      const state = {
+        a: 1,
+        b: 0,
+        lastPhi: 0,
+        freq: 220,
+        mode: 'off',
+        showA: true,
+        showB: true,
+        phasor: false,
+        step: 1,
+      };
+
+      const $ = (id) => document.getElementById(id);
+      const els = {
+        aRange: $('a-range'),
+        bRange: $('b-range'),
+        rRange: $('r-range'),
+        phiRange: $('phi-range'),
+        aOut: $('a-out'),
+        bOut: $('b-out'),
+        rOut: $('r-out'),
+        phiOut: $('phi-out'),
+        complexFormula: $('complex-formula'),
+        polarFormula: $('polar-formula'),
+        explain: $('explain'),
+        guideText: $('guide-text'),
+        guideSteps: Array.from(document.querySelectorAll('.guide-step')),
+        showA: $('show-a'),
+        showB: $('show-b'),
+        phasor: $('phasor-toggle'),
+        freqRange: $('freq-range'),
+        freqOut: $('freq-out'),
+        freqReadout: $('freq-readout'),
+        abReadout: $('ab-readout'),
+        soundHint: $('sound-hint'),
+        scope: $('scope-canvas'),
+        plane: $('plane-canvas'),
+        audioBtns: Array.from(document.querySelectorAll('[data-audio]')),
+        presetBtns: Array.from(document.querySelectorAll('[data-preset]')),
+        timesI: $('times-i'),
+      };
+
+      const scopeCtx = els.scope.getContext('2d');
+      const planeCtx = els.plane.getContext('2d');
+
+      const COLORS = {
+        a: '#22d3ee',
+        b: '#fb923c',
+        sum: '#d9f99d',
+        grid: 'rgba(255, 255, 255, 0.055)',
+        gridStrong: 'rgba(255, 255, 255, 0.11)',
+        text: '#8b97a8',
+      };
+
+      const GUIDE_TEXTS = {
+        1: 'Любая волна задаётся двумя числами: <b>насколько громко</b> (R) и <b>где у неё пик</b> (φ). Сейчас играет только А — пик в самом начале.',
+        2: 'Синус — это тот же косинус, только пик на четверть периода позже. На слух их не отличить: попробуй «Только А» и «Только Б».',
+        3: 'Два динамика звучат вместе, а в воздухе остаётся <b>одна гладкая волна</b>. Меняя a и b, ты выбираешь её громкость и сдвиг.',
+        4: 'Умножить на i — значит повернуть вектор на <b>четверть круга</b>. Нажми ×i ещё раз: волна перевернётся — это и есть i² = −1.',
+      };
+
+      function fmt(v) {
+        const rounded = Math.round(v * 100) / 100;
+        const text = (Math.abs(rounded) < 0.005 ? 0 : rounded).toFixed(2);
+        return text.replace('-', '−');
+      }
+
+      function phiDegrees() {
+        return Math.round((state.lastPhi * 180) / Math.PI);
+      }
+
+      function syncControls() {
+        const R = Math.hypot(state.a, state.b);
+        const phi = phiDegrees();
+
+        els.aRange.value = String(Math.round(clamp(state.a, -1.5, 1.5) * 100) / 100);
+        els.bRange.value = String(Math.round(clamp(state.b, -1.5, 1.5) * 100) / 100);
+        els.rRange.value = String(Math.min(2.2, Math.round(R * 100) / 100));
+        els.phiRange.value = String(clamp(phi, 0, 360));
+
+        els.aOut.textContent = fmt(state.a);
+        els.bOut.textContent = fmt(state.b);
+        els.rOut.textContent = fmt(R);
+        els.phiOut.textContent = `${phi}°`;
+        els.abReadout.textContent = `a = ${fmt(state.a)} · b = ${fmt(state.b)}`;
+        els.freqReadout.textContent = `${state.freq} Гц`;
+        els.freqOut.textContent = `${state.freq} Гц`;
+
+        const bSign = state.b < 0 ? '−' : '+';
+        els.complexFormula.innerHTML =
+          `<span class="c-cyan">${fmt(state.a)}</span> ` +
+          `<span class="op">${bSign}</span> ` +
+          `<span class="c-amber">${fmt(Math.abs(state.b))}</span>` +
+          `<span class="c-dim">i</span>`;
+
+        els.polarFormula.innerHTML =
+          `<span class="c-lime">R = ${fmt(R)}</span>` +
+          `<span class="op"> · </span>` +
+          `<span class="c-violet">φ = ${phi}°</span>`;
+
+        updateExplain(R, phi);
+        updateSoundHint(R, phi);
+      }
+
+      function updateExplain(R, phi) {
+        const a = state.a;
+        const b = state.b;
+        const tol = 0.04;
+        let text;
+
+        if (R < tol) {
+          text = 'Оба динамика на нуле — итоговая волна тоже нулевая. Подними громкость или потяни точку.';
+        } else if (Math.abs(b) < tol && a > 0) {
+          text = 'Звучит только динамик А: пик волны в самом начале (0°).';
+        } else if (Math.abs(b) < tol && a < 0) {
+          text = 'Динамик А перевёрнут (минус) — пик ушёл в противофазу (180°).';
+        } else if (Math.abs(a) < tol && b > 0) {
+          text = 'Звучит только динамик Б: пик сдвинут на четверть периода (90°).';
+        } else if (Math.abs(a) < tol && b < 0) {
+          text = 'Динамик Б перевёрнут: пик сдвинут на 270° (или −90°).';
+        } else if (a > 0 && b > 0 && Math.abs(a - b) < 0.06) {
+          text = 'Сейчас оба динамика играют одинаково — пик итоговой волны ровно посередине между А и Б (45°).';
+        } else if (a > 0 && b > 0) {
+          text = `Оба динамика играют одновременно — пик итоговой волны между А и Б, на ${phi}°.`;
+        } else if (a < 0 && b > 0) {
+          text = `А перевёрнут: пик ушёл дальше 90° — сейчас ${phi}°.`;
+        } else if (a < 0 && b < 0) {
+          text = `Оба динамика в минусе — волна перевёрнута, пик на ${phi}°.`;
+        } else {
+          text = `Динамики тянут в разные стороны — пик итоговой волны на ${phi}°.`;
+        }
+
+        els.explain.textContent = text;
+      }
+
+      function updateSoundHint(R, phi) {
+        let text;
+        if (state.mode === 'off') {
+          text = 'Попробуй послушать «Только А» и «Только Б» — на слух они одинаковы! Разница видна только во времени (сдвиге) и при сложении друг с другом.';
+        } else if (state.mode === 'sum') {
+          text = `Звучит сумма: громкость ${fmt(R)}, пик на ${phi}°. Частота та же — меняются только громкость и задержка.`;
+        } else if (state.mode === 'a') {
+          text = Math.abs(state.a) < 0.02
+            ? 'Только А, но громкость А сейчас на нуле — тишина. Подними ползунок a.'
+            : 'Только А: чистый косинус, пик в начале. Сравни на слух с «Только Б» — разницы не слышно.';
+        } else {
+          text = Math.abs(state.b) < 0.02
+            ? 'Только Б, но громкость Б сейчас на нуле — тишина. Подними ползунок b.'
+            : 'Только Б: чистый синус. Та же нота, но пик на четверть периода позже — на слух не отличить.';
+        }
+        els.soundHint.textContent = text;
+      }
+
+      function setAB(a, b) {
+        state.a = clamp(a, -1.5, 1.5);
+        state.b = clamp(b, -1.5, 1.5);
+        const R = Math.hypot(state.a, state.b);
+        if (R > 1e-5) state.lastPhi = norm(Math.atan2(state.b, state.a));
+        commit();
+      }
+
+      function commit() {
+        syncControls();
+        applyAudio();
+        drawAll();
+      }
+
+      function setGuideStep(step) {
+        state.step = step;
+        els.guideSteps.forEach((btn) => {
+          const active = Number(btn.dataset.step) === step;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-pressed', String(active));
+        });
+        els.guideText.innerHTML = GUIDE_TEXTS[step];
+
+        if (stepTimer) {
+          clearTimeout(stepTimer);
+          stepTimer = null;
+        }
+
+        if (step === 1) {
+          setAB(1, 0);
+        } else if (step === 2) {
+          setAB(0, 1);
+        } else if (step === 3) {
+          setAB(0.71, 0.71);
+        } else {
+          setAB(1, 0);
+          stepTimer = setTimeout(() => rotate90(), 420);
+        }
+      }
+
+      let stepTimer = null;
+
+      let rafId = null;
+      let lastTs = 0;
+      let phaseT = 0;
+      let rotation = null;
+
+      function fitCanvas(canvas, ctx) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = canvas.getBoundingClientRect();
+        const w = Math.max(1, rect.width);
+        const h = Math.max(1, rect.height);
+        const bw = Math.round(w * dpr);
+        const bh = Math.round(h * dpr);
+        if (canvas.width !== bw || canvas.height !== bh) {
+          canvas.width = bw;
+          canvas.height = bh;
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { w, h };
+      }
+
+      function drawAll() {
+        drawScope();
+        drawPlane();
+      }
+
+      function drawScope() {
+        const { w, h } = fitCanvas(els.scope, scopeCtx);
+        if (w < 20 || h < 20) return;
+        const ctx = scopeCtx;
+
+        ctx.clearRect(0, 0, w, h);
+
+        const padX = 30;
+        const padTop = 34;
+        const padBottom = 22;
+        const plotW = w - padX - 12;
+        const plotH = h - padTop - padBottom;
+        if (plotW <= 0 || plotH <= 0) return;
+
+        const tMax = 3;
+        const ampHalf = 2.25;
+        const mid = padTop + plotH / 2;
+        const amp = plotH / 2 / ampHalf;
+        const xFor = (t) => padX + (t / tMax) * plotW;
+        const yFor = (v) => mid - v * amp;
+
+        // Horizontal grid
+        ctx.lineWidth = 1;
+        for (let v = -2; v <= 2; v += 0.5) {
+          if (Math.abs(v) < 0.01) continue;
+          ctx.strokeStyle = COLORS.grid;
+          ctx.beginPath();
+          ctx.moveTo(padX, yFor(v));
+          ctx.lineTo(padX + plotW, yFor(v));
+          ctx.stroke();
+        }
+
+        // Period separators and labels
+        ctx.font = '600 9px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (let p = 0; p <= tMax; p += 1) {
+          const x = xFor(p);
+          ctx.strokeStyle = COLORS.gridStrong;
+          ctx.beginPath();
+          ctx.moveTo(x, padTop);
+          ctx.lineTo(x, padTop + plotH);
+          ctx.stroke();
+          ctx.fillStyle = COLORS.text;
+          const label = p === 0 ? '0' : p === 1 ? 'T' : `${p}T`;
+          ctx.fillText(label, x, h - 9);
+        }
+
+        // Zero axis
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+        ctx.beginPath();
+        ctx.moveTo(padX, mid);
+        ctx.lineTo(padX + plotW, mid);
+        ctx.stroke();
+
+        // Amplitude guides
+        ctx.font = '600 9px Inter, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillStyle = 'rgba(139, 151, 168, 0.65)';
+        ctx.fillText('+1.5', padX - 6, yFor(1.5));
+        ctx.fillText('−1.5', padX - 6, yFor(-1.5));
+
+        const steps = Math.max(180, Math.round(plotW / 1.6));
+
+        function strokeCurve(fn, color, width, alpha, glow) {
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.strokeStyle = color;
+          ctx.lineWidth = width;
+          ctx.lineJoin = 'round';
+          ctx.lineCap = 'round';
+          if (glow) {
+            ctx.shadowColor = 'rgba(190, 242, 100, 0.65)';
+            ctx.shadowBlur = 12;
+          }
+          ctx.beginPath();
+          for (let i = 0; i <= steps; i += 1) {
+            const t = (i / steps) * tMax;
+            const x = xFor(t);
+            const y = yFor(fn(t));
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        if (state.showA) {
+          strokeCurve((t) => state.a * Math.cos(TAU * t), COLORS.a, 1.5, 0.62, false);
+        }
+        if (state.showB) {
+          strokeCurve((t) => state.b * Math.sin(TAU * t), COLORS.b, 1.5, 0.62, false);
+        }
+
+        const sum = (t) => state.a * Math.cos(TAU * t) + state.b * Math.sin(TAU * t);
+        strokeCurve(sum, COLORS.sum, 2.6, 1, true);
+
+        // First-peak markers
+        const R = Math.hypot(state.a, state.b);
+        const markers = [];
+        if (state.showA && Math.abs(state.a) > 0.02) {
+          markers.push({ t: state.a > 0 ? 0 : 0.5, color: COLORS.a, label: 'А', value: Math.abs(state.a) });
+        }
+        if (state.showB && Math.abs(state.b) > 0.02) {
+          markers.push({ t: state.b > 0 ? 0.25 : 0.75, color: COLORS.b, label: 'Б', value: Math.abs(state.b) });
+        }
+        if (R > 0.02) {
+          markers.push({ t: norm(state.lastPhi) / TAU, color: COLORS.sum, label: 'Σ', value: R });
+        }
+
+        markers.sort((m1, m2) => m1.t - m2.t);
+        let lastLabelX = -1e9;
+        let labelRow = 0;
+        markers.forEach((m) => {
+          const x = xFor(m.t);
+          if (x - lastLabelX < 34) labelRow = Math.min(2, labelRow + 1);
+          else labelRow = 0;
+          lastLabelX = x;
+          ctx.save();
+          ctx.globalAlpha = 0.45;
+          ctx.strokeStyle = m.color;
+          ctx.lineWidth = 1;
+          ctx.setLineDash([4, 5]);
+          ctx.beginPath();
+          ctx.moveTo(x, padTop);
+          ctx.lineTo(x, padTop + plotH);
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.fillStyle = m.color;
+          ctx.font = '750 10px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(`${m.label}↑`, x, padTop - 8 - labelRow * 11);
+
+          ctx.save();
+          ctx.shadowColor = m.color;
+          ctx.shadowBlur = 8;
+          ctx.fillStyle = m.color;
+          ctx.beginPath();
+          ctx.arc(x, yFor(m.value), 3, 0, TAU);
+          ctx.fill();
+          ctx.restore();
+        });
+
+        // Phasor playhead: a moving dot draws the sum wave
+        if (state.phasor) {
+          const tPos = ((phaseT % 1) + 1) % 1;
+          const x = xFor(tPos);
+          const y = yFor(sum(tPos));
+          ctx.save();
+          ctx.strokeStyle = 'rgba(190, 242, 100, 0.35)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(x, padTop);
+          ctx.lineTo(x, padTop + plotH);
+          ctx.stroke();
+          ctx.shadowColor = COLORS.sum;
+          ctx.shadowBlur = 14;
+          ctx.fillStyle = '#f4ffd6';
+          ctx.beginPath();
+          ctx.arc(x, y, 4, 0, TAU);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      function pillText(ctx, text, x, y, color) {
+        ctx.save();
+        ctx.font = '650 10px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const tw = ctx.measureText(text).width;
+        const pw = tw + 10;
+        const ph = 15;
+        ctx.fillStyle = 'rgba(10, 13, 17, 0.78)';
+        ctx.beginPath();
+        ctx.roundRect
+          ? ctx.roundRect(x - pw / 2, y - ph / 2, pw, ph, 5)
+          : ctx.rect(x - pw / 2, y - ph / 2, pw, ph);
+        ctx.fill();
+        ctx.fillStyle = color;
+        ctx.fillText(text, x, y);
+        ctx.restore();
+      }
+
+      function drawPlane() {
+        const { w, h } = fitCanvas(els.plane, planeCtx);
+        if (w < 20 || h < 20) return;
+        const ctx = planeCtx;
+
+        ctx.clearRect(0, 0, w, h);
+
+        const pad = 24;
+        const half = 2.25;
+        const scale = (Math.min(w, h) / 2 - pad) / half;
+        const cx = w / 2;
+        const cy = h / 2;
+        const px = (v) => cx + v * scale;
+        const py = (v) => cy - v * scale;
+
+        // Grid
+        ctx.lineWidth = 1;
+        for (let v = -2; v <= 2; v += 0.5) {
+          if (Math.abs(v) < 0.01) continue;
+          ctx.strokeStyle = COLORS.grid;
+          ctx.beginPath();
+          ctx.moveTo(px(v), pad);
+          ctx.lineTo(px(v), h - pad);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(pad, py(v));
+          ctx.lineTo(w - pad, py(v));
+          ctx.stroke();
+        }
+
+        // Axes
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+        ctx.beginPath();
+        ctx.moveTo(pad, cy);
+        ctx.lineTo(w - pad, cy);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(cx, pad);
+        ctx.lineTo(cx, h - pad);
+        ctx.stroke();
+
+        // Unit circle
+        ctx.save();
+        ctx.setLineDash([4, 6]);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+        ctx.beginPath();
+        ctx.arc(cx, cy, scale, 0, TAU);
+        ctx.stroke();
+        ctx.restore();
+
+        // Axis captions
+        ctx.font = '600 9.5px Inter, sans-serif';
+        ctx.textBaseline = 'middle';
+        ctx.textAlign = 'left';
+        ctx.fillStyle = 'rgba(34, 211, 238, 0.8)';
+        ctx.fillText('a → Динамик А (cos)', pad + 2, h - 10);
+        ctx.fillStyle = 'rgba(251, 146, 60, 0.85)';
+        ctx.fillText('b ↑ Динамик Б (sin)', 8, 12);
+
+        const R = Math.hypot(state.a, state.b);
+        const ang = state.phasor
+          ? state.lastPhi - phaseT * TAU
+          : R > 1e-6
+            ? Math.atan2(state.b, state.a)
+            : state.lastPhi;
+        const ca = R * Math.cos(ang);
+        const cb = R * Math.sin(ang);
+        const tipX = px(ca);
+        const tipY = py(cb);
+
+        // Ghost of the original vector while the phasor spins
+        if (state.phasor) {
+          ctx.save();
+          ctx.setLineDash([3, 5]);
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(px(state.a), py(state.b));
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Projections on both axes
+        ctx.save();
+        ctx.setLineDash([4, 5]);
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = 'rgba(34, 211, 238, 0.55)';
+        ctx.beginPath();
+        ctx.moveTo(tipX, tipY);
+        ctx.lineTo(px(ca), cy);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(251, 146, 60, 0.55)';
+        ctx.beginPath();
+        ctx.moveTo(tipX, tipY);
+        ctx.lineTo(cx, py(cb));
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = COLORS.a;
+        ctx.beginPath();
+        ctx.arc(px(ca), cy, 3, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = COLORS.b;
+        ctx.beginPath();
+        ctx.arc(cx, py(cb), 3, 0, TAU);
+        ctx.fill();
+
+        // Phase arc
+        if (R > 0.04) {
+          const arcR = Math.min(44, scale * 0.85);
+          const arcSteps = 36;
+          ctx.strokeStyle = 'rgba(167, 139, 250, 0.75)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          for (let i = 0; i <= arcSteps; i += 1) {
+            const th = (ang * i) / arcSteps;
+            const x = cx + arcR * Math.cos(th);
+            const y = cy - arcR * Math.sin(th);
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+
+          const midA = ang / 2;
+          const lx = cx + (arcR + 17) * Math.cos(midA);
+          const ly = cy - (arcR + 17) * Math.sin(midA);
+          pillText(ctx, `${Math.round((((ang * 180) / Math.PI) % 360 + 360) % 360)}°`, lx, ly, 'rgba(196, 181, 253, 0.98)');
+        }
+
+        // Vector arrow
+        if (R > 0.01) {
+          const dx = Math.cos(ang);
+          const dy = -Math.sin(ang);
+
+          ctx.save();
+          ctx.shadowColor = 'rgba(190, 242, 100, 0.5)';
+          ctx.shadowBlur = 12;
+          ctx.strokeStyle = COLORS.sum;
+          ctx.lineWidth = 2.4;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(tipX, tipY);
+          ctx.stroke();
+
+          const size = 11;
+          const bx = tipX - dx * size;
+          const by = tipY - dy * size;
+          const nx = -dy;
+          const ny = dx;
+          ctx.fillStyle = COLORS.sum;
+          ctx.beginPath();
+          ctx.moveTo(tipX, tipY);
+          ctx.lineTo(bx + nx * size * 0.42, by + ny * size * 0.42);
+          ctx.lineTo(bx - nx * size * 0.42, by - ny * size * 0.42);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+
+          // Draggable point
+          ctx.save();
+          ctx.shadowColor = 'rgba(190, 242, 100, 0.85)';
+          ctx.shadowBlur = 12;
+          ctx.fillStyle = state.phasor ? 'rgba(190, 242, 100, 0.55)' : '#eaffb0';
+          ctx.beginPath();
+          ctx.arc(tipX, tipY, state.phasor ? 4.5 : 6.5, 0, TAU);
+          ctx.fill();
+          ctx.restore();
+
+          // Length label
+          const mx = cx + (tipX - cx) * 0.48;
+          const my = cy + (tipY - cy) * 0.48;
+          const ox = Math.sin(ang) * 17;
+          const oy = Math.cos(ang) * 17;
+          pillText(ctx, `R = ${fmt(R)}`, mx + ox, my + oy, 'rgba(232, 237, 244, 0.95)');
+        }
+      }
+
+      function rotate90() {
+        const R = Math.hypot(state.a, state.b);
+        const radius = R < 0.05 ? 0.6 : R;
+        const from = R < 0.05 ? state.lastPhi : Math.atan2(state.b, state.a);
+        rotation = {
+          start: performance.now(),
+          dur: 460,
+          from,
+          to: from + Math.PI / 2,
+          radius,
+        };
+        ensureLoop();
+      }
+
+      function loop(ts) {
+        const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+        lastTs = ts;
+
+        if (state.phasor) phaseT += dt / 2.8;
+
+        if (rotation) {
+          const p = Math.min(1, (ts - rotation.start) / rotation.dur);
+          const e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+          const ang = rotation.from + (rotation.to - rotation.from) * e;
+          state.a = snap(rotation.radius * Math.cos(ang));
+          state.b = snap(rotation.radius * Math.sin(ang));
+          state.lastPhi = norm(ang);
+          if (p >= 1) rotation = null;
+          syncControls();
+        }
+
+        drawAll();
+
+        if (state.phasor || rotation) {
+          rafId = requestAnimationFrame(loop);
+        } else {
+          rafId = null;
+          lastTs = 0;
+        }
+      }
+
+      function ensureLoop() {
+        if (rafId === null) {
+          lastTs = 0;
+          rafId = requestAnimationFrame(loop);
+        }
+      }
+
+      /* ---------------- Audio ---------------- */
+
+      const audio = {
+        ctx: null,
+        master: null,
+        gainA: null,
+        gainB: null,
+        oscA: null,
+        oscB: null,
+        ready: false,
+      };
+
+      const LEVEL = 0.09;
+
+      function makeWave(ctx, kind) {
+        const real = new Float32Array(2);
+        const imag = new Float32Array(2);
+        if (kind === 'cos') real[1] = 1;
+        else imag[1] = 1;
+        return ctx.createPeriodicWave(real, imag, { disableNormalization: true });
+      }
+
+      function initAudio() {
+        if (audio.ctx) return true;
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return false;
+        const ctx = new Ctx();
+        audio.ctx = ctx;
+        audio.master = ctx.createGain();
+        audio.master.gain.value = 0;
+        audio.master.connect(ctx.destination);
+        audio.gainA = ctx.createGain();
+        audio.gainB = ctx.createGain();
+        audio.gainA.gain.value = 0;
+        audio.gainB.gain.value = 0;
+        audio.gainA.connect(audio.master);
+        audio.gainB.connect(audio.master);
+        audio.oscA = ctx.createOscillator();
+        audio.oscB = ctx.createOscillator();
+        audio.oscA.setPeriodicWave(makeWave(ctx, 'cos'));
+        audio.oscB.setPeriodicWave(makeWave(ctx, 'sin'));
+        audio.oscA.frequency.value = state.freq;
+        audio.oscB.frequency.value = state.freq;
+        audio.oscA.connect(audio.gainA);
+        audio.oscB.connect(audio.gainB);
+        audio.oscA.start();
+        audio.oscB.start();
+        audio.ready = true;
+        return true;
+      }
+
+      function applyAudio() {
+        if (!audio.ready) return;
+        const now = audio.ctx.currentTime;
+        let ga = 0;
+        let gb = 0;
+        if (state.mode === 'sum') {
+          ga = state.a;
+          gb = state.b;
+        } else if (state.mode === 'a') {
+          ga = state.a;
+        } else if (state.mode === 'b') {
+          gb = state.b;
+        }
+        audio.gainA.gain.setTargetAtTime(ga * LEVEL, now, 0.03);
+        audio.gainB.gain.setTargetAtTime(gb * LEVEL, now, 0.03);
+        audio.master.gain.setTargetAtTime(state.mode === 'off' ? 0 : 1, now, 0.05);
+        audio.oscA.frequency.setTargetAtTime(state.freq, now, 0.02);
+        audio.oscB.frequency.setTargetAtTime(state.freq, now, 0.02);
+      }
+
+      function setAudioMode(mode) {
+        state.mode = mode;
+        els.audioBtns.forEach((btn) => {
+          const active = btn.dataset.audio === mode;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-pressed', String(active));
+        });
+        if (mode !== 'off') {
+          if (initAudio()) {
+            if (audio.ctx.state === 'suspended') audio.ctx.resume().catch(() => {});
+          }
+        }
+        applyAudio();
+        syncControls();
+      }
+
+      /* ---------------- Interaction ---------------- */
+
+      els.aRange.addEventListener('input', () => setAB(Number(els.aRange.value), state.b));
+      els.bRange.addEventListener('input', () => setAB(state.a, Number(els.bRange.value)));
+
+      els.rRange.addEventListener('input', () => {
+        const R = Number(els.rRange.value);
+        const phi = state.lastPhi;
+        setAB(R * Math.cos(phi), R * Math.sin(phi));
+      });
+
+      els.phiRange.addEventListener('input', () => {
+        const R = Math.hypot(state.a, state.b);
+        const phi = (Number(els.phiRange.value) * Math.PI) / 180;
+        state.lastPhi = norm(phi);
+        setAB(R * Math.cos(phi), R * Math.sin(phi));
+      });
+
+      els.showA.addEventListener('change', () => {
+        state.showA = els.showA.checked;
+        drawScope();
+      });
+
+      els.showB.addEventListener('change', () => {
+        state.showB = els.showB.checked;
+        drawScope();
+      });
+
+      function setPhasor(on) {
+        state.phasor = on;
+        els.phasor.checked = on;
+        els.plane.classList.toggle('rotating', on);
+        if (on) {
+          phaseT = 0;
+          ensureLoop();
+        }
+        drawAll();
+      }
+
+      els.phasor.addEventListener('change', () => setPhasor(els.phasor.checked));
+
+      els.freqRange.addEventListener('input', () => {
+        state.freq = Number(els.freqRange.value);
+        applyAudio();
+        syncControls();
+      });
+
+      els.audioBtns.forEach((btn) => {
+        btn.addEventListener('click', () => setAudioMode(btn.dataset.audio));
+      });
+
+      const PRESETS = {
+        a: [1, 0],
+        equal: [0.71, 0.71],
+        b: [0, 1],
+        inv: [-1, 0],
+        minusb: [0, -1],
+      };
+
+      els.presetBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const p = PRESETS[btn.dataset.preset];
+          if (!p) return;
+          setGuideActive(null);
+          setAB(p[0], p[1]);
+        });
+      });
+
+      els.timesI.addEventListener('click', () => {
+        setGuideActive(null);
+        rotate90();
+      });
+
+      els.guideSteps.forEach((btn) => {
+        btn.addEventListener('click', () => setGuideStep(Number(btn.dataset.step)));
+      });
+
+      function setGuideActive(step) {
+        if (step === null) {
+          state.step = null;
+          els.guideSteps.forEach((btn) => {
+            btn.classList.remove('active');
+            btn.setAttribute('aria-pressed', 'false');
+          });
+          return;
+        }
+        state.step = step;
+        els.guideSteps.forEach((btn) => {
+          const active = Number(btn.dataset.step) === step;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-pressed', String(active));
+        });
+      }
+
+      /* ---- Drag on the complex plane ---- */
+
+      let dragging = false;
+
+      function planeGeom() {
+        const rect = els.plane.getBoundingClientRect();
+        const w = Math.max(1, rect.width);
+        const h = Math.max(1, rect.height);
+        const pad = 24;
+        const half = 2.25;
+        return {
+          rect,
+          w,
+          h,
+          cx: w / 2,
+          cy: h / 2,
+          scale: (Math.min(w, h) / 2 - pad) / half,
+        };
+      }
+
+      function planeToAB(clientX, clientY) {
+        const g = planeGeom();
+        return {
+          a: clamp((clientX - g.rect.left - g.cx) / g.scale, -1.5, 1.5),
+          b: clamp((g.cy - (clientY - g.rect.top)) / g.scale, -1.5, 1.5),
+        };
+      }
+
+      els.plane.addEventListener('pointerdown', (event) => {
+        if (event.button !== undefined && event.button > 0) return;
+        if (state.phasor) setPhasor(false);
+        dragging = true;
+        els.plane.classList.add('dragging');
+        if (els.plane.setPointerCapture) {
+          try {
+            els.plane.setPointerCapture(event.pointerId);
+          } catch (err) {
+            /* ignore */
+          }
+        }
+        const p = planeToAB(event.clientX, event.clientY);
+        setGuideActive(null);
+        setAB(p.a, p.b);
+        event.preventDefault();
+      });
+
+      els.plane.addEventListener('pointermove', (event) => {
+        if (!dragging) return;
+        const p = planeToAB(event.clientX, event.clientY);
+        setAB(p.a, p.b);
+        event.preventDefault();
+      });
+
+      function endDrag(event) {
+        if (!dragging) return;
+        dragging = false;
+        els.plane.classList.remove('dragging');
+        if (event && els.plane.releasePointerCapture) {
+          try {
+            els.plane.releasePointerCapture(event.pointerId);
+          } catch (err) {
+            /* ignore */
+          }
+        }
+      }
+
+      els.plane.addEventListener('pointerup', endDrag);
+      els.plane.addEventListener('pointercancel', endDrag);
+      els.plane.addEventListener('lostpointercapture', () => endDrag());
+
+      els.plane.addEventListener('keydown', (event) => {
+        const step = event.shiftKey ? 0.25 : 0.05;
+        let da = 0;
+        let db = 0;
+        if (event.key === 'ArrowLeft') da = -step;
+        else if (event.key === 'ArrowRight') da = step;
+        else if (event.key === 'ArrowUp') db = step;
+        else if (event.key === 'ArrowDown') db = -step;
+        else return;
+        event.preventDefault();
+        if (state.phasor) setPhasor(false);
+        setGuideActive(null);
+        setAB(state.a + da, state.b + db);
+      });
+
+      /* ---- Resize ---- */
+
+      function observeSize(el) {
+        if (typeof ResizeObserver !== 'function') return;
+        const ro = new ResizeObserver(() => drawAll());
+        ro.observe(el);
+      }
+
+      observeSize(els.scope);
+      observeSize(els.plane);
+      window.addEventListener('resize', drawAll);
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          if (audio.ctx && audio.ctx.state === 'running') audio.ctx.suspend().catch(() => {});
+        } else if (state.mode !== 'off' && audio.ctx && audio.ctx.state === 'suspended') {
+          audio.ctx.resume().catch(() => {});
+        }
+      });
+
+      /* ---- Boot ---- */
+
+      state.showA = els.showA.checked;
+      state.showB = els.showB.checked;
+      setAudioMode('off');
+      syncControls();
+      drawAll();
+
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => drawAll()).catch(() => {});
+      }
+    })();
+  </script>
+</body>
+</html>

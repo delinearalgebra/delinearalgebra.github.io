@@ -1,0 +1,4058 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Тоны и тембр — интерактивная лаборатория звука</title>
+  <meta
+    name="description"
+    content="Интерактивная mobile-first лаборатория звука: тоны и полутоны, интервалы, гармоники и тембр, игры на слух и прогресс."
+  />
+  <link
+    rel="icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2322d3ee'/%3E%3Cpath d='M14 42V22M24 48V16M34 44V20M44 50V14M54 40V24' stroke='%2307090c' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E"
+  />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #07090c;
+      --surface: #0f1217;
+      --surface-2: #141920;
+      --surface-3: #1a2029;
+      --border: #242c37;
+      --border-strong: #33404f;
+      --text: #e8edf4;
+      --muted: #8b97a8;
+      --cyan: #22d3ee;
+      --amber: #fb923c;
+      --lime: #bef264;
+      --violet: #a78bfa;
+      --emerald: #34d399;
+      --rose: #fb7185;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --tabbar: 74px;
+      --radius: 16px;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+      overflow-x: clip;
+      background: var(--bg);
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background:
+        radial-gradient(circle at 10% -4%, rgba(34, 211, 238, 0.09), transparent 38%),
+        radial-gradient(circle at 94% 2%, rgba(167, 139, 250, 0.09), transparent 40%),
+        radial-gradient(circle at 50% 110%, rgba(52, 211, 153, 0.06), transparent 45%),
+        var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+      padding-bottom: calc(var(--tabbar) + env(safe-area-inset-bottom) + 18px);
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 2px;
+      border-radius: 8px;
+    }
+
+    .mono {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ---------- Header ---------- */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: calc(8px + env(safe-area-inset-top)) 12px 8px;
+      background: rgba(11, 14, 18, 0.97);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .brand-mark {
+      flex-shrink: 0;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, #0891b2, #7c3aed);
+      box-shadow: 0 4px 14px rgba(34, 211, 238, 0.18);
+      color: #fff;
+    }
+
+    .brand-mark svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+      min-width: 0;
+    }
+
+    .brand-text strong {
+      font-size: 0.95rem;
+      font-weight: 750;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+
+    .brand-text small {
+      font-size: 0.68rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .hud {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 38px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      font-size: 0.76rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .hud-pill span {
+      font-size: 0.85rem;
+      line-height: 1;
+    }
+
+    .hud-pill.xp {
+      color: var(--lime);
+      border-color: rgba(190, 242, 100, 0.24);
+    }
+
+    .hud-pill.streak {
+      color: var(--amber);
+      border-color: rgba(251, 146, 60, 0.24);
+    }
+
+    .hud-pill.pulse {
+      animation: pulse 0.45s ease;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      35% { transform: scale(1.14); }
+      100% { transform: scale(1); }
+    }
+
+    .mute-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      font-size: 1.05rem;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .mute-btn:hover {
+      border-color: var(--border-strong);
+    }
+
+    .mute-btn[aria-pressed='true'] {
+      border-color: rgba(251, 113, 133, 0.4);
+      background: rgba(251, 113, 133, 0.1);
+    }
+
+    /* ---------- Tabs: bottom bar on mobile ---------- */
+    .tabs {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 70;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 4px;
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+      background: rgba(11, 14, 18, 0.94);
+      border-top: 1px solid var(--border);
+      backdrop-filter: blur(16px);
+    }
+
+    .tab {
+      min-height: 56px;
+      min-width: 44px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      border: none;
+      border-radius: 12px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.66rem;
+      font-weight: 650;
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease;
+    }
+
+    .tab svg {
+      width: 20px;
+      height: 20px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .tab.active {
+      color: var(--cyan);
+      background: rgba(34, 211, 238, 0.1);
+    }
+
+    .tab:active {
+      transform: scale(0.97);
+    }
+
+    /* ---------- Panels ---------- */
+    .panels {
+      width: 100%;
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 12px 10px 10px;
+    }
+
+    .panel {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .panel.active {
+      display: flex;
+    }
+
+    .panel-intro {
+      padding: 2px 4px 0;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      margin: 0;
+      font-size: 0.64rem;
+      font-weight: 750;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      color: var(--cyan);
+    }
+
+    .eyebrow::before {
+      content: '';
+      width: 16px;
+      height: 2px;
+      border-radius: 2px;
+      background: linear-gradient(90deg, var(--cyan), var(--amber));
+    }
+
+    h1 {
+      margin: 5px 0 4px;
+      font-size: clamp(1.35rem, 5.2vw, 1.9rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.12;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 0.88rem;
+      font-weight: 720;
+      letter-spacing: -0.01em;
+    }
+
+    h3 {
+      margin: 0;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .lead {
+      margin: 0;
+      font-size: 0.82rem;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+
+    .lead b {
+      color: var(--text);
+      font-weight: 650;
+    }
+
+    .card {
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.022), transparent 42%),
+        var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+      margin-bottom: 8px;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      font-size: 0.66rem;
+      font-weight: 650;
+      color: var(--muted);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .micro {
+      margin: 0 0 8px;
+      font-size: 0.72rem;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    .insight {
+      margin: 8px 0 0;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(34, 211, 238, 0.16);
+      background: linear-gradient(135deg, rgba(34, 211, 238, 0.06), rgba(167, 139, 250, 0.05));
+      font-size: 0.76rem;
+      line-height: 1.5;
+      color: var(--text);
+    }
+
+    .insight b {
+      color: var(--cyan);
+    }
+
+    .insight.amber {
+      border-color: rgba(251, 146, 60, 0.18);
+      background: linear-gradient(135deg, rgba(251, 146, 60, 0.07), transparent);
+    }
+
+    .insight.amber b {
+      color: var(--amber);
+    }
+
+    .insight.emerald {
+      border-color: rgba(52, 211, 153, 0.18);
+      background: linear-gradient(135deg, rgba(52, 211, 153, 0.07), transparent);
+    }
+
+    .insight.emerald b {
+      color: var(--emerald);
+    }
+
+    /* ---------- Controls ---------- */
+    .btn,
+    .seg-btn,
+    .chip,
+    .preset,
+    .game-card,
+    .scale-btn {
+      min-height: 44px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.76rem;
+      font-weight: 650;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn {
+      padding: 8px 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn:hover,
+    .seg-btn:hover,
+    .chip:hover,
+    .preset:hover,
+    .game-card:hover,
+    .scale-btn:hover {
+      border-color: var(--border-strong);
+    }
+
+    .btn:active,
+    .seg-btn:active,
+    .chip:active,
+    .preset:active,
+    .scale-btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn.primary,
+    .game-card.primary {
+      border-color: transparent;
+      background: linear-gradient(135deg, #22d3ee, #34d399);
+      color: #04161b;
+      font-weight: 750;
+      box-shadow: 0 6px 18px rgba(34, 211, 238, 0.2);
+    }
+
+    .btn.warm {
+      border-color: rgba(251, 146, 60, 0.34);
+      background: rgba(251, 146, 60, 0.12);
+      color: #ffd2ad;
+    }
+
+    .btn.ghost {
+      background: transparent;
+    }
+
+    .btn.danger {
+      border-color: rgba(251, 113, 133, 0.32);
+      background: rgba(251, 113, 133, 0.08);
+      color: #ffc2cb;
+    }
+
+    .btn[disabled],
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: default;
+      transform: none;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .btn-row .btn {
+      flex: 1 1 auto;
+    }
+
+    .seg {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #0a0d11;
+    }
+
+    .seg-btn {
+      min-height: 36px;
+      padding: 4px 11px;
+      border: none;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.7rem;
+      white-space: nowrap;
+    }
+
+    .seg-btn.active {
+      background: var(--surface-3);
+      color: var(--text);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+    }
+
+    .seg-btn[data-labels].active,
+    .seg-btn[data-mode].active {
+      background: rgba(34, 211, 238, 0.16);
+      color: var(--cyan);
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip,
+    .preset {
+      padding: 6px 11px;
+      background: var(--surface-2);
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-align: left;
+    }
+
+    .chip small,
+    .preset small {
+      font-size: 0.63rem;
+      opacity: 0.78;
+      font-weight: 600;
+    }
+
+    .chip.active {
+      border-color: rgba(34, 211, 238, 0.5);
+      background: rgba(34, 211, 238, 0.14);
+      color: var(--cyan);
+    }
+
+    .chip.amber.active {
+      border-color: rgba(251, 146, 60, 0.5);
+      background: rgba(251, 146, 60, 0.14);
+      color: var(--amber);
+    }
+
+    .chip.emerald.active {
+      border-color: rgba(52, 211, 153, 0.5);
+      background: rgba(52, 211, 153, 0.14);
+      color: var(--emerald);
+    }
+
+    .switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 36px;
+      font-size: 0.72rem;
+      font-weight: 650;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .switch input {
+      width: 18px;
+      height: 18px;
+      margin: 0;
+      accent-color: var(--emerald);
+    }
+
+    /* ---------- Scope ---------- */
+    .scope-wrap {
+      position: relative;
+      height: 128px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      background:
+        radial-gradient(circle at 50% 50%, rgba(34, 211, 238, 0.045), transparent 65%),
+        #0a0d11;
+      overflow: hidden;
+    }
+
+    .scope-wrap.tall {
+      height: 170px;
+    }
+
+    .scope-wrap canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .scope-foot {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 7px;
+      font-size: 0.68rem;
+      color: var(--muted);
+    }
+
+    .scope-foot .mono {
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    /* ---------- Keyboard ---------- */
+    .keyboard-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+      margin-bottom: 8px;
+    }
+
+    .kb-title {
+      font-size: 0.84rem;
+      font-weight: 720;
+    }
+
+    .keyboard {
+      position: relative;
+      display: flex;
+      gap: 2px;
+      margin-inline: -2px;
+      height: 148px;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .key {
+      position: relative;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      touch-action: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 1px;
+      padding-bottom: 8px;
+      font-family: inherit;
+      transition: background 0.08s ease, transform 0.08s ease, box-shadow 0.12s ease;
+    }
+
+    .key.white {
+      flex: 1 1 0;
+      min-width: 0;
+      border-radius: 8px;
+      background: linear-gradient(180deg, #f8fafc, #cfd8e3);
+      color: #1e293b;
+      box-shadow: 0 3px 0 #94a3b8, inset 0 1px 0 #fff;
+    }
+
+    .key.white .k-name {
+      font-size: 0.64rem;
+      font-weight: 750;
+      line-height: 1.1;
+    }
+
+    .key.white .k-hz {
+      font-size: 0.55rem;
+      font-weight: 650;
+      font-family: var(--mono);
+      color: #475569;
+    }
+
+    .key.white.on {
+      background: linear-gradient(180deg, #a5f3fc, #38bdf8);
+      box-shadow: 0 1px 0 #0284c7, inset 0 1px 0 #ecfeff, 0 0 16px rgba(34, 211, 238, 0.5);
+      transform: translateY(2px);
+    }
+
+    .key.white.base {
+      box-shadow: 0 3px 0 #0e7490, inset 0 0 0 2px var(--cyan);
+    }
+
+    .key.white.target {
+      box-shadow: 0 3px 0 #c2410c, inset 0 0 0 2px var(--amber);
+      background: linear-gradient(180deg, #ffedd5, #fdba74);
+    }
+
+    .key.white.scale {
+      background: linear-gradient(180deg, #ecfccb, #bef264);
+    }
+
+    .key.white.on.scale,
+    .key.white.on.target,
+    .key.white.on.base {
+      background: linear-gradient(180deg, #a5f3fc, #38bdf8);
+    }
+
+    .key.black {
+      position: absolute;
+      top: 0;
+      width: 8.4%;
+      height: 60%;
+      z-index: 3;
+      border-radius: 0 0 6px 6px;
+      background: linear-gradient(180deg, #1f2937, #0b0f16);
+      color: #cbd5e1;
+      box-shadow: 0 3px 0 #000, inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      padding-bottom: 5px;
+    }
+
+    .key.black .k-name {
+      font-size: 0.56rem;
+      font-weight: 700;
+      line-height: 1.05;
+      color: #cbd5e1;
+    }
+
+    .key.black .k-hz {
+      display: none;
+    }
+
+    .key.black.on {
+      background: linear-gradient(180deg, #0ea5e9, #0369a1);
+      color: #fff;
+      box-shadow: 0 1px 0 #075985, 0 0 14px rgba(34, 211, 238, 0.5);
+      transform: translateY(2px);
+    }
+
+    .key.black.base {
+      box-shadow: 0 3px 0 #000, inset 0 0 0 2px var(--cyan);
+    }
+
+    .key.black.target {
+      background: linear-gradient(180deg, #fb923c, #c2410c);
+      box-shadow: 0 3px 0 #7c2d12, inset 0 0 0 2px #fed7aa;
+    }
+
+    .key.black.scale {
+      background: linear-gradient(180deg, #4d7c0f, #365314);
+    }
+
+    .key.black.on.scale,
+    .key.black.on.target,
+    .key.black.on.base {
+      background: linear-gradient(180deg, #0ea5e9, #0369a1);
+    }
+
+    .key.playing {
+      filter: brightness(1.12);
+    }
+
+    .kb-hint {
+      margin: 9px 0 0;
+      font-size: 0.69rem;
+      color: var(--muted);
+    }
+
+    /* ---------- Interval readout ---------- */
+    .formula-box {
+      min-height: 60px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #0a0d11;
+    }
+
+    .formula-main {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.86rem;
+      font-weight: 700;
+      line-height: 1.5;
+      color: var(--text);
+      overflow-wrap: anywhere;
+    }
+
+    .formula-main .c-base { color: var(--cyan); }
+    .formula-main .c-target { color: var(--amber); }
+    .formula-main .c-op { color: var(--muted); }
+    .formula-sub {
+      font-size: 0.68rem;
+      color: var(--muted);
+    }
+
+    /* ---------- Harmonics ---------- */
+    .harm-grid {
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      gap: 4px;
+      margin-top: 4px;
+    }
+
+    .hcol {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .hval {
+      font-family: var(--mono);
+      font-size: 0.6rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hslider {
+      position: relative;
+      width: 100%;
+      max-width: 46px;
+      height: 132px;
+      border-radius: 10px;
+      background: #0a0d11;
+      border: 1px solid var(--border);
+      touch-action: none;
+      cursor: ns-resize;
+      overflow: visible;
+    }
+
+    .hfill {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 0%;
+      background: linear-gradient(180deg, rgba(52, 211, 153, 0.85), rgba(34, 211, 238, 0.55));
+      transition: height 0.05s linear;
+    }
+
+    .hslider[data-active='true'] .hfill {
+      background: linear-gradient(180deg, #bef264, #34d399);
+    }
+
+    .hknob {
+      position: absolute;
+      left: 4px;
+      right: 4px;
+      height: 5px;
+      border-radius: 999px;
+      background: #f8fafc;
+      box-shadow: 0 0 8px rgba(255, 255, 255, 0.45);
+      bottom: calc(0% - 2px);
+      transition: bottom 0.05s linear;
+      pointer-events: none;
+    }
+
+    .hslider:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 1px;
+    }
+
+    .hname {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1.15;
+      min-height: 30px;
+      text-align: center;
+    }
+
+    .hname b {
+      font-size: 0.68rem;
+      color: var(--text);
+      font-family: var(--mono);
+    }
+
+    .hname small {
+      font-size: 0.52rem;
+      color: var(--muted);
+      line-height: 1.15;
+    }
+
+    .phase-chip {
+      display: none;
+      min-height: 32px;
+      min-width: 100%;
+      padding: 2px 0;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--violet);
+      font-family: var(--mono);
+      font-size: 0.6rem;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .harm-grid.phase-mode .phase-chip {
+      display: block;
+    }
+
+    .harm-grid.phase-mode .hslider {
+      height: 112px;
+    }
+
+    .harm-grid.phase-mode .hname {
+      min-height: 24px;
+    }
+
+    .phase-chip:active {
+      transform: scale(0.95);
+    }
+
+    /* ---------- Games ---------- */
+    .game-cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .game-card {
+      min-height: 104px;
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      text-align: left;
+      background:
+        linear-gradient(150deg, rgba(34, 211, 238, 0.06), transparent 60%),
+        var(--surface-2);
+      border-radius: 14px;
+    }
+
+    .game-card .gc-icon {
+      font-size: 1.15rem;
+      line-height: 1;
+    }
+
+    .game-card b {
+      font-size: 0.8rem;
+      font-weight: 720;
+    }
+
+    .game-card small {
+      font-size: 0.66rem;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .game-card .gc-meta {
+      margin-top: auto;
+      font-size: 0.62rem;
+      font-weight: 650;
+      color: var(--emerald);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .gp-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .gp-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .gp-meta b {
+      font-size: 0.84rem;
+      font-weight: 750;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .gp-progress {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .gp-stats {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .streak-flame {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      height: 32px;
+      padding: 0 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(251, 146, 60, 0.25);
+      background: rgba(251, 146, 60, 0.09);
+      color: var(--amber);
+      font-size: 0.7rem;
+      font-weight: 750;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .btn.small {
+      min-height: 34px;
+      padding: 4px 10px;
+      font-size: 0.68rem;
+    }
+
+    .gp-bar {
+      height: 6px;
+      border-radius: 999px;
+      background: #161c24;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+
+    .gp-bar > div {
+      height: 100%;
+      width: 0%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--cyan), var(--emerald));
+      transition: width 0.3s ease;
+    }
+
+    .gp-question {
+      font-size: 0.86rem;
+      font-weight: 650;
+      line-height: 1.4;
+      margin: 0 0 10px;
+    }
+
+    .gp-question small {
+      display: block;
+      margin-top: 2px;
+      font-size: 0.68rem;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .gp-body {
+      min-height: 52px;
+    }
+
+    .answer-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+      gap: 7px;
+    }
+
+    .answer-grid.one-col {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .answer-btn {
+      min-height: 48px;
+      padding: 8px 10px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.76rem;
+      font-weight: 650;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-align: center;
+    }
+
+    .answer-btn small {
+      font-size: 0.62rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .answer-btn:active {
+      transform: scale(0.97);
+    }
+
+    .answer-btn.selected {
+      border-color: var(--violet);
+      background: rgba(167, 139, 250, 0.14);
+    }
+
+    .answer-btn.correct {
+      border-color: var(--emerald);
+      background: rgba(52, 211, 153, 0.18);
+      color: #d1fae5;
+    }
+
+    .answer-btn.wrong {
+      border-color: var(--rose);
+      background: rgba(251, 113, 133, 0.15);
+      color: #ffe4e6;
+    }
+
+    .answer-btn[disabled] {
+      cursor: default;
+    }
+
+    .gp-feedback {
+      margin-top: 10px;
+      min-height: 0;
+      font-size: 0.76rem;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    .gp-feedback.ok {
+      color: #a7f3d0;
+    }
+
+    .gp-feedback.no {
+      color: #fecdd3;
+    }
+
+    .gp-feedback b {
+      color: var(--text);
+    }
+
+    .gp-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .gp-actions .btn {
+      flex: 1 1 auto;
+    }
+
+    .mini-kb {
+      position: relative;
+      display: flex;
+      gap: 2px;
+      height: 74px;
+      margin-top: 10px;
+      touch-action: none;
+    }
+
+    .mini-kb .mk {
+      flex: 1 1 0;
+      border-radius: 5px;
+      background: linear-gradient(180deg, #e2e8f0, #cbd5e1);
+      border: none;
+    }
+
+    .mini-kb .mk.base {
+      background: linear-gradient(180deg, #67e8f9, #22d3ee);
+    }
+
+    .mini-kb .mk.target {
+      background: linear-gradient(180deg, #fdba74, #fb923c);
+    }
+
+    .mini-kb .mkb {
+      position: absolute;
+      top: 0;
+      width: 8.4%;
+      height: 60%;
+      border-radius: 0 0 4px 4px;
+      background: #111827;
+      border: none;
+      z-index: 2;
+    }
+
+    .mini-kb .mkb.base {
+      background: linear-gradient(180deg, #0ea5e9, #0369a1);
+    }
+
+    .mini-kb .mkb.target {
+      background: linear-gradient(180deg, #fb923c, #c2410c);
+    }
+
+    .tune-readout {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: center;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #0a0d11;
+      margin-bottom: 10px;
+    }
+
+    .tune-cents {
+      font-family: var(--mono);
+      font-size: 1.15rem;
+      font-weight: 750;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+    }
+
+    .tune-cents small {
+      display: block;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.62rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .warm-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 92px;
+      height: 40px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      font-size: 0.72rem;
+      font-weight: 750;
+      color: var(--muted);
+      transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .warm-pill.warm {
+      color: var(--amber);
+      border-color: rgba(251, 146, 60, 0.4);
+      background: rgba(251, 146, 60, 0.1);
+    }
+
+    .warm-pill.hot {
+      color: var(--emerald);
+      border-color: rgba(52, 211, 153, 0.45);
+      background: rgba(52, 211, 153, 0.12);
+    }
+
+    .warm-pill.cold {
+      color: #93c5fd;
+      border-color: rgba(147, 197, 253, 0.35);
+      background: rgba(147, 197, 253, 0.08);
+    }
+
+    .freq-slider-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      touch-action: none;
+    }
+
+    .freq-slider-wrap input[type='range'] {
+      flex: 1;
+      min-width: 0;
+      -webkit-appearance: none;
+      appearance: none;
+      height: 44px;
+      background: transparent;
+      touch-action: none;
+      --accent-c: var(--cyan);
+    }
+
+    .freq-slider-wrap input[type='range']::-webkit-slider-runnable-track {
+      height: 8px;
+      border-radius: 999px;
+      background: #1a222c;
+      border: 1px solid #2a3542;
+    }
+
+    .freq-slider-wrap input[type='range']::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 26px;
+      height: 26px;
+      margin-top: -10px;
+      border-radius: 50%;
+      background: var(--accent-c);
+      border: 3px solid #0a0d11;
+      box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.16);
+    }
+
+    .freq-slider-wrap input[type='range']::-moz-range-track {
+      height: 8px;
+      border-radius: 999px;
+      background: #1a222c;
+      border: 1px solid #2a3542;
+    }
+
+    .freq-slider-wrap input[type='range']::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent-c);
+      border: 3px solid #0a0d11;
+    }
+
+    .step-btn {
+      width: 48px;
+      height: 48px;
+      flex-shrink: 0;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 1rem;
+      font-weight: 750;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .step-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* ---------- Progress ---------- */
+    .level-card {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background:
+        linear-gradient(140deg, rgba(34, 211, 238, 0.08), rgba(167, 139, 250, 0.06) 55%, transparent),
+        var(--surface);
+    }
+
+    .level-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .level-name {
+      margin: 0;
+      font-size: 1.02rem;
+      font-weight: 780;
+      letter-spacing: -0.01em;
+    }
+
+    .level-sub {
+      margin: 2px 0 0;
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+
+    .level-xp {
+      font-family: var(--mono);
+      font-size: 0.92rem;
+      font-weight: 750;
+      color: var(--lime);
+      white-space: nowrap;
+    }
+
+    .xp-track {
+      height: 10px;
+      border-radius: 999px;
+      background: #161c24;
+      overflow: hidden;
+    }
+
+    .xp-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--cyan), var(--lime));
+      transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .xp-scale {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.62rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .badge-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+      margin-top: 10px;
+    }
+
+    .badge {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 9px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      opacity: 0.55;
+      filter: grayscale(1);
+      transition: opacity 0.25s ease, filter 0.25s ease, border-color 0.25s ease;
+    }
+
+    .badge.on {
+      opacity: 1;
+      filter: none;
+      border-color: rgba(190, 242, 100, 0.34);
+      background: linear-gradient(140deg, rgba(190, 242, 100, 0.08), transparent 70%), var(--surface-2);
+    }
+
+    .badge .b-icon {
+      font-size: 1.1rem;
+      line-height: 1.1;
+    }
+
+    .badge .b-body {
+      min-width: 0;
+    }
+
+    .badge b {
+      display: block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .badge small {
+      display: block;
+      margin-top: 1px;
+      font-size: 0.6rem;
+      color: var(--muted);
+      line-height: 1.3;
+    }
+
+    .stat-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-top: 10px;
+    }
+
+    .stat-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 4px 10px;
+      font-size: 0.72rem;
+    }
+
+    .stat-row span {
+      color: var(--muted);
+    }
+
+    .stat-row b {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-bar {
+      grid-column: 1 / -1;
+      height: 6px;
+      border-radius: 999px;
+      background: #161c24;
+      overflow: hidden;
+    }
+
+    .stat-bar > i {
+      display: block;
+      height: 100%;
+      width: 0%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--cyan), var(--emerald));
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .footer-links a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 8px 13px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 650;
+      text-decoration: none;
+    }
+
+    .footer-links a:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    /* ---------- Toast ---------- */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(var(--tabbar) + env(safe-area-inset-bottom) + 14px);
+      z-index: 90;
+      transform: translate(-50%, 16px);
+      max-width: calc(100vw - 28px);
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(190, 242, 100, 0.4);
+      background: rgba(22, 28, 20, 0.96);
+      color: #eaffb0;
+      font-size: 0.76rem;
+      font-weight: 650;
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    /* ---------- Responsive: tablet / desktop ---------- */
+    @media (min-width: 700px) {
+      .panels {
+        padding: 18px 18px 12px;
+      }
+
+      .panel {
+        gap: 14px;
+      }
+
+      .card {
+        padding: 16px;
+      }
+
+      .scope-wrap {
+        height: 150px;
+      }
+
+      .keyboard {
+        height: 170px;
+      }
+
+      .game-cards {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+
+      .badge-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+
+    }
+
+    @media (min-width: 900px) {
+      body {
+        padding-bottom: 28px;
+      }
+
+      .app-header {
+        flex-wrap: nowrap;
+        padding: calc(10px + env(safe-area-inset-top)) 18px 10px;
+      }
+
+      .tabs {
+        position: static;
+        display: inline-flex;
+        gap: 2px;
+        margin-inline: auto;
+        padding: 3px;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        background: var(--surface-2);
+        backdrop-filter: none;
+      }
+
+      .tab {
+        flex-direction: row;
+        gap: 6px;
+        min-height: 38px;
+        padding: 4px 14px;
+        font-size: 0.78rem;
+      }
+
+      .tab.active {
+        background: var(--surface);
+        color: var(--text);
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+      }
+
+      .tab svg {
+        width: 16px;
+        height: 16px;
+      }
+
+      .toast {
+        bottom: 20px;
+      }
+    }
+
+    @media (min-width: 1040px) {
+      .lab-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+        gap: 14px;
+        align-items: start;
+      }
+
+      .lab-grid .keyboard-card {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .brand-text small {
+        display: none;
+      }
+
+      .brand-text strong {
+        font-size: 0.88rem;
+      }
+
+      .brand-mark {
+        width: 32px;
+        height: 32px;
+      }
+
+      .hud-pill {
+        height: 34px;
+        padding: 0 8px;
+        font-size: 0.72rem;
+      }
+
+      .mute-btn {
+        width: 42px;
+        height: 42px;
+      }
+    }
+
+    @media (max-width: 359px) {
+      .brand-text small {
+        display: none;
+      }
+
+      .hud-pill {
+        padding: 0 7px;
+        height: 34px;
+        font-size: 0.7rem;
+      }
+
+      .mute-btn {
+        width: 40px;
+        height: 40px;
+      }
+
+      .key.white .k-hz {
+        display: none;
+      }
+
+      .hname small {
+        display: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <a class="brand" href="index.html" aria-label="Тоны и тембр — на главную страницу сайта">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <path d="M3 15V9M8 18V6M13 16V8M18 19V5M22 14V10" />
+        </svg>
+      </span>
+      <span class="brand-text">
+        <strong>Тоны и тембр</strong>
+        <small>лаборатория звука на слух</small>
+      </span>
+    </a>
+
+    <nav class="tabs" id="tabs" aria-label="Разделы лаборатории">
+      <button class="tab active" type="button" data-tab="lab" aria-pressed="true">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="3" width="16" height="14" rx="2.5" /><path d="M6 3v14M10 3v14M14 3v14" /></svg>
+        <span>Клавиатура</span>
+      </button>
+      <button class="tab" type="button" data-tab="harm" aria-pressed="false">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 16V9M7 16V4M11 16v-5M15 16V7M19 16v-9" /></svg>
+        <span>Гармоники</span>
+      </button>
+      <button class="tab" type="button" data-tab="games" aria-pressed="false">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="6" width="16" height="9" rx="4.5" /><path d="M6.5 9.5v2M5.5 10.5h2M13 9.5h.01M15 11.5h.01" /></svg>
+        <span>Игры</span>
+      </button>
+      <button class="tab" type="button" data-tab="progress" aria-pressed="false">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16V9M10 16V4M16 16v-5" /><path d="M2 18h16" /></svg>
+        <span>Прогресс</span>
+      </button>
+    </nav>
+
+    <div class="hud">
+      <div class="hud-pill xp" id="xp-pill" title="Опыт">
+        <span aria-hidden="true">★</span><b id="xp-val">0</b>
+      </div>
+      <div class="hud-pill streak" id="streak-pill" title="Серия верных ответов">
+        <span aria-hidden="true">🔥</span><b id="streak-val">0</b>
+      </div>
+      <button class="mute-btn" id="mute-btn" type="button" aria-label="Выключить звук" aria-pressed="false">
+        <span id="mute-icon" aria-hidden="true">🔊</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="panels">
+    <!-- ========== 1. LAB ========== -->
+    <section class="panel active" id="panel-lab" aria-label="Тоны и полутоны">
+      <div class="panel-intro">
+        <p class="eyebrow">Тоны · полутоны · интервалы</p>
+        <h1>Сначала услышь — потом поймёшь</h1>
+        <p class="lead">
+          Нажимай клавиши и слушай. <b>Полутон</b> — соседняя клавиша, <b>тон</b> — через одну,
+          <b>октава</b> — та же нота, только частота ровно <b>×2</b>.
+        </p>
+      </div>
+
+      <div class="lab-grid">
+        <div class="card">
+          <div class="card-head">
+            <h2>Осциллограф</h2>
+            <span class="tag" id="lab-mode-tag">нажми клавишу</span>
+          </div>
+          <div class="scope-wrap tall">
+            <canvas id="lab-canvas" aria-label="Осциллограф: волна нажатых нот"></canvas>
+          </div>
+          <div class="scope-foot">
+            <span id="lab-scope-note">Волна появится, когда нажмёшь клавишу</span>
+            <span class="mono" id="lab-scope-hz">—</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Интервалы</h2>
+            <span class="tag" id="interval-base-tag">от До (C4)</span>
+          </div>
+          <p class="micro">Тапни клавишу, чтобы выбрать базу, затем интервал.</p>
+          <div class="chips" id="interval-chips" role="group" aria-label="Интервалы от базовой ноты">
+            <button class="chip active" type="button" data-step="1">Полутон <small>+1</small></button>
+            <button class="chip" type="button" data-step="2">Тон <small>+2</small></button>
+            <button class="chip" type="button" data-step="3">Терция м <small>+3</small></button>
+            <button class="chip" type="button" data-step="4">Терция б <small>+4</small></button>
+            <button class="chip" type="button" data-step="7">Квинта <small>+7</small></button>
+            <button class="chip" type="button" data-step="12">Октава <small>+12</small></button>
+          </div>
+          <div class="formula-box">
+            <div class="formula-main" id="interval-formula">Выбери интервал — здесь появится формула.</div>
+            <div class="formula-sub" id="interval-sub">f × 2^(n/12), где n — число полутонов</div>
+          </div>
+          <p class="insight" id="interval-insight">
+            <b>Совет:</b> сравни полутон и тон — разница всего в один шаг, но напряжение разное.
+          </p>
+          <div class="btn-row">
+            <button class="btn primary" type="button" id="interval-play-both">Играть вместе</button>
+            <button class="btn" type="button" id="interval-play-seq">По очереди</button>
+          </div>
+        </div>
+
+        <div class="card keyboard-card">
+          <div class="keyboard-top">
+            <span class="kb-title">Клавиатура · До–До</span>
+            <div class="seg" role="group" aria-label="Подписи клавиш">
+              <button class="seg-btn active" type="button" data-labels="ru">До/Ре/Ми</button>
+              <button class="seg-btn" type="button" data-labels="en">C/D/E</button>
+              <button class="seg-btn" type="button" data-labels="hz">Гц</button>
+            </div>
+          </div>
+          <div class="keyboard" id="keyboard"></div>
+          <p class="kb-hint">Можно двумя пальцами — получится аккорд. Звук плавный, без щелчков.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Гаммы</h2>
+            <span class="tag" id="scale-tag">Мажор</span>
+          </div>
+          <p class="micro">Клавиши подсветятся — а «Проиграть» провёдет по ним по очереди.</p>
+          <div class="btn-row">
+            <button class="btn scale-btn active" type="button" data-scale="major">Мажор</button>
+            <button class="btn scale-btn" type="button" data-scale="minor">Минор</button>
+            <button class="btn primary" type="button" id="scale-play">▶ Проиграть гамму</button>
+          </div>
+          <p class="insight emerald" id="scale-insight">
+            <b>Мажор:</b> тон–тон–полутон–тон–тон–тон–полутон. Начни с любой клавиши.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== 2. HARMONICS ========== -->
+    <section class="panel" id="panel-harm" aria-label="Гармоники и тембр">
+      <div class="panel-intro">
+        <p class="eyebrow">Гармоники · обертоны · тембр</p>
+        <h1>Тембр — это рецепт из гармоник</h1>
+        <p class="lead">
+          Одна нота — это <b>основной тон</b> плюс приправа из обертонов: 2f, 3f, 4f…
+          Меняй их громкость и слушай, как меняется характер звука.
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Базовая нота</h2>
+          <span class="tag" id="harm-base-tag">Ля · 110 Гц</span>
+        </div>
+        <div class="chips" id="base-note-chips" role="group" aria-label="Базовая нота">
+          <button class="chip active" type="button" data-freq="110">Ля · 110 Гц</button>
+          <button class="chip" type="button" data-freq="130.81">До · 130.8 Гц</button>
+          <button class="chip" type="button" data-freq="146.83">Ре · 146.8 Гц</button>
+        </div>
+        <div class="scope-wrap tall" style="margin-top: 10px">
+          <canvas id="harm-canvas" aria-label="Осциллограф: форма волны из гармоник"></canvas>
+        </div>
+        <div class="scope-foot">
+          <span id="harm-scope-note">Форма волны меняется вместе с ползунками</span>
+          <span class="mono" id="harm-peak">—</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>8 гармоник</h2>
+          <label class="switch"><input type="checkbox" id="harm-show-lines" checked /> Тонкие линии</label>
+        </div>
+        <div class="harm-grid" id="harm-grid"></div>
+        <p class="insight" id="harm-insight">
+          <b>1f</b> — основной тон, <b>2f</b> — октава, <b>3f</b> — квинта через октаву, <b>5f</b> — мажорная терция.
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Пресеты тембров</h2>
+          <span class="tag" id="preset-tag">синус</span>
+        </div>
+        <div class="chips" id="preset-chips" role="group" aria-label="Пресеты тембров">
+          <button class="chip active" type="button" data-preset="sine">Чистый синус</button>
+          <button class="chip" type="button" data-preset="organ">Орган</button>
+          <button class="chip" type="button" data-preset="clarinet">Кларнет</button>
+          <button class="chip" type="button" data-preset="saw">Пила</button>
+          <button class="chip" type="button" data-preset="square">Квадрат</button>
+          <button class="chip" type="button" data-preset="random">Случайный</button>
+        </div>
+        <div class="btn-row">
+          <button class="btn primary" type="button" id="harm-sustain" aria-pressed="false">▶ Удерживать звук</button>
+          <button class="btn" type="button" id="phase-toggle" aria-pressed="false">Фаза гармоник: выкл</button>
+          <button class="btn" type="button" id="phase-shuffle">Перемешать фазы</button>
+        </div>
+        <p class="insight amber" id="phase-insight">
+          <b>Фаза</b> не слышна сама по себе, но меняет форму волны. Включи и сравни на слух.
+        </p>
+      </div>
+    </section>
+
+    <!-- ========== 3. GAMES ========== -->
+    <section class="panel" id="panel-games" aria-label="Игры на слух">
+      <div class="panel-intro">
+        <p class="eyebrow">Тренажёр на слух</p>
+        <h1>Мини-раунды на 1–2 минуты</h1>
+        <p class="lead">
+          Слушай, отвечай, получай XP. Ошибка — не приговор: сразу видно правило и можно услышать ответ ещё раз.
+        </p>
+      </div>
+
+      <div class="card" id="game-menu">
+        <div class="card-head">
+          <h2>Режим</h2>
+          <span class="tag" id="mode-tag">Челлендж</span>
+        </div>
+        <div class="seg" id="mode-seg" role="group" aria-label="Режим игры">
+          <button class="seg-btn active" type="button" data-mode="challenge">Челлендж</button>
+          <button class="seg-btn" type="button" data-mode="zen">Дзен-практика</button>
+        </div>
+        <p class="micro" id="mode-desc" style="margin-top: 8px">
+          Челлендж: 8 вопросов, серия, очки и комбо. Дзен: без давления, без потери жизней.
+        </p>
+        <div class="game-cards" id="game-cards">
+          <button class="game-card" type="button" data-game="step">
+            <span class="gc-icon" aria-hidden="true">📏</span>
+            <b>Тон или полутон?</b>
+            <small>Выше / ниже, затем шаг между нотами</small>
+            <span class="gc-meta" data-stat="step">—</span>
+          </button>
+          <button class="game-card" type="button" data-game="interval">
+            <span class="gc-icon" aria-hidden="true">🎯</span>
+            <b>Поймай интервал</b>
+            <small>Узнай расстояние между двумя нотами</small>
+            <span class="gc-meta" data-stat="interval">—</span>
+          </button>
+          <button class="game-card" type="button" data-game="harmonic">
+            <span class="gc-icon" aria-hidden="true">🎚️</span>
+            <b>Угадай гармонику</b>
+            <small>Какой обертон подмешали к тону</small>
+            <span class="gc-meta" data-stat="harmonic">—</span>
+          </button>
+          <button class="game-card" type="button" data-game="unison">
+            <span class="gc-icon" aria-hidden="true">🎧</span>
+            <b>Настрой в унисон</b>
+            <small>Охота на биения: сведи два тона</small>
+            <span class="gc-meta" data-stat="unison">—</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="card" id="game-play" hidden>
+        <div class="gp-top">
+          <div class="gp-meta">
+            <b id="gp-title">Игра</b>
+            <span class="gp-progress" id="gp-progress">1 / 8</span>
+          </div>
+          <div class="gp-stats">
+            <span class="streak-flame" id="gp-streak"><span aria-hidden="true">🔥</span> 0</span>
+            <button class="btn ghost small" type="button" id="gp-exit">Выйти</button>
+          </div>
+        </div>
+        <div class="gp-bar"><div id="gp-barfill"></div></div>
+        <div class="gp-body" id="gp-body"></div>
+        <div class="gp-feedback" id="gp-feedback" aria-live="polite"></div>
+        <div class="gp-actions" id="gp-actions"></div>
+      </div>
+    </section>
+
+    <!-- ========== 4. PROGRESS ========== -->
+    <section class="panel" id="panel-progress" aria-label="Прогресс">
+      <div class="panel-intro">
+        <p class="eyebrow">Твой прогресс</p>
+        <h1>Уровень, бейджи и точность</h1>
+        <p class="lead">Всё сохраняется на этом устройстве. Можно сбросить и начать слушать заново.</p>
+      </div>
+
+      <div class="card level-card">
+        <div class="level-top">
+          <div>
+            <h2 class="level-name" id="level-name">Ур. 1 — Слушатель</h2>
+            <p class="level-sub" id="level-sub">До следующего уровня: 80 XP</p>
+          </div>
+          <div class="level-xp" id="level-xp">0 XP</div>
+        </div>
+        <div class="xp-track" role="progressbar" aria-label="Прогресс уровня" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="xp-bar">
+          <div class="xp-fill" id="xp-fill"></div>
+        </div>
+        <div class="xp-scale">
+          <span id="xp-left">0 XP</span>
+          <span id="xp-right">80 XP</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Достижения</h2>
+          <span class="tag" id="badge-count">0 / 8</span>
+        </div>
+        <div class="badge-grid" id="badge-grid"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Точность по играм</h2>
+          <span class="tag" id="stats-total">0 ответов</span>
+        </div>
+        <div class="stat-list" id="stat-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Сброс</h2>
+        </div>
+        <p class="micro">Обнулит XP, серию, бейджи и статистику на этом устройстве.</p>
+        <div class="btn-row">
+          <button class="btn danger" type="button" id="reset-btn">Сбросить прогресс</button>
+        </div>
+        <div class="footer-links">
+          <a href="sound.html">← Комплексные числа в звуке</a>
+          <a href="index.html">На главную сайта</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* ================= Helpers ================= */
+      const TAU = Math.PI * 2;
+      const $ = (sel, root = document) => root.querySelector(sel);
+      const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+      const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+      const midiToFreq = (m) => 440 * Math.pow(2, (m - 69) / 12);
+      const randInt = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+      const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+      const fmtHz = (f) => (f >= 100 ? f.toFixed(1) : f.toFixed(2));
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const prefersReduced = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      /* ================= Persistence ================= */
+      const STORE_KEY = 'tones-timbre-v1';
+
+      function freshSave() {
+        return {
+          xp: 0,
+          streak: 0,
+          bestStreak: 0,
+          badges: {},
+          muted: false,
+          tab: 'lab',
+          stats: {
+            step: { a: 0, c: 0 },
+            interval: { a: 0, c: 0 },
+            harmonic: { a: 0, c: 0 },
+            unison: { a: 0, c: 0 },
+          },
+        };
+      }
+
+      function loadSave() {
+        const base = freshSave();
+        try {
+          const raw = localStorage.getItem(STORE_KEY);
+          if (!raw) return base;
+          const parsed = JSON.parse(raw);
+          const merged = Object.assign(base, parsed);
+          merged.stats = Object.assign(freshSave().stats, parsed.stats || {});
+          merged.badges = Object.assign({}, parsed.badges || {});
+          return merged;
+        } catch (err) {
+          return base;
+        }
+      }
+
+      let save = loadSave();
+
+      function persist() {
+        try {
+          localStorage.setItem(STORE_KEY, JSON.stringify(save));
+        } catch (err) {
+          /* private mode — just keep in memory */
+        }
+      }
+
+      /* ================= Levels & badges ================= */
+      const LEVELS = [
+        { xp: 0, name: 'Слушатель' },
+        { xp: 80, name: 'Искатель полутонов' },
+        { xp: 220, name: 'Мастер интервалов' },
+        { xp: 420, name: 'Алхимик обертонов' },
+        { xp: 700, name: 'Волшебник фазы' },
+      ];
+
+      const BADGES = [
+        { id: 'first', icon: '🎹', title: 'Первый полутон', hint: 'Верно определи шаг между нотами' },
+        { id: 'streak3', icon: '🔥', title: 'Серия ×3', hint: 'Три верных ответа подряд' },
+        { id: 'streak5', icon: '⚡', title: 'Серия ×5', hint: 'Пять верных подряд' },
+        { id: 'unison', icon: '🎯', title: 'В унисоне', hint: 'Сведи тон в допуск ±10 центов' },
+        { id: 'sniper', icon: '🏹', title: 'Снайпер унисона', hint: 'Попади в ±3 цента' },
+        { id: 'h7', icon: '🎚️', title: 'Услышал 7-ю', hint: 'Подними 7-ю гармонику' },
+        { id: 'saw', icon: '🪚', title: 'Собрал пилу', hint: 'Включи тембр «Пила»' },
+        { id: 'phase', icon: '🌀', title: 'Волшебник фазы', hint: 'Перемешай фазы гармоник' },
+      ];
+
+      function levelInfo() {
+        let index = 0;
+        for (let i = 0; i < LEVELS.length; i += 1) if (save.xp >= LEVELS[i].xp) index = i;
+        const cur = LEVELS[index];
+        const next = LEVELS[index + 1] || null;
+        const span = next ? next.xp - cur.xp : 1;
+        const done = next ? save.xp - cur.xp : 1;
+        return { index, cur, next, pct: next ? clamp((done / span) * 100, 0, 100) : 100 };
+      }
+
+      /* ================= HUD ================= */
+      function bump(el) {
+        if (!el || prefersReduced()) return;
+        el.classList.remove('pulse');
+        void el.offsetWidth;
+        el.classList.add('pulse');
+      }
+
+      function updateHUD() {
+        $('#xp-val').textContent = String(save.xp);
+        $('#streak-val').textContent = String(save.streak);
+        const muted = !!save.muted;
+        $('#mute-icon').textContent = muted ? '🔇' : '🔊';
+        const btn = $('#mute-btn');
+        btn.setAttribute('aria-pressed', String(muted));
+        btn.setAttribute('aria-label', muted ? 'Включить звук' : 'Выключить звук');
+      }
+
+      function addXP(amount) {
+        if (!amount) return;
+        save.xp += amount;
+        updateHUD();
+        bump($('#xp-pill'));
+        renderProgress();
+        persist();
+      }
+
+      function unlockBadge(id) {
+        if (save.badges[id]) return;
+        const badge = BADGES.find((b) => b.id === id);
+        if (!badge) return;
+        save.badges[id] = Date.now();
+        showToast(`🏅 Новый бейдж: ${badge.title}`);
+        renderProgress();
+        persist();
+      }
+
+      let toastTimer = null;
+      function showToast(text) {
+        const toast = $('#toast');
+        toast.textContent = text;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('show'), 2600);
+      }
+
+      /* ================= Audio engine ================= */
+      let ac = null;
+      let master = null;
+      let comp = null;
+
+      function audio() {
+        if (!ac) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          ac = new AC();
+          comp = ac.createDynamicsCompressor();
+          try {
+            comp.threshold.value = -18;
+            comp.knee.value = 16;
+            comp.ratio.value = 5;
+            comp.attack.value = 0.004;
+            comp.release.value = 0.22;
+          } catch (err) {
+            /* older engines */
+          }
+          master = ac.createGain();
+          master.gain.value = save.muted ? 0 : 0.25;
+          comp.connect(master);
+          master.connect(ac.destination);
+        }
+        if (ac.state === 'suspended') ac.resume().catch(() => {});
+        return ac;
+      }
+
+      function applyMute() {
+        if (!ac) return;
+        master.gain.setTargetAtTime(save.muted ? 0 : 0.25, ac.currentTime, 0.02);
+      }
+
+      function playTone(freq, opts = {}) {
+        const c = audio();
+        if (!c || !comp) return null;
+        const {
+          at = 0,
+          dur = 0.5,
+          gain = 0.16,
+          type = 'triangle',
+          attack = 0.012,
+          release = 0.09,
+        } = opts;
+        const t0 = c.currentTime + Math.max(0, at);
+        const osc = c.createOscillator();
+        const g = c.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(Math.max(20, freq), t0);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(Math.max(0.0004, gain), t0 + attack);
+        g.gain.setValueAtTime(Math.max(0.0004, gain), t0 + Math.max(attack, dur - release));
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        osc.connect(g);
+        g.connect(comp);
+        osc.start(t0);
+        osc.stop(t0 + dur + 0.05);
+        return osc;
+      }
+
+      function chime(ok) {
+        if (ok) {
+          playTone(660, { dur: 0.16, gain: 0.1, type: 'sine' });
+          playTone(990, { at: 0.1, dur: 0.24, gain: 0.09, type: 'sine' });
+        } else {
+          playTone(196, { dur: 0.24, gain: 0.09, type: 'sine' });
+          playTone(174, { at: 0.12, dur: 0.28, gain: 0.08, type: 'sine' });
+        }
+      }
+
+      function buzz(ms) {
+        try {
+          navigator.vibrate?.(ms);
+        } catch (err) {
+          /* not supported */
+        }
+      }
+
+      /* ================= Canvas ================= */
+      function fitCanvas(canvas) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = canvas.getBoundingClientRect();
+        const w = Math.max(1, rect.width);
+        const h = Math.max(1, rect.height);
+        const bw = Math.round(w * dpr);
+        const bh = Math.round(h * dpr);
+        if (canvas.width !== bw || canvas.height !== bh) {
+          canvas.width = bw;
+          canvas.height = bh;
+        }
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { ctx, w, h };
+      }
+
+      function drawGrid(ctx, w, h, cols, rows) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+        ctx.lineWidth = 1;
+        for (let i = 1; i < cols; i += 1) {
+          const x = (w / cols) * i;
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, h);
+          ctx.stroke();
+        }
+        for (let i = 1; i < rows; i += 1) {
+          const y = (h / rows) * i;
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(w, y);
+          ctx.stroke();
+        }
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+        ctx.beginPath();
+        ctx.moveTo(0, h / 2);
+        ctx.lineTo(w, h / 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      /* ================= Lab: keyboard & intervals ================= */
+      const NOTE_RU = ['До', 'До♯', 'Ре', 'Ре♯', 'Ми', 'Фа', 'Фа♯', 'Соль', 'Соль♯', 'Ля', 'Ля♯', 'Си'];
+      const NOTE_EN = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+      const WHITE_STEPS = [0, 2, 4, 5, 7, 9, 11, 12];
+      const BLACK_STEPS = [
+        { step: 1, after: 0 },
+        { step: 3, after: 1 },
+        { step: 6, after: 3 },
+        { step: 8, after: 4 },
+        { step: 10, after: 5 },
+      ];
+      const KB_BASE = 60; // C4
+
+      const lab = {
+        baseMidi: KB_BASE,
+        interval: 1,
+        scale: 'major',
+        labels: 'ru',
+        waveNotes: [],
+        live: false,
+        timer: null,
+        token: 0,
+      };
+
+      const keyEls = new Map();
+      const held = new Map(); // pointerId -> step
+
+      function noteName(midi) {
+        const octave = Math.floor(midi / 12) - 1;
+        return `${NOTE_RU[((midi % 12) + 12) % 12]}${octave}`;
+      }
+
+      function keyName(step) {
+        if (lab.labels === 'en') return NOTE_EN[step % 12] + (step === 12 ? '5' : '4');
+        return NOTE_RU[step % 12] + (step === 12 ? '5' : '4');
+      }
+
+      function buildKeyboard() {
+        const root = $('#keyboard');
+        root.innerHTML = '';
+        WHITE_STEPS.forEach((step) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'key white';
+          btn.dataset.step = String(step);
+          btn.dataset.midi = String(KB_BASE + step);
+          btn.innerHTML = '<span class="k-name"></span><span class="k-hz"></span>';
+          root.appendChild(btn);
+          keyEls.set(step, btn);
+        });
+        BLACK_STEPS.forEach(({ step, after }) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'key black';
+          btn.dataset.step = String(step);
+          btn.dataset.midi = String(KB_BASE + step);
+          btn.style.left = `calc(${(((after + 1) / 8) * 100).toFixed(3)}% - 4.2%)`;
+          btn.innerHTML = '<span class="k-name"></span>';
+          root.appendChild(btn);
+          keyEls.set(step, btn);
+        });
+        updateKeyLabels();
+      }
+
+      function updateKeyLabels() {
+        keyEls.forEach((el, step) => {
+          const midi = KB_BASE + step;
+          const freq = midiToFreq(midi);
+          const nameEl = el.querySelector('.k-name');
+          const hzEl = el.querySelector('.k-hz');
+          if (lab.labels === 'hz') {
+            nameEl.textContent = String(Math.round(freq));
+            if (hzEl) hzEl.textContent = 'Гц';
+          } else {
+            nameEl.textContent = keyName(step);
+            if (hzEl) hzEl.textContent = `${Math.round(freq)} Гц`;
+          }
+          el.setAttribute('aria-label', `${noteName(midi)}, ${fmtHz(freq)} Гц`);
+        });
+      }
+
+      const INTERVALS = {
+        1: {
+          name: 'Полутон',
+          text: (a, b) => `<b>Полутон</b> — соседняя клавиша: ${fmtHz(a)} → ${fmtHz(b)} Гц. Частота растёт примерно на 6% — это самый маленький шаг.`,
+        },
+        2: {
+          name: 'Тон',
+          text: (a, b) => `<b>Тон</b> — два полутона: ${fmtHz(a)} → ${fmtHz(b)} Гц. Шаг мягче полутона, именно из тонов и полутонов собраны гаммы.`,
+        },
+        3: {
+          name: 'Малая терция',
+          text: (a, b) => `<b>Малая терция</b> — ${fmtHz(a)} → ${fmtHz(b)} Гц. Обычно звучит грустно: это основа минорного аккорда.`,
+        },
+        4: {
+          name: 'Большая терция',
+          text: (a, b) => `<b>Большая терция</b> — ${fmtHz(a)} → ${fmtHz(b)} Гц. Звучит «весело»: это основа мажорного аккорда.`,
+        },
+        7: {
+          name: 'Квинта',
+          text: (a, b) => `<b>Квинта</b> — ${fmtHz(a)} → ${fmtHz(b)} Гц, частота выше примерно в 1.5 раза. Устойчиво и мощно, как пустая струна.`,
+        },
+        12: {
+          name: 'Октава',
+          text: (a, b) => `<b>Октава</b> — та же нота: ${fmtHz(a)} → ${fmtHz(b)} Гц, ровно ×2. Мозг слышит её как «ту же», только выше.`,
+        },
+      };
+
+      function clearHighlights() {
+        keyEls.forEach((el) => {
+          el.classList.remove('base', 'target');
+        });
+      }
+
+      function updateBaseUI() {
+        $('#interval-base-tag').textContent = `от ${noteName(lab.baseMidi)}`;
+        keyEls.forEach((el, step) => el.classList.toggle('base', KB_BASE + step === lab.baseMidi));
+      }
+
+      function updateInterval(announce) {
+        const step = lab.interval;
+        const base = lab.baseMidi;
+        const target = base + step;
+        const f1 = midiToFreq(base);
+        const f2 = midiToFreq(target);
+        const info = INTERVALS[step];
+        $('#interval-formula').innerHTML =
+          `<span class="c-base">${fmtHz(f1)} Гц</span>` +
+          `<span class="c-op"> × 2^(${step}/12) = </span>` +
+          `<span class="c-target">${fmtHz(f2)} Гц</span>`;
+        $('#interval-sub').textContent = `${noteName(base)} → ${noteName(target)} · ${step} полутон${step === 1 ? '' : step < 5 ? 'а' : 'ов'} · ${info.name}`;
+        $('#interval-insight').innerHTML = info.text(f1, f2);
+        keyEls.forEach((el, s) => el.classList.toggle('target', KB_BASE + s === target));
+        if (announce) {
+          $('#lab-mode-tag').textContent = info.name.toLowerCase();
+        }
+      }
+
+      function setLabNotes(notes, tag) {
+        lab.waveNotes = notes;
+        lab.live = true;
+        $('#lab-mode-tag').textContent = tag;
+        $('#lab-scope-note').textContent = notes.length === 1
+          ? 'Волна одной ноты'
+          : notes.length === 2
+            ? 'Сумма двух волн — видно биения'
+            : `Сумма ${notes.length} волн`;
+        $('#lab-scope-hz').textContent = notes.map((n) => `${Math.round(n.freq)}`).join(' · ') + ' Гц';
+        drawLab();
+        clearTimeout(lab.timer);
+        lab.timer = setTimeout(() => {
+          lab.live = false;
+          drawLab();
+        }, 1400);
+      }
+
+      function triggerNote(midi, gain = 0.15, dur = 1.1) {
+        playTone(midiToFreq(midi), { dur, gain, type: 'triangle', release: 0.18 });
+      }
+
+      function labFromHeld() {
+        const steps = Array.from(new Set(held.values()));
+        if (steps.length) {
+          setLabNotes(
+            steps.map((s) => ({ midi: KB_BASE + s, freq: midiToFreq(KB_BASE + s) })),
+            steps.length > 1 ? 'аккорд' : 'одна нота'
+          );
+        }
+      }
+
+      function keyPress(step, pointerId) {
+        if (held.has(pointerId)) return;
+        held.set(pointerId, step);
+        const el = keyEls.get(step);
+        if (el) el.classList.add('on');
+        const midi = KB_BASE + step;
+        lab.baseMidi = midi;
+        updateBaseUI();
+        if (lab.interval) updateInterval(false);
+        triggerNote(midi);
+        labFromHeld();
+      }
+
+      function keyRelease(pointerId) {
+        const step = held.get(pointerId);
+        if (step === undefined) return;
+        held.delete(pointerId);
+        const still = Array.from(held.values()).includes(step);
+        const el = keyEls.get(step);
+        if (el && !still) el.classList.remove('on');
+        labFromHeld();
+      }
+
+      function releaseAllKeys() {
+        held.clear();
+        keyEls.forEach((el) => el.classList.remove('on'));
+      }
+
+      function bindKeyboard() {
+        const root = $('#keyboard');
+        root.addEventListener('pointerdown', (event) => {
+          const key = event.target.closest('.key');
+          if (!key) return;
+          event.preventDefault();
+          audio();
+          try {
+            key.setPointerCapture(event.pointerId);
+          } catch (err) {
+            /* ignore */
+          }
+          keyPress(Number(key.dataset.step), event.pointerId);
+        });
+        const up = (event) => keyRelease(event.pointerId);
+        root.addEventListener('pointerup', up);
+        root.addEventListener('pointercancel', up);
+        root.addEventListener('lostpointercapture', up);
+        root.addEventListener('contextmenu', (e) => e.preventDefault());
+      }
+
+      function playInterval(together) {
+        const step = lab.interval;
+        if (!step) return;
+        audio();
+        const base = lab.baseMidi;
+        const target = base + step;
+        const f1 = midiToFreq(base);
+        const f2 = midiToFreq(target);
+        setLabNotes([{ freq: f1 }, { freq: f2 }], together ? 'вместе' : 'по очереди');
+        if (together) {
+          playTone(f1, { dur: 1.05, gain: 0.13, type: 'sine' });
+          playTone(f2, { dur: 1.05, gain: 0.13, type: 'sine' });
+        } else {
+          playTone(f1, { dur: 0.46, gain: 0.15, type: 'triangle' });
+          playTone(f2, { at: 0.42, dur: 0.5, gain: 0.15, type: 'triangle' });
+        }
+        buzz(10);
+      }
+
+      function drawLab() {
+        const canvas = $('#lab-canvas');
+        if (!canvas) return;
+        const { ctx, w, h } = fitCanvas(canvas);
+        ctx.clearRect(0, 0, w, h);
+        drawGrid(ctx, w, h, 8, 4);
+
+        const notes = lab.waveNotes;
+        if (!notes.length) {
+          ctx.fillStyle = 'rgba(139, 151, 168, 0.8)';
+          ctx.font = '600 11px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('Нажми клавишу — волна появится здесь', w / 2, h / 2);
+          return;
+        }
+
+        const freqs = notes.map((n) => n.freq);
+        const fmin = Math.min(...freqs);
+        let span = 3 / fmin;
+        if (freqs.length > 1) {
+          const sorted = freqs.slice().sort((a, b) => a - b);
+          let diff = Infinity;
+          for (let i = 1; i < sorted.length; i += 1) diff = Math.min(diff, sorted[i] - sorted[i - 1]);
+          span = Math.max(3 / fmin, Math.min(0.4, 1.15 / Math.max(diff, 0.5)));
+        }
+
+        const amp = h * 0.34;
+        const mid = h / 2;
+        const samples = Math.max(160, Math.round(w * 1.5));
+        const n = notes.length;
+
+        if (freqs.length > 1) {
+          const palette = ['rgba(34, 211, 238, 0.35)', 'rgba(251, 146, 60, 0.35)', 'rgba(167, 139, 250, 0.3)'];
+          freqs.forEach((f, idx) => {
+            ctx.strokeStyle = palette[idx % palette.length];
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            for (let i = 0; i <= samples; i += 1) {
+              const t = (i / samples) * span;
+              const y = mid - Math.sin(TAU * f * t) * amp * (0.85 / n) * 1.5;
+              if (i === 0) ctx.moveTo(0, y);
+              else ctx.lineTo((i / samples) * w, y);
+            }
+            ctx.stroke();
+          });
+        }
+
+        ctx.save();
+        ctx.strokeStyle = '#d9f99d';
+        ctx.lineWidth = lab.live ? 2.3 : 1.6;
+        ctx.globalAlpha = lab.live ? 1 : 0.55;
+        ctx.shadowColor = 'rgba(190, 242, 100, 0.55)';
+        ctx.shadowBlur = lab.live ? 12 : 6;
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        for (let i = 0; i <= samples; i += 1) {
+          const t = (i / samples) * span;
+          let v = 0;
+          for (let k = 0; k < n; k += 1) v += Math.sin(TAU * freqs[k] * t);
+          const y = mid - (v / n) * amp;
+          if (i === 0) ctx.moveTo(0, y);
+          else ctx.lineTo((i / samples) * w, y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      const SCALES = {
+        major: { name: 'Мажор', steps: [0, 2, 4, 5, 7, 9, 11, 12], pattern: 'Т–Т–П–Т–Т–Т–П' },
+        minor: { name: 'Минор', steps: [0, 2, 3, 5, 7, 8, 10, 12], pattern: 'Т–П–Т–Т–П–Т–Т' },
+      };
+
+      function applyScaleHighlight() {
+        keyEls.forEach((el) => el.classList.remove('scale'));
+        if (!lab.scale) return;
+        SCALES[lab.scale].steps.forEach((s) => {
+          const el = keyEls.get(s);
+          if (el) el.classList.add('scale');
+        });
+      }
+
+      function stopScale() {
+        lab.token += 1;
+        keyEls.forEach((el) => el.classList.remove('playing', 'on'));
+        lab.live = false;
+      }
+
+      async function playScale() {
+        const scale = SCALES[lab.scale];
+        if (!scale) return;
+        audio();
+        const token = ++lab.token;
+        lab.baseMidi = KB_BASE;
+        updateBaseUI();
+        if (lab.interval) updateInterval(false);
+        $('#scale-tag').textContent = scale.name;
+        $('#scale-insight').innerHTML = `<b>${scale.name}:</b> ${scale.pattern.split('–').join('–')} — интервалы между ступенями. Слушай, как бежит подсветка.`;
+        for (let i = 0; i < scale.steps.length; i += 1) {
+          if (token !== lab.token) return;
+          const step = scale.steps[i];
+          const midi = KB_BASE + step;
+          const el = keyEls.get(step);
+          if (el) el.classList.add('playing', 'on');
+          setLabNotes([{ midi, freq: midiToFreq(midi) }], `гамма · ступень ${i + 1}`);
+          playTone(midiToFreq(midi), { dur: 0.3, gain: 0.15, type: 'triangle' });
+          await sleep(285);
+          if (token !== lab.token) return;
+          if (el) el.classList.remove('playing', 'on');
+        }
+        if (token === lab.token) {
+          lab.live = false;
+          drawLab();
+        }
+      }
+
+      function bindLab() {
+        buildKeyboard();
+        bindKeyboard();
+        updateBaseUI();
+        updateInterval(true);
+        applyScaleHighlight();
+
+        $$('#interval-chips .chip').forEach((chip) => {
+          chip.addEventListener('click', () => {
+            lab.interval = Number(chip.dataset.step);
+            $$('#interval-chips .chip').forEach((c) => c.classList.toggle('active', c === chip));
+            updateInterval(true);
+            playInterval(false);
+          });
+        });
+
+        $$('[data-labels]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            lab.labels = btn.dataset.labels;
+            $$('[data-labels]').forEach((b) => b.classList.toggle('active', b === btn));
+            updateKeyLabels();
+          });
+        });
+
+        $$('[data-scale]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const name = btn.dataset.scale;
+            lab.scale = lab.scale === name ? null : name;
+            $$('[data-scale]').forEach((b) => b.classList.toggle('active', b.dataset.scale === lab.scale));
+            $('#scale-tag').textContent = lab.scale ? SCALES[lab.scale].name : 'выкл';
+            $('#scale-insight').innerHTML = lab.scale
+              ? `<b>${SCALES[lab.scale].name}:</b> ${SCALES[lab.scale].pattern}. Клавиши гаммы подсвечены зелёным.`
+              : 'Подсветка гаммы выключена.';
+            applyScaleHighlight();
+          });
+        });
+
+        $('#interval-play-both').addEventListener('click', () => playInterval(true));
+        $('#interval-play-seq').addEventListener('click', () => playInterval(false));
+        $('#scale-play').addEventListener('click', () => {
+          if (!lab.scale) {
+            lab.scale = 'major';
+            $$('[data-scale]').forEach((b) => b.classList.toggle('active', b.dataset.scale === 'major'));
+            applyScaleHighlight();
+          }
+          playScale();
+        });
+      }
+
+      /* ================= Harmonics ================= */
+      const HARM_NAMES = ['основа', 'октава', 'квинта+окт', '2 октавы', 'терция', 'квинта ×2', 'септима', '3 октавы'];
+      const HARM_PRESETS = {
+        sine: [1, 0, 0, 0, 0, 0, 0, 0],
+        organ: [1, 0.55, 0.4, 0.25, 0.2, 0.12, 0.1, 0.08],
+        clarinet: [1, 0, 0.5, 0, 0.28, 0, 0.16, 0],
+        saw: [1, 0.5, 0.33, 0.25, 0.2, 0.167, 0.143, 0.125],
+        square: [1, 0, 0.33, 0, 0.2, 0, 0.143, 0],
+      };
+      const HARM_LABEL = { sine: 'синус', organ: 'орган', clarinet: 'кларнет', saw: 'пила', square: 'квадрат', random: 'случайный' };
+
+      const harm = {
+        base: 110,
+        amps: [1, 0, 0, 0, 0, 0, 0, 0],
+        phases: [0, 0, 0, 0, 0, 0, 0, 0],
+        sustain: false,
+        phaseMode: false,
+        osc: null,
+        gain: null,
+        preset: 'sine',
+      };
+
+      function harmSum() {
+        return harm.amps.reduce((a, b) => a + b, 0);
+      }
+
+      function buildWave(c) {
+        const real = new Float32Array(9);
+        const imag = new Float32Array(9);
+        const norm = 1 / Math.max(1, harmSum());
+        for (let k = 1; k <= 8; k += 1) {
+          const a = harm.amps[k - 1] * norm;
+          const ph = (harm.phases[k - 1] * Math.PI) / 180;
+          real[k] = a * Math.sin(ph);
+          imag[k] = a * Math.cos(ph);
+        }
+        return c.createPeriodicWave(real, imag, { disableNormalization: true });
+      }
+
+      function harmStop(fade = 0.1) {
+        if (!harm.osc || !ac) return;
+        const t = ac.currentTime;
+        const osc = harm.osc;
+        const g = harm.gain;
+        harm.osc = null;
+        harm.gain = null;
+        try {
+          g.gain.cancelScheduledValues(t);
+          g.gain.setTargetAtTime(0.0001, t, fade);
+        } catch (err) {
+          /* ignore */
+        }
+        setTimeout(() => {
+          try {
+            osc.stop();
+          } catch (err) {
+            /* ignore */
+          }
+          try {
+            g.disconnect();
+          } catch (err) {
+            /* ignore */
+          }
+        }, 420);
+      }
+
+      function harmStart() {
+        const c = audio();
+        if (!c || !comp) return;
+        harmStop(0.03);
+        const osc = c.createOscillator();
+        const g = c.createGain();
+        osc.frequency.value = harm.base;
+        osc.setPeriodicWave(buildWave(c));
+        const t = c.currentTime;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.3, t + 0.06);
+        osc.connect(g);
+        g.connect(comp);
+        osc.start(t);
+        harm.osc = osc;
+        harm.gain = g;
+      }
+
+      function harmPreview() {
+        const c = audio();
+        if (!c || !comp) return;
+        const osc = c.createOscillator();
+        const g = c.createGain();
+        osc.frequency.value = harm.base;
+        osc.setPeriodicWave(buildWave(c));
+        const t = c.currentTime;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.26, t + 0.03);
+        g.gain.setValueAtTime(0.26, t + 0.5);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.72);
+        osc.connect(g);
+        g.connect(comp);
+        osc.start(t);
+        osc.stop(t + 0.78);
+      }
+
+      function liveUpdateWave() {
+        if (harm.osc && ac) {
+          try {
+            harm.osc.setPeriodicWave(buildWave(ac));
+          } catch (err) {
+            /* ignore */
+          }
+        }
+      }
+
+      function syncHarmUI() {
+        for (let i = 0; i < 8; i += 1) {
+          const pct = Math.round(harm.amps[i] * 100);
+          const col = $(`.hcol:nth-child(${i + 1})`);
+          if (!col) continue;
+          const val = col.querySelector('.hval');
+          const slider = col.querySelector('.hslider');
+          const fill = col.querySelector('.hfill');
+          const knob = col.querySelector('.hknob');
+          const phase = col.querySelector('.phase-chip');
+          val.textContent = `${pct}%`;
+          fill.style.height = `${pct}%`;
+          knob.style.bottom = `calc(${pct}% - 2px)`;
+          slider.setAttribute('aria-valuenow', String(pct));
+          slider.dataset.active = pct > 0 ? 'true' : 'false';
+          if (phase) phase.textContent = `${harm.phases[i]}°`;
+        }
+        $('#harm-base-tag').textContent = `${harm.base === 110 ? 'Ля' : harm.base > 120 && harm.base < 140 ? 'До' : 'Ре'} · ${fmtHz(harm.base)} Гц`;
+        $('#harm-peak').textContent = `активны: ${harm.amps.filter((a) => a > 0.01).length}`;
+        $('#harm-grid').classList.toggle('phase-mode', harm.phaseMode);
+        const btn = $('#harm-sustain');
+        btn.setAttribute('aria-pressed', String(harm.sustain));
+        btn.textContent = harm.sustain ? '■ Пауза' : '▶ Удерживать звук';
+        const phaseBtn = $('#phase-toggle');
+        phaseBtn.setAttribute('aria-pressed', String(harm.phaseMode));
+        phaseBtn.textContent = `Фаза гармоник: ${harm.phaseMode ? 'вкл' : 'выкл'}`;
+      }
+
+      function setHarmAmp(index, value) {
+        harm.amps[index] = clamp(value, 0, 1);
+        harm.preset = 'custom';
+        $$('#preset-chips .chip').forEach((c) => c.classList.remove('active'));
+        $('#preset-tag').textContent = 'свой';
+        syncHarmUI();
+        liveUpdateWave();
+        drawHarm();
+        if (index === 6 && harm.amps[6] >= 0.3) unlockBadge('h7');
+      }
+
+      function drawHarm() {
+        const canvas = $('#harm-canvas');
+        if (!canvas) return;
+        const { ctx, w, h } = fitCanvas(canvas);
+        ctx.clearRect(0, 0, w, h);
+        drawGrid(ctx, w, h, 8, 4);
+
+        const base = harm.base;
+        const span = 2 / base;
+        const samples = Math.max(200, Math.round(w * 1.6));
+        const amps = harm.amps;
+        const phases = harm.phases;
+        const waves = [];
+        let maxV = 0.0001;
+
+        for (let i = 0; i <= samples; i += 1) {
+          const t = (i / samples) * span;
+          let v = 0;
+          for (let k = 0; k < 8; k += 1) {
+            if (amps[k] <= 0.0001) continue;
+            v += amps[k] * Math.sin(TAU * (k + 1) * base * t + (phases[k] * Math.PI) / 180);
+          }
+          waves.push(v);
+          if (Math.abs(v) > maxV) maxV = Math.abs(v);
+        }
+
+        const mid = h / 2;
+        const scale = (h * 0.38) / maxV;
+
+        if ($('#harm-show-lines').checked) {
+          const palette = ['rgba(34,211,238,0.4)', 'rgba(251,146,60,0.4)', 'rgba(167,139,250,0.4)', 'rgba(52,211,153,0.4)', 'rgba(190,242,100,0.35)', 'rgba(244,114,182,0.32)', 'rgba(147,197,253,0.32)', 'rgba(253,224,71,0.3)'];
+          for (let k = 0; k < 8; k += 1) {
+            if (amps[k] <= 0.02) continue;
+            ctx.strokeStyle = palette[k];
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            for (let i = 0; i <= samples; i += 1) {
+              const t = (i / samples) * span;
+              const y = mid - amps[k] * Math.sin(TAU * (k + 1) * base * t + (phases[k] * Math.PI) / 180) * scale;
+              if (i === 0) ctx.moveTo(0, y);
+              else ctx.lineTo((i / samples) * w, y);
+            }
+            ctx.stroke();
+          }
+        }
+
+        ctx.save();
+        ctx.strokeStyle = '#d9f99d';
+        ctx.lineWidth = 2.2;
+        ctx.lineJoin = 'round';
+        ctx.shadowColor = 'rgba(190, 242, 100, 0.5)';
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        for (let i = 0; i <= samples; i += 1) {
+          const x = (i / samples) * w;
+          const y = mid - waves[i] * scale;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function applyPreset(name) {
+        if (name === 'random') {
+          harm.amps = harm.amps.map((_, i) => {
+            if (i === 0) return 1;
+            return Math.pow(Math.random(), 1.7);
+          });
+        } else {
+          harm.amps = HARM_PRESETS[name].slice();
+        }
+        harm.phases = [0, 0, 0, 0, 0, 0, 0, 0];
+        harm.preset = name;
+        $$('#preset-chips .chip').forEach((c) => c.classList.toggle('active', c.dataset.preset === name));
+        $('#preset-tag').textContent = HARM_LABEL[name];
+        $('#harm-scope-note').textContent = name === 'saw'
+          ? 'Пила: все гармоники по 1/n — яркий синт'
+          : name === 'square'
+            ? 'Квадрат: только нечётные гармоники — ретро 8-бит'
+            : name === 'clarinet'
+              ? 'Кларнет: нечётные обертоны — «полый» тембр'
+              : 'Форма волны меняется вместе с ползунками';
+        syncHarmUI();
+        liveUpdateWave();
+        drawHarm();
+        if (harm.sustain) {
+          /* wave already updated */
+        } else {
+          harmPreview();
+        }
+        if (name === 'saw') unlockBadge('saw');
+        if (harm.amps[6] >= 0.3) unlockBadge('h7');
+        buzz(8);
+      }
+
+      function setBaseFreq(freq) {
+        harm.base = freq;
+        if (harm.osc && ac) harm.osc.frequency.setTargetAtTime(freq, ac.currentTime, 0.03);
+        syncHarmUI();
+        drawHarm();
+        if (!harm.sustain) harmPreview();
+      }
+
+      function toggleSustain() {
+        harm.sustain = !harm.sustain;
+        if (harm.sustain) {
+          harmStart();
+        } else {
+          harmStop(0.08);
+        }
+        syncHarmUI();
+      }
+
+      function cyclePhase(index) {
+        harm.phases[index] = (harm.phases[index] + 90) % 270;
+        if (harm.phases[index] === 270) harm.phases[index] = 0;
+        syncHarmUI();
+        liveUpdateWave();
+        drawHarm();
+      }
+
+      function shufflePhases() {
+        harm.phases = harm.phases.map(() => pick([0, 90, 180]));
+        harm.phaseMode = true;
+        syncHarmUI();
+        liveUpdateWave();
+        drawHarm();
+        $('#phase-insight').innerHTML = '<b>Фазы перемешаны.</b> Смотри: форма волны изменилась до неузнаваемости, а тембр на слух почти тот же — уши слышат набор частот, а не их сдвиг.';
+        unlockBadge('phase');
+      }
+
+      function bindHarm() {
+        const grid = $('#harm-grid');
+        grid.innerHTML = '';
+        for (let i = 0; i < 8; i += 1) {
+          const col = document.createElement('div');
+          col.className = 'hcol';
+          col.innerHTML =
+            `<div class="hval">0%</div>` +
+            `<div class="hslider" role="slider" tabindex="0" aria-label="${i + 1}-я гармоника" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-i="${i}">` +
+            `<div class="hfill"></div><div class="hknob"></div></div>` +
+            `<div class="hname"><b>${i + 1}f</b><small>${HARM_NAMES[i]}</small></div>` +
+            `<button class="phase-chip" type="button" data-phase="${i}">0°</button>`;
+          grid.appendChild(col);
+        }
+
+        let drag = null;
+
+        function valueFromEvent(event, el) {
+          const rect = el.getBoundingClientRect();
+          return clamp(1 - (event.clientY - rect.top) / rect.height, 0, 1);
+        }
+
+        grid.addEventListener('pointerdown', (event) => {
+          const slider = event.target.closest('.hslider');
+          if (!slider) return;
+          event.preventDefault();
+          audio();
+          drag = { id: event.pointerId, el: slider, index: Number(slider.dataset.i) };
+          try {
+            slider.setPointerCapture(event.pointerId);
+          } catch (err) {
+            /* ignore */
+          }
+          setHarmAmp(drag.index, valueFromEvent(event, slider));
+        });
+
+        grid.addEventListener('pointermove', (event) => {
+          if (!drag || drag.id !== event.pointerId) return;
+          event.preventDefault();
+          setHarmAmp(drag.index, valueFromEvent(event, drag.el));
+        });
+
+        function endDrag(event) {
+          if (!drag || (event && drag.id !== event.pointerId)) return;
+          drag = null;
+          if (!harm.sustain) harmPreview();
+        }
+        grid.addEventListener('pointerup', endDrag);
+        grid.addEventListener('pointercancel', endDrag);
+        grid.addEventListener('lostpointercapture', endDrag);
+
+        grid.addEventListener('keydown', (event) => {
+          const slider = event.target.closest('.hslider');
+          if (!slider) return;
+          const index = Number(slider.dataset.i);
+          const step = event.shiftKey ? 0.2 : 0.05;
+          if (event.key === 'ArrowUp' || event.key === 'ArrowRight') {
+            event.preventDefault();
+            setHarmAmp(index, harm.amps[index] + step);
+          } else if (event.key === 'ArrowDown' || event.key === 'ArrowLeft') {
+            event.preventDefault();
+            setHarmAmp(index, harm.amps[index] - step);
+          }
+        });
+
+        grid.addEventListener('click', (event) => {
+          const phase = event.target.closest('.phase-chip');
+          if (!phase) return;
+          cyclePhase(Number(phase.dataset.phase));
+        });
+
+        $$('#preset-chips .chip').forEach((chip) => {
+          chip.addEventListener('click', () => applyPreset(chip.dataset.preset));
+        });
+
+        $$('#base-note-chips .chip').forEach((chip) => {
+          chip.addEventListener('click', () => {
+            $$('#base-note-chips .chip').forEach((c) => c.classList.toggle('active', c === chip));
+            setBaseFreq(Number(chip.dataset.freq));
+          });
+        });
+
+        $('#harm-show-lines').addEventListener('change', drawHarm);
+        $('#harm-sustain').addEventListener('click', toggleSustain);
+        $('#phase-toggle').addEventListener('click', () => {
+          harm.phaseMode = !harm.phaseMode;
+          syncHarmUI();
+          $('#phase-insight').innerHTML = harm.phaseMode
+            ? '<b>Режим фазы включён.</b> Под каждым ползунком — фаза гармоники. Тапай, чтобы переключить 0° / 90° / 180°.'
+            : '<b>Фаза</b> не слышна сама по себе, но меняет форму волны. Включи и сравни на слух.';
+          drawHarm();
+        });
+        $('#phase-shuffle').addEventListener('click', shufflePhases);
+
+        syncHarmUI();
+        drawHarm();
+      }
+
+      /* ================= Games framework ================= */
+      const GAME_INFO = {
+        step: { title: 'Тон или полутон?', card: 'Тон или полутон?' },
+        interval: { title: 'Поймай интервал', card: 'Поймай интервал' },
+        harmonic: { title: 'Угадай гармонику', card: 'Угадай гармонику' },
+        unison: { title: 'Настрой в унисон', card: 'Настрой в унисон' },
+      };
+
+      const game = {
+        type: null,
+        mode: 'challenge',
+        active: false,
+        finished: false,
+        qIndex: 0,
+        total: 8,
+        correct: 0,
+        answered: false,
+        selection: null,
+        current: null,
+        token: 0,
+      };
+
+      const shuffle = (arr) => {
+        const a = arr.slice();
+        for (let i = a.length - 1; i > 0; i -= 1) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+      };
+      const pickN = (arr, n) => shuffle(arr).slice(0, n);
+
+      function setMode(mode) {
+        game.mode = mode;
+        $$('#mode-seg .seg-btn').forEach((b) => b.classList.toggle('active', b.dataset.mode === mode));
+        $('#mode-tag').textContent = mode === 'challenge' ? 'Челлендж' : 'Дзен';
+        $('#mode-desc').textContent = mode === 'challenge'
+          ? 'Челлендж: 8 вопросов, серия, очки и комбо ×2 / ×3.'
+          : 'Дзен: без давления и потери жизней. Ошибки просто показывают правильный ответ.';
+        buzz(8);
+      }
+
+      function addAction(label, cls, handler) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `btn ${cls || ''}`.trim();
+        btn.textContent = label;
+        btn.addEventListener('click', handler);
+        $('#gp-actions').appendChild(btn);
+        return btn;
+      }
+
+      function clearActions() {
+        $('#gp-actions').innerHTML = '';
+      }
+
+      function updateGameChrome() {
+        const total = game.type === 'unison' ? (game.mode === 'challenge' ? 5 : '∞') : (game.mode === 'challenge' ? game.total : '∞');
+        const current = game.type === 'unison' ? game.correct + 1 : game.qIndex + 1;
+        $('#gp-progress').textContent = game.mode === 'zen' ? `${current} · дзен` : `${current} / ${total}`;
+        const pct = game.mode === 'zen' || game.type === 'unison'
+          ? (game.mode === 'challenge' ? (game.correct / 5) * 100 : 0)
+          : ((game.qIndex + (game.answered ? 1 : 0)) / game.total) * 100;
+        $('#gp-barfill').style.width = `${clamp(pct, 0, 100)}%`;
+        $('#gp-streak').innerHTML = `<span aria-hidden="true">🔥</span> ${save.streak}`;
+      }
+
+      function refreshGameCards() {
+        $$('#game-cards .game-card').forEach((card) => {
+          const type = card.dataset.game;
+          const st = save.stats[type] || { a: 0, c: 0 };
+          const meta = card.querySelector('.gc-meta');
+          if (!meta) return;
+          if (!st.a) {
+            meta.textContent = 'ещё не играл';
+          } else {
+            const acc = Math.round((st.c / st.a) * 100);
+            meta.textContent = `${acc}% · ${st.c}/${st.a}`;
+          }
+        });
+      }
+
+      function showPlay() {
+        $('#game-menu').hidden = true;
+        $('#game-play').hidden = false;
+        $('#gp-title').textContent = GAME_INFO[game.type].title;
+      }
+
+      function showMenu() {
+        $('#game-play').hidden = true;
+        $('#game-menu').hidden = false;
+        refreshGameCards();
+      }
+
+      function startGame(type) {
+        audio();
+        stopUnison();
+        game.type = type;
+        game.active = true;
+        game.finished = false;
+        game.qIndex = 0;
+        game.correct = 0;
+        game.answered = false;
+        game.selection = null;
+        game.total = 8;
+        game.token += 1;
+        showPlay();
+        if (type === 'unison') {
+          game.total = 5;
+          startUnison();
+        } else {
+          askQuestion();
+        }
+        try {
+          $('#game-play').scrollIntoView({ block: 'nearest' });
+        } catch (err) {
+          /* ignore */
+        }
+      }
+
+      function askQuestion() {
+        game.answered = false;
+        game.selection = null;
+        game.current = generateQuestion(game.type, game.qIndex);
+        const st = save.stats[game.type];
+        if (st) {
+          st.a += 1;
+          persist();
+        }
+        renderQuestion();
+        updateGameChrome();
+      }
+
+      function goNext() {
+        if (game.mode === 'challenge' && game.type !== 'unison' && game.qIndex + 1 >= game.total) {
+          finishRound();
+          return;
+        }
+        game.qIndex += 1;
+        askQuestion();
+      }
+
+      function finishRound() {
+        stopUnison();
+        const total = game.total;
+        const correct = game.correct;
+        const acc = Math.round((correct / total) * 100);
+        game.active = false;
+        game.finished = true;
+        $('#gp-progress').textContent = `${total} / ${total}`;
+        $('#gp-barfill').style.width = '100%';
+        $('#gp-body').innerHTML =
+          `<p class="gp-question">Раунд завершён 🎉<small>${correct} из ${total} верно · точность ${acc}%</small></p>`;
+        $('#gp-feedback').className = `gp-feedback ${acc >= 60 ? 'ok' : ''}`;
+        $('#gp-feedback').textContent = acc >= 80
+          ? 'Отличный слух! Серия растёт — попробуй следующий раунд.'
+          : 'Хорошая тренировка. Ещё раунд — и станет заметно легче.';
+        clearActions();
+        addAction('Ещё раунд', 'primary', () => startGame(game.type));
+        addAction('К играм', 'ghost', () => exitToMenu());
+        chime(true);
+        refreshGameCards();
+      }
+
+      function exitToMenu() {
+        stopUnison();
+        game.active = false;
+        game.token += 1;
+        showMenu();
+        updateHUD();
+        refreshGameCards();
+      }
+
+      function renderQuestion() {
+        const q = game.current;
+        const body = $('#gp-body');
+        $('#gp-feedback').textContent = '';
+        $('#gp-feedback').className = 'gp-feedback';
+        clearActions();
+
+        const mini = q.mini ? '<div class="mini-kb" id="mini-kb" aria-hidden="true"></div>' : '';
+        body.innerHTML =
+          `<p class="gp-question">${q.prompt}${q.sub ? `<small>${q.sub}</small>` : ''}</p>` +
+          `<div class="answer-grid${q.options.length === 2 ? '' : ''}" id="answer-grid">` +
+          q.options.map((o) => `<button class="answer-btn" type="button" data-key="${o.key}">${o.label}${o.sub ? `<small>${o.sub}</small>` : ''}</button>`).join('') +
+          `</div>` + mini;
+
+        if (q.mini) buildMiniKeyboard();
+
+        $$('#answer-grid .answer-btn').forEach((btn) => {
+          btn.addEventListener('click', () => onAnswerTap(btn));
+        });
+
+        addAction('Повторить звук', 'ghost', () => q.playQuestion());
+        if (q.needsConfirm) addAction('Ответить', 'primary', () => confirmSelection());
+
+        q.playQuestion();
+      }
+
+      function onAnswerTap(btn) {
+        const q = game.current;
+        if (!q) return;
+        const key = btn.dataset.key;
+        if (game.answered) {
+          if (q.previewOption) q.previewOption(key);
+          return;
+        }
+        if (q.needsConfirm) {
+          game.selection = key;
+          $$('#answer-grid .answer-btn').forEach((b) => b.classList.toggle('selected', b === btn));
+          if (q.previewOption) q.previewOption(key);
+          return;
+        }
+        submitAnswer(key === q.correctKey, key);
+      }
+
+      function confirmSelection() {
+        const q = game.current;
+        if (!q) return;
+        if (!game.selection) {
+          showToast('Сначала выбери вариант — можно послушать каждый');
+          return;
+        }
+        submitAnswer(game.selection === q.correctKey, game.selection);
+      }
+
+      function submitAnswer(isCorrect, chosenKey) {
+        if (game.answered) return;
+        const q = game.current;
+        game.answered = true;
+
+        let gain = 0;
+        if (isCorrect) {
+          game.correct += 1;
+          save.streak += 1;
+          save.bestStreak = Math.max(save.bestStreak, save.streak);
+          const mult = save.streak >= 5 ? 3 : save.streak >= 3 ? 2 : 1;
+          gain = (game.mode === 'zen' ? 6 : 10) * mult;
+          addXP(gain);
+          if (save.streak >= 3) unlockBadge('streak3');
+          if (save.streak >= 5) unlockBadge('streak5');
+          if (game.type === 'step') unlockBadge('first');
+          chime(true);
+          buzz(15);
+        } else {
+          if (game.mode === 'challenge') save.streak = 0;
+          chime(false);
+          buzz(25);
+        }
+
+        const st = save.stats[game.type];
+        if (st && isCorrect) st.c += 1;
+        updateHUD();
+        persist();
+
+        const correctBtn = $(`#answer-grid .answer-btn[data-key="${q.correctKey}"]`);
+        $$('#answer-grid .answer-btn').forEach((b) => {
+          if (b === correctBtn) b.classList.add('correct');
+          if (!isCorrect && b.dataset.key === chosenKey) b.classList.add('wrong');
+        });
+        if (correctBtn) correctBtn.classList.add('correct');
+
+        if (q.mini) {
+          buildMiniKeyboard();
+          highlightMini(q.mini.baseStep, q.mini.targetStep);
+        }
+
+        const fb = $('#gp-feedback');
+        if (isCorrect) {
+          fb.className = 'gp-feedback ok';
+          fb.innerHTML = `<b>Верно!</b> +${gain} XP${gain > 10 ? ' · комбо' : ''}. ${q.explain}`;
+        } else {
+          fb.className = 'gp-feedback no';
+          fb.innerHTML = `<b>Правильно: ${q.correctLabel}.</b> ${q.explain}`;
+        }
+
+        clearActions();
+        const last = game.mode === 'challenge' && game.type !== 'unison' && game.qIndex + 1 >= game.total;
+        addAction(last ? 'Итоги' : 'Дальше', 'primary', () => (last ? finishRound() : goNext()));
+        addAction('Услышать ответ', 'ghost', () => q.playCorrect());
+        addAction('Повторить звук', 'ghost', () => q.playQuestion());
+        updateGameChrome();
+        updateHUD();
+        refreshGameCards();
+      }
+
+      /* ---- Mini keyboard (C4..C5) ---- */
+      function buildMiniKeyboard() {
+        const wrap = $('#mini-kb');
+        if (!wrap) return;
+        wrap.innerHTML = '';
+        WHITE_STEPS.forEach((step) => {
+          const d = document.createElement('div');
+          d.className = 'mk';
+          d.dataset.step = String(step);
+          wrap.appendChild(d);
+        });
+        BLACK_STEPS.forEach(({ step, after }) => {
+          const d = document.createElement('div');
+          d.className = 'mkb';
+          d.dataset.step = String(step);
+          d.style.left = `calc(${(((after + 1) / 8) * 100).toFixed(3)}% - 4.2%)`;
+          wrap.appendChild(d);
+        });
+      }
+
+      function highlightMini(baseStep, targetStep) {
+        $$('#mini-kb .mk, #mini-kb .mkb').forEach((el) => {
+          const s = Number(el.dataset.step);
+          el.classList.toggle('base', s === baseStep);
+          el.classList.toggle('target', s === targetStep);
+        });
+      }
+
+      /* ---- Game 1: tone or semitone ---- */
+      function genStep(qi) {
+        const level = game.mode === 'zen' ? (qi < 3 ? 0 : qi < 8 ? 1 : 2) : (qi < 2 ? 0 : qi < 5 ? 1 : 2);
+        const base = randInt(57, 72);
+        let step;
+        let dir;
+        let options;
+        let correctKey;
+        let correctLabel;
+        let prompt;
+        let sub;
+        let explain;
+
+        if (level === 0) {
+          step = randInt(1, 12);
+          dir = Math.random() < 0.5 ? 1 : -1;
+          options = [
+            { key: 'up', label: 'Выше' },
+            { key: 'down', label: 'Ниже' },
+          ];
+          correctKey = dir > 0 ? 'up' : 'down';
+          correctLabel = dir > 0 ? 'Выше' : 'Ниже';
+          prompt = 'Вторая нота выше или ниже?';
+          sub = 'Две ноты подряд. Слушай направление.';
+          explain = dir > 0
+            ? `Вторая нота выше на ${step} полутон(ов).`
+            : `Вторая нота ниже на ${step} полутон(ов).`;
+        } else if (level === 1) {
+          step = pick([1, 2]);
+          dir = Math.random() < 0.5 ? 1 : -1;
+          options = [
+            { key: '1', label: 'Полутон', sub: '1 шаг' },
+            { key: '2', label: 'Тон', sub: '2 шага' },
+          ];
+          correctKey = String(step);
+          correctLabel = step === 1 ? 'Полутон' : 'Тон';
+          prompt = 'Это полутон или тон?';
+          sub = 'Слушай две ноты и сравни расстояние.';
+          explain = step === 1
+            ? 'Полутон — соседняя клавиша, частота выше примерно на 6%.'
+            : 'Тон — два полутона, самый обычный шаг в гамме.';
+        } else {
+          step = pick([2, 7, 12]);
+          dir = 1;
+          options = [
+            { key: '2', label: 'Тон', sub: '+2' },
+            { key: '7', label: 'Квинта', sub: '+7' },
+            { key: '12', label: 'Октава', sub: '+12' },
+          ];
+          correctKey = String(step);
+          correctLabel = step === 2 ? 'Тон' : step === 7 ? 'Квинта' : 'Октава';
+          prompt = 'Какой это шаг?';
+          sub = 'Тон, квинта или октава?';
+          explain = step === 2
+            ? 'Тон — 2 полутона, мягкий шаг.'
+            : step === 7
+              ? 'Квинта — 7 полутонов, частота выше примерно в 1.5 раза.'
+              : 'Октава — 12 полутонов, частота ровно ×2.';
+        }
+
+        const midiA = base;
+        const midiB = base + dir * step;
+        const fA = midiToFreq(midiA);
+        const fB = midiToFreq(midiB);
+
+        return {
+          options,
+          correctKey,
+          correctLabel,
+          prompt,
+          sub,
+          explain,
+          playQuestion: () => {
+            audio();
+            playTone(fA, { dur: 0.42, gain: 0.15, type: 'triangle' });
+            playTone(fB, { at: 0.5, dur: 0.46, gain: 0.15, type: 'triangle' });
+          },
+          playCorrect: () => {
+            audio();
+            playTone(fA, { dur: 0.42, gain: 0.15, type: 'triangle' });
+            playTone(fB, { at: 0.5, dur: 0.5, gain: 0.15, type: 'triangle' });
+          },
+        };
+      }
+
+      /* ---- Game 2: catch the interval ---- */
+      const INTERVAL_LABEL = {
+        1: { label: 'Полутон', sub: '+1' },
+        2: { label: 'Тон', sub: '+2' },
+        3: { label: 'Малая терция', sub: '+3' },
+        4: { label: 'Большая терция', sub: '+4' },
+        7: { label: 'Квинта', sub: '+7' },
+        12: { label: 'Октава', sub: '+12' },
+      };
+
+      function genInterval(qi) {
+        const level = game.mode === 'zen' ? (qi < 3 ? 0 : qi < 8 ? 1 : 2) : (qi < 2 ? 0 : qi < 5 ? 1 : 2);
+        let pool;
+        if (level === 0) pool = [1, 2];
+        else if (level === 1) pool = [1, 2, 7];
+        else pool = [1, 2, 3, 4, 7, 12];
+
+        const correct = pick(pool);
+        let keys;
+        if (level === 2) {
+          keys = shuffle([correct, ...pickN(pool.filter((s) => s !== correct), 3)]);
+        } else {
+          keys = pool.slice();
+        }
+        keys.sort((a, b) => a - b);
+
+        const base = randInt(60, 72 - correct);
+        const fA = midiToFreq(base);
+        const fB = midiToFreq(base + correct);
+        const ratio = fB / fA;
+
+        return {
+          options: keys.map((s) => ({ key: String(s), label: INTERVAL_LABEL[s].label, sub: INTERVAL_LABEL[s].sub })),
+          correctKey: String(correct),
+          correctLabel: INTERVAL_LABEL[correct].label,
+          prompt: 'Какой интервал между нотами?',
+          sub: 'Сначала нижняя нота, потом верхняя. Можно повторить.',
+          explain: `${INTERVAL_LABEL[correct].label}: ${correct} полутон(ов), частота ${fmtHz(fA)} → ${fmtHz(fB)} Гц (×${ratio.toFixed(2)}).`,
+          mini: { baseStep: base - 60, targetStep: base + correct - 60 },
+          playQuestion: () => {
+            audio();
+            playTone(fA, { dur: 0.44, gain: 0.15, type: 'triangle' });
+            playTone(fB, { at: 0.5, dur: 0.5, gain: 0.15, type: 'triangle' });
+          },
+          playCorrect: () => {
+            audio();
+            playTone(fA, { dur: 0.44, gain: 0.15, type: 'triangle' });
+            playTone(fB, { at: 0.5, dur: 0.55, gain: 0.15, type: 'triangle' });
+          },
+        };
+      }
+
+      /* ---- Game 3: guess the harmonic ---- */
+      const HARM_GAME_LABEL = {
+        2: { label: '2f · октава' },
+        3: { label: '3f · квинта+окт' },
+        4: { label: '4f · 2 октавы' },
+        5: { label: '5f · терция' },
+      };
+
+      function playBasePlus(baseFreq, harmonic, dur) {
+        audio();
+        playTone(baseFreq, { dur, gain: 0.15, type: 'sine' });
+        playTone(baseFreq * harmonic, { dur, gain: 0.1, type: 'sine' });
+      }
+
+      function genHarmonic(qi) {
+        const level = game.mode === 'zen' ? (qi < 4 ? 0 : 1) : (qi < 4 ? 0 : 1);
+        const choices = level === 0 ? [2, 3, 4] : [2, 3, 4, 5];
+        const correct = pick(choices);
+        const baseFreq = pick([110, 130.81, 146.83]);
+
+        return {
+          options: choices.map((h) => ({ key: String(h), label: HARM_GAME_LABEL[h].label })),
+          correctKey: String(correct),
+          correctLabel: HARM_GAME_LABEL[correct].label,
+          prompt: 'Какую гармонику подмешали?',
+          sub: 'Сначала базовый тон, затем он же с обертоном. Тапни вариант, чтобы сравнить, потом «Ответить».',
+          needsConfirm: true,
+          explain: `Это ${correct}-я гармоника: её частота ровно в ${correct} раза выше основного тона.`,
+          playQuestion: () => playBasePlus(baseFreq, correct, 1.3),
+          previewOption: (key) => playBasePlus(baseFreq, Number(key), 0.9),
+          playCorrect: () => playBasePlus(baseFreq, correct, 1.3),
+        };
+      }
+
+      function generateQuestion(type, qi) {
+        if (type === 'step') return genStep(qi);
+        if (type === 'interval') return genInterval(qi);
+        return genHarmonic(qi);
+      }
+
+      /* ---- Game 4: tune to unison ---- */
+      const uni = {
+        target: 380,
+        player: 400,
+        won: false,
+        lastAbs: null,
+        oscT: null,
+        oscP: null,
+        gT: null,
+        gP: null,
+        raf: null,
+      };
+
+      function stopUnisonAudio() {
+        if (!uni.oscT && !uni.oscP) return;
+        const c = ac;
+        const oscT = uni.oscT;
+        const oscP = uni.oscP;
+        const gT = uni.gT;
+        const gP = uni.gP;
+        uni.oscT = null;
+        uni.oscP = null;
+        uni.gT = null;
+        uni.gP = null;
+        if (c) {
+          const t = c.currentTime;
+          [gT, gP].forEach((g) => {
+            if (!g) return;
+            try {
+              g.gain.cancelScheduledValues(t);
+              g.gain.setTargetAtTime(0.0001, t, 0.04);
+            } catch (err) {
+              /* ignore */
+            }
+          });
+        }
+        setTimeout(() => {
+          [oscT, oscP].forEach((o) => {
+            try {
+              o && o.stop();
+            } catch (err) {
+              /* ignore */
+            }
+          });
+          [gT, gP].forEach((g) => {
+            try {
+              g && g.disconnect();
+            } catch (err) {
+              /* ignore */
+            }
+          });
+        }, 320);
+      }
+
+      function stopUnison() {
+        if (uni.raf) cancelAnimationFrame(uni.raf);
+        uni.raf = null;
+        stopUnisonAudio();
+      }
+
+      function startUnisonAudio() {
+        const c = audio();
+        if (!c || !comp) return;
+        stopUnisonAudio();
+        const t = c.currentTime;
+        const oscT = c.createOscillator();
+        const oscP = c.createOscillator();
+        const gT = c.createGain();
+        const gP = c.createGain();
+        oscT.type = 'sine';
+        oscP.type = 'sine';
+        oscT.frequency.value = uni.target;
+        oscP.frequency.value = uni.player;
+        gT.gain.setValueAtTime(0.0001, t);
+        gP.gain.setValueAtTime(0.0001, t);
+        gT.gain.exponentialRampToValueAtTime(0.11, t + 0.06);
+        gP.gain.exponentialRampToValueAtTime(0.11, t + 0.06);
+        oscT.connect(gT);
+        gT.connect(comp);
+        oscP.connect(gP);
+        gP.connect(comp);
+        oscT.start(t);
+        oscP.start(t);
+        uni.oscT = oscT;
+        uni.oscP = oscP;
+        uni.gT = gT;
+        uni.gP = gP;
+      }
+
+      function centsOf(player, target) {
+        return 1200 * Math.log2(player / target);
+      }
+
+      function startUnison() {
+        game.qIndex = 0;
+        game.correct = 0;
+        game.answered = false;
+        game.active = true;
+        game.finished = false;
+        showPlay();
+        $('#gp-title').textContent = GAME_INFO.unison.title;
+        newUnisonTarget();
+      }
+
+      function newUnisonTarget() {
+        audio();
+        uni.won = false;
+        uni.lastAbs = null;
+        uni.target = 330 + Math.random() * 100;
+        const offset = (14 + Math.random() * 18) * (Math.random() < 0.5 ? -1 : 1);
+        uni.player = clamp(uni.target + offset, 300, 460);
+        game.answered = false;
+        const st = save.stats.unison;
+        if (st) {
+          st.a += 1;
+          persist();
+        }
+        buildUnisonUI();
+        startUnisonAudio();
+        updateGameChrome();
+        $('#gp-feedback').textContent = '';
+        $('#gp-feedback').className = 'gp-feedback';
+        clearActions();
+        addAction('Выйти', 'ghost', () => exitToMenu());
+        if (!uni.raf) {
+          uni.raf = requestAnimationFrame(drawUnisonLoop);
+        }
+        updateUnisonReadout(uni.player, true);
+        drawUnison();
+        buzz(8);
+      }
+
+      function buildUnisonUI() {
+        $('#gp-body').innerHTML =
+          `<p class="gp-question">Сведи свой тон с целью<small>Чем ближе частоты, тем медленнее биения. Победа — в допуске ±10 центов.</small></p>` +
+          `<div class="tune-readout">` +
+          `<div class="tune-cents"><span id="uni-cents">—</span><small id="uni-hint">цель скрыта · двигай ползунок</small></div>` +
+          `<span class="warm-pill" id="uni-warm">Ищи</span>` +
+          `</div>` +
+          `<div class="scope-wrap" style="margin-bottom: 10px"><canvas id="uni-canvas" aria-label="Осциллограф: биения двух тонов"></canvas></div>` +
+          `<div class="freq-slider-wrap">` +
+          `<button class="step-btn" type="button" id="uni-down" aria-label="Понизить частоту">−</button>` +
+          `<input type="range" id="uni-range" min="300" max="460" step="0.05" value="${uni.player.toFixed(2)}" aria-label="Частота твоего тона" />` +
+          `<button class="step-btn" type="button" id="uni-up" aria-label="Повысить частоту">+</button>` +
+          `</div>` +
+          `<div class="scope-foot"><span>Биения — это разница частот</span><span class="mono" id="uni-player">${uni.player.toFixed(2)} Гц</span></div>`;
+
+        const range = $('#uni-range');
+        range.addEventListener('input', () => setUnisonPlayer(Number(range.value)));
+        $('#uni-down').addEventListener('click', () => setUnisonPlayer(uni.player - 0.2));
+        $('#uni-up').addEventListener('click', () => setUnisonPlayer(uni.player + 0.2));
+      }
+
+      function updateUnisonReadout(freq, reset) {
+        const cents = centsOf(freq, uni.target);
+        const abs = Math.abs(cents);
+        const centsEl = $('#uni-cents');
+        const warm = $('#uni-warm');
+        const hint = $('#uni-hint');
+        if (!centsEl) return;
+        centsEl.textContent = `${cents > 0 ? '+' : ''}${cents.toFixed(1)} цента`;
+        centsEl.style.color = abs <= 10 ? '#bef264' : abs <= 30 ? '#fb923c' : '#93c5fd';
+
+        if (abs <= 10) {
+          warm.textContent = 'В унисоне!';
+          warm.className = 'warm-pill hot';
+          if (hint) hint.textContent = 'в допуске ±10 центов';
+        } else if (reset || uni.lastAbs === null) {
+          warm.textContent = 'Ищи';
+          warm.className = 'warm-pill';
+          if (hint) hint.textContent = 'цель скрыта · двигай ползунок';
+        } else if (abs < uni.lastAbs - 0.4) {
+          warm.textContent = 'Теплее';
+          warm.className = 'warm-pill warm';
+        } else if (abs > uni.lastAbs + 0.4) {
+          warm.textContent = 'Холоднее';
+          warm.className = 'warm-pill cold';
+        }
+        uni.lastAbs = abs;
+      }
+
+      function setUnisonPlayer(freq) {
+        const next = clamp(freq, 300, 460);
+        const cents = centsOf(next, uni.target);
+        const abs = Math.abs(cents);
+        if (!uni.won && uni.lastAbs !== null && abs <= 10 && Math.abs(centsOf(uni.player, uni.target)) > 10) {
+          uni.player = next;
+          applyPlayerFreq();
+          updateUnisonReadout(next, false);
+          unisonWin(cents);
+          return;
+        }
+        uni.player = next;
+        applyPlayerFreq();
+        updateUnisonReadout(next, false);
+        const range = $('#uni-range');
+        if (range) range.value = String(next.toFixed(2));
+        const playerEl = $('#uni-player');
+        if (playerEl) playerEl.textContent = `${next.toFixed(2)} Гц`;
+        if (uni.won && Math.abs(cents) <= 3) unlockBadge('sniper');
+      }
+
+      function applyPlayerFreq() {
+        if (uni.oscP && ac) {
+          uni.oscP.frequency.setTargetAtTime(uni.player, ac.currentTime, 0.03);
+        }
+      }
+
+      function unisonWin(cents) {
+        if (uni.won) return;
+        uni.won = true;
+        game.answered = true;
+        game.correct += 1;
+        save.streak += 1;
+        save.bestStreak = Math.max(save.bestStreak, save.streak);
+        const mult = save.streak >= 5 ? 3 : save.streak >= 3 ? 2 : 1;
+        const gain = (game.mode === 'zen' ? 8 : 12) * mult;
+        addXP(gain);
+        const st = save.stats.unison;
+        if (st) st.c += 1;
+        updateHUD();
+        persist();
+        unlockBadge('unison');
+        if (Math.abs(cents) <= 3) unlockBadge('sniper');
+        chime(true);
+        buzz(18);
+
+        const fb = $('#gp-feedback');
+        fb.className = 'gp-feedback ok';
+        fb.innerHTML = `<b>В унисон!</b> ${Math.abs(cents).toFixed(1)} цента от цели. +${gain} XP. ${Math.abs(cents) <= 3 ? 'Снайперский слух!' : 'Можно ещё точнее — до ±3 центов за бейджем.'}`;
+
+        updateGameChrome();
+        clearActions();
+        if (game.mode === 'challenge' && game.correct >= game.total) {
+          finishRound();
+          return;
+        }
+        addAction('Новая цель', 'primary', () => newUnisonTarget());
+        addAction('Выйти', 'ghost', () => exitToMenu());
+      }
+
+      function drawUnisonLoop() {
+        if (!game.active || game.type !== 'unison' || $('#panel-games').classList.contains('active') === false) {
+          uni.raf = null;
+          return;
+        }
+        drawUnison();
+        uni.raf = requestAnimationFrame(drawUnisonLoop);
+      }
+
+      function drawUnison() {
+        const canvas = $('#uni-canvas');
+        if (!canvas) return;
+        const { ctx, w, h } = fitCanvas(canvas);
+        ctx.clearRect(0, 0, w, h);
+        drawGrid(ctx, w, h, 8, 4);
+
+        const t0 = ac ? ac.currentTime : performance.now() / 1000;
+        const span = 0.5;
+        const samples = Math.max(180, Math.round(w * 1.5));
+        const mid = h / 2;
+        const amp = h * 0.34;
+        const fT = uni.target;
+        const fP = uni.player;
+
+        ctx.strokeStyle = 'rgba(34, 211, 238, 0.35)';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        for (let i = 0; i <= samples; i += 1) {
+          const t = t0 + (i / samples) * span;
+          const y = mid - Math.sin(TAU * fT * t) * amp * 0.45;
+          if (i === 0) ctx.moveTo(0, y);
+          else ctx.lineTo((i / samples) * w, y);
+        }
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(251, 146, 60, 0.35)';
+        ctx.beginPath();
+        for (let i = 0; i <= samples; i += 1) {
+          const t = t0 + (i / samples) * span;
+          const y = mid - Math.sin(TAU * fP * t) * amp * 0.45;
+          if (i === 0) ctx.moveTo(0, y);
+          else ctx.lineTo((i / samples) * w, y);
+        }
+        ctx.stroke();
+
+        ctx.save();
+        ctx.strokeStyle = '#d9f99d';
+        ctx.lineWidth = 2.2;
+        ctx.lineJoin = 'round';
+        ctx.shadowColor = 'rgba(190, 242, 100, 0.5)';
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        for (let i = 0; i <= samples; i += 1) {
+          const t = t0 + (i / samples) * span;
+          const v = (Math.sin(TAU * fT * t) + Math.sin(TAU * fP * t)) * 0.5;
+          const y = mid - v * amp;
+          if (i === 0) ctx.moveTo(0, y);
+          else ctx.lineTo((i / samples) * w, y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function bindGames() {
+        $$('#mode-seg .seg-btn').forEach((btn) => {
+          btn.addEventListener('click', () => setMode(btn.dataset.mode));
+        });
+        $$('#game-cards .game-card').forEach((card) => {
+          card.addEventListener('click', () => startGame(card.dataset.game));
+        });
+        $('#gp-exit').addEventListener('click', () => {
+          stopUnison();
+          game.active = false;
+          game.token += 1;
+          showMenu();
+        });
+        refreshGameCards();
+      }
+
+      /* ================= Progress panel ================= */
+      const STAT_NAMES = {
+        step: 'Тон или полутон?',
+        interval: 'Поймай интервал',
+        harmonic: 'Угадай гармонику',
+        unison: 'Настрой в унисон',
+      };
+
+      function renderProgress() {
+        const info = levelInfo();
+        $('#level-name').textContent = `Ур. ${info.index + 1} — ${info.cur.name}`;
+        $('#level-sub').textContent = info.next
+          ? `До следующего уровня: ${Math.max(0, info.next.xp - save.xp)} XP`
+          : 'Максимальный уровень — продолжай слушать!';
+        $('#level-xp').textContent = `${save.xp} XP`;
+        $('#xp-fill').style.width = `${info.pct}%`;
+        $('#xp-bar').setAttribute('aria-valuenow', String(Math.round(info.pct)));
+        $('#xp-left').textContent = `${save.xp} XP`;
+        $('#xp-right').textContent = info.next ? `${info.next.xp} XP` : 'MAX';
+
+        $('#badge-grid').innerHTML = BADGES.map((b) => {
+          const on = !!save.badges[b.id];
+          return (
+            `<div class="badge${on ? ' on' : ''}">` +
+            `<span class="b-icon" aria-hidden="true">${b.icon}</span>` +
+            `<div class="b-body"><b>${b.title}</b><small>${on ? 'получено' : b.hint}</small></div>` +
+            `</div>`
+          );
+        }).join('');
+        $('#badge-count').textContent = `${Object.keys(save.badges).length} / ${BADGES.length}`;
+
+        let totalA = 0;
+        $('#stat-list').innerHTML = Object.keys(STAT_NAMES).map((key) => {
+          const st = save.stats[key] || { a: 0, c: 0 };
+          totalA += st.a;
+          const acc = st.a ? Math.round((st.c / st.a) * 100) : 0;
+          const text = st.a ? `${acc}% · ${st.c}/${st.a}` : '—';
+          return (
+            `<div class="stat-row"><span>${STAT_NAMES[key]}</span><b>${text}</b>` +
+            `<div class="stat-bar"><i style="width: ${acc}%"></i></div></div>`
+          );
+        }).join('');
+        $('#stats-total').textContent = totalA ? `${totalA} ответов` : '0 ответов';
+      }
+
+      function resetProgress() {
+        if (!window.confirm('Сбросить XP, серию, бейджи и статистику на этом устройстве?')) return;
+        const muted = save.muted;
+        save = freshSave();
+        save.muted = muted;
+        persist();
+        updateHUD();
+        renderProgress();
+        refreshGameCards();
+        showToast('Прогресс сброшен — начинаем с чистого листа');
+      }
+
+      /* ================= Tabs & boot ================= */
+      const TABS = ['lab', 'harm', 'games', 'progress'];
+      let currentTab = 'lab';
+
+      function stopAudioForTab(tab) {
+        if (tab === 'lab') {
+          lab.token += 1;
+          releaseAllKeys();
+          lab.live = false;
+        } else if (tab === 'harm') {
+          harm.sustain = false;
+          harmStop(0.06);
+          syncHarmUI();
+        } else if (tab === 'games') {
+          stopUnison();
+          if (game.active || game.finished) {
+            game.active = false;
+            game.token += 1;
+            showMenu();
+          }
+        }
+      }
+
+      function switchTab(name) {
+        if (!TABS.includes(name) || name === currentTab) return;
+        stopAudioForTab(currentTab);
+        currentTab = name;
+
+        $$('.tab').forEach((btn) => {
+          const on = btn.dataset.tab === name;
+          btn.classList.toggle('active', on);
+          btn.setAttribute('aria-pressed', String(on));
+        });
+        $$('.panel').forEach((panel) => {
+          panel.classList.toggle('active', panel.id === `panel-${name}`);
+        });
+
+        save.tab = name;
+        persist();
+        try {
+          history.replaceState(null, '', `#${name}`);
+        } catch (err) {
+          /* file:// in some browsers */
+        }
+
+        if (name === 'lab') requestAnimationFrame(drawLab);
+        else if (name === 'harm') requestAnimationFrame(drawHarm);
+        else if (name === 'progress') renderProgress();
+        else if (name === 'games') refreshGameCards();
+      }
+
+      function init() {
+        updateHUD();
+        bindLab();
+        bindHarm();
+        bindGames();
+        renderProgress();
+
+        $('#mute-btn').addEventListener('click', () => {
+          save.muted = !save.muted;
+          if (!save.muted) audio();
+          applyMute();
+          updateHUD();
+          persist();
+          buzz(10);
+        });
+
+        $('#reset-btn').addEventListener('click', resetProgress);
+
+        $$('.tab').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            audio();
+            switchTab(btn.dataset.tab);
+          });
+        });
+
+        const hashTab = location.hash.replace('#', '');
+        const startTab = TABS.includes(hashTab) ? hashTab : TABS.includes(save.tab) ? save.tab : 'lab';
+        if (startTab !== 'lab') switchTab(startTab);
+
+        window.addEventListener('hashchange', () => {
+          const next = location.hash.replace('#', '');
+          if (TABS.includes(next) && next !== currentTab) switchTab(next);
+        });
+
+        document.addEventListener('pointerdown', () => {
+          audio();
+        }, { capture: true, passive: true });
+
+        if ('ResizeObserver' in window) {
+          const ro = new ResizeObserver(() => {
+            if (currentTab === 'lab') drawLab();
+            else if (currentTab === 'harm') drawHarm();
+          });
+          const labCanvas = $('#lab-canvas');
+          const harmCanvas = $('#harm-canvas');
+          if (labCanvas) ro.observe(labCanvas);
+          if (harmCanvas) ro.observe(harmCanvas);
+        }
+
+        window.addEventListener('resize', () => {
+          if (currentTab === 'lab') drawLab();
+          else if (currentTab === 'harm') drawHarm();
+        });
+        window.addEventListener('orientationchange', () => {
+          setTimeout(() => {
+            if (currentTab === 'lab') drawLab();
+            else if (currentTab === 'harm') drawHarm();
+          }, 250);
+        });
+
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) {
+            if (ac && ac.state === 'running') ac.suspend().catch(() => {});
+          } else if (ac && ac.state === 'suspended') {
+            ac.resume().catch(() => {});
+          }
+        });
+
+        requestAnimationFrame(() => {
+          drawLab();
+          drawHarm();
+        });
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>

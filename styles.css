@@ -2758,8 +2758,12 @@ body[data-theme='dark'] .photo-preview {
     order: 3;
     flex: 1 0 100%;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     margin-inline: 0;
+  }
+
+  .top-nav > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 
   .section-btn,
@@ -2773,10 +2777,39 @@ body[data-theme='dark'] .photo-preview {
   }
 }
 
+@media (min-width: 601px) and (max-width: 1130px) {
+  .topbar {
+    flex-wrap: wrap;
+    row-gap: 7px;
+  }
+
+  .topbar-actions {
+    order: 2;
+    margin-left: auto;
+  }
+
+  .top-nav {
+    order: 3;
+    flex: 1 0 100%;
+    display: flex;
+    justify-content: space-between;
+    margin-inline: 0;
+  }
+
+  .section-btn,
+  .top-nav-link {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 6px 8px;
+    font-size: 0.74rem;
+  }
+}
+
 @media (max-width: 420px) {
   .top-nav {
     gap: 0;
     padding: 2px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .section-btn,
