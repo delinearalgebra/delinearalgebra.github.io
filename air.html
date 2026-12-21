@@ -186,7 +186,7 @@
     /* ---------- Page & hero ---------- */
     .page {
       width: 100%;
-      max-width: 1120px;
+      max-width: 1280px;
       margin: 0 auto;
       padding: 0 28px 56px;
     }
@@ -824,7 +824,7 @@
     }
 
     .canvas-wrap {
-      height: clamp(380px, 66vh, 640px);
+      height: clamp(440px, 70vh, 700px);
     }
 
     .toolbar {
@@ -968,7 +968,7 @@
 
     @media (max-width: 699px) {
       .canvas-wrap {
-        height: clamp(360px, 56vh, 500px);
+        height: clamp(420px, 58vh, 560px);
       }
     }
 
@@ -1028,16 +1028,16 @@
         <canvas
           id="air-canvas"
           role="img"
-          aria-label="Динамик слева возбуждает воздух: молекулы колеблются, по трубе бегут сгущения и разрежения. Под трубой линейка в метрах, скобка длины волны и график давления."
+          aria-label="Динамик слева возбуждает воздух: одинаковые тёмные молекулы хаотически движутся, упруго сталкиваются и сгущаются в волнах; по трубе бегут сгущения и разрежения. Под трубой линейка в метрах, скобка длины волны и график давления."
         ></canvas>
       </div>
 
       <div class="toolbar">
         <div class="seg" role="group" aria-label="Режим возмущения">
-          <button class="btn" type="button" data-mode="tone" aria-pressed="true">тон</button>
-          <button class="btn" type="button" data-mode="hit" aria-pressed="false">удар</button>
-          <button class="btn" type="button" data-mode="double" aria-pressed="false">2 удара</button>
-          <button class="btn" type="button" data-mode="burst" aria-pressed="false">всплеск</button>
+          <button class="btn" type="button" data-mode="tone" aria-pressed="true" title="Непрерывный тон">тон</button>
+          <button class="btn" type="button" data-mode="hit" aria-pressed="false" title="Один толчок. Нажмите ещё раз — добавится ещё один удар">удар</button>
+          <button class="btn" type="button" data-mode="double" aria-pressed="false" title="Два толчка подряд. Повторное нажатие добавит ещё два">2 удара</button>
+          <button class="btn" type="button" data-mode="burst" aria-pressed="false" title="Три быстрых толчка. Повторное нажатие добавит ещё три">всплеск</button>
         </div>
         <div class="actions">
           <button class="btn" type="button" id="air-pause" aria-label="Пауза" title="Пауза">⏸</button>
@@ -1086,7 +1086,9 @@
       const DX = TUBE_L / N;
       const CFL = 0.5;
       const DT = (CFL * DX) / C_VIS;
-      const AMP_M = 0.05; // максимальное смещение диффузора, м (на экране)
+      const AMP_M = 0.05; // максимальное смещение диффузора в тоне, м (на экране)
+      const PUNCH_M = 0.085; // амплитуда толчка диффузора при размахе 1, м
+      const PUNCH_T = 0.3; // длительность одного толчка, с (один период давления)
       const F_MIN = 110;
       const F_MAX = 660;
       const REDUCE_MOTION = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -1134,19 +1136,19 @@
       /* ---------- Геометрия ---------- */
       function layout(w, h) {
         const compact = w < 700;
-        const padX = compact ? 14 : 28;
-        const speakerW = compact ? 40 : 54;
+        const padX = compact ? 14 : 26;
+        const speakerW = compact ? 42 : 58;
         const x0 = padX + speakerW + (compact ? 8 : 14);
         const x1 = w - padX;
-        const tubeTop = compact ? 40 : 52;
-        const tubeH = compact ? Math.min(150, h * 0.34) : Math.min(190, h * 0.32);
+        const tubeTop = compact ? 34 : 42;
+        const tubeH = compact ? Math.min(215, h * 0.35) : Math.min(280, h * 0.4);
         const tubeBot = tubeTop + tubeH;
         const rulerY = tubeBot + (compact ? 22 : 26);
         const bracketY = rulerY + (compact ? 20 : 22);
-        const plotTop = bracketY + (compact ? 36 : 42);
-        const plotBot = h - (compact ? 26 : 34);
+        const plotTop = bracketY + (compact ? 38 : 44);
+        const plotBot = h - (compact ? 24 : 34);
         const plotMid = (plotTop + plotBot) / 2;
-        const halfH = Math.max(16, Math.min((plotBot - plotTop) / 2 - 6, 80));
+        const halfH = Math.max(16, Math.min((plotBot - plotTop) / 2 - 6, compact ? 92 : 108));
         return {
           compact,
           padX,
@@ -1163,8 +1165,6 @@
           plotBot,
           plotMid,
           halfH,
-          rows: compact ? 3 : 4,
-          cols: compact ? 32 : 60,
         };
       }
 
@@ -1222,7 +1222,6 @@
       let accum = 0;
       let tonePhase = 0;
       let events = [];
-      let nextFire = Infinity;
 
       function resetField() {
         uPrev.fill(0);
@@ -1230,36 +1229,43 @@
         uNext.fill(0);
         events = [];
         tonePhase = 0;
-        nextFire = state.mode === 'tone' ? Infinity : simTime + 0.15;
+        part.acc = 0;
+        if (W && H) initParticles(layout(W, H));
       }
 
-      function addEvent(t0, cycles) {
-        const dur = Math.min(cycles / fVis(), cycles === 1 ? 1.2 : 1.5);
-        events.push({ t0, dur });
-        if (audio.on) playBurst(cycles, Math.max(0, t0 - simTime));
+      // Один «щелчок» диффузора: плавно вперёд и плавно назад за время T.
+      // Скорость (а значит, и давление) — ровно один период синусоиды.
+      function addPunch(t0, T, strength) {
+        events.push({ t0, T, strength });
+        if (audio.on) playBurst(1, Math.max(0, t0 - simTime));
       }
 
-      function fire(t) {
-        if (state.mode === 'hit') addEvent(t, 1);
-        else if (state.mode === 'double') {
-          addEvent(t, 1);
-          addEvent(t + 0.7, 1);
-        } else if (state.mode === 'burst') addEvent(t, 3);
-        nextFire = t + 2.6;
+      function trigger(kind) {
+        const t = simTime + 0.01;
+        if (kind === 'hit') {
+          addPunch(t, PUNCH_T, 1);
+        } else if (kind === 'double') {
+          addPunch(t, 0.26, 0.95);
+          addPunch(t + 0.52, 0.26, 0.95);
+        } else if (kind === 'burst') {
+          for (let k = 0; k < 3; k++) addPunch(t + k * 0.3, 0.24, 0.9);
+        }
       }
 
       function sourceAt() {
-        const A = state.amp * AMP_M;
-        if (state.mode === 'tone') return A * Math.sin(tonePhase);
+        if (state.mode === 'tone') return state.amp * AMP_M * Math.sin(tonePhase);
+        const A = state.amp * PUNCH_M;
         let s = 0;
-        const fv = fVis();
         for (let i = 0; i < events.length; i++) {
           const e = events[i];
           const local = simTime - e.t0;
-          if (local >= 0 && local <= e.dur) {
-            const env = 0.5 - 0.5 * Math.cos((TAU * local) / e.dur);
-            s += A * Math.sin(TAU * fv * local) * env;
-          }
+          if (local <= 0 || local >= e.T) continue;
+          const half = e.T * 0.5;
+          const raised =
+            local < half
+              ? 0.5 - 0.5 * Math.cos((Math.PI * local) / half)
+              : 0.5 + 0.5 * Math.cos((Math.PI * (local - half)) / half);
+          s += A * e.strength * (e.T / PUNCH_T) * raised;
         }
         return s;
       }
@@ -1268,9 +1274,17 @@
         simTime += DT;
         if (state.mode === 'tone') tonePhase += TAU * fVis() * DT;
 
+        // 4-й порядок точности по пространству внутри трубы (2-й — у границ)
         const c2 = CFL * CFL;
         for (let i = 1; i < NT; i++) {
-          const lap = u[i + 1] - 2 * u[i] + u[i - 1];
+          let lap;
+          if (i >= 2 && i <= NT - 2) {
+            lap =
+              (-u[i + 2] + 16 * u[i + 1] - 30 * u[i] + 16 * u[i - 1] - u[i - 2]) /
+              12;
+          } else {
+            lap = u[i + 1] - 2 * u[i] + u[i - 1];
+          }
           const half = 0.5 * SIGMA[i] * DT;
           uNext[i] = (2 * u[i] - (1 - half) * uPrev[i] + c2 * lap) / (1 + half);
         }
@@ -1283,9 +1297,9 @@
         u = uNext;
         uNext = tmp;
 
-        if (state.mode !== 'tone' && simTime >= nextFire) fire(simTime);
-
-        while (events.length && events[0].t0 + events[0].dur < simTime - 0.5) events.shift();
+        for (let i = events.length - 1; i >= 0; i--) {
+          if (events[i].t0 + events[i].T < simTime - 0.5) events.splice(i, 1);
+        }
       }
 
       function strainAt(i) {
@@ -1309,15 +1323,24 @@
         resetField();
         if (mode === 'tone') {
           if (audio.on) startTone();
-        } else if (audio.on) {
-          stopTone();
+        } else {
+          if (audio.on) stopTone();
+          trigger(mode);
         }
       }
 
       els.modes.forEach((btn) => {
         btn.addEventListener('click', () => {
+          const mode = btn.dataset.mode;
           if (!state.running) setRunning(true);
-          setMode(btn.dataset.mode);
+          if (mode === 'tone' || state.mode === 'tone') {
+            setMode(mode);
+          } else {
+            // В режиме толчков каждый клик добавляет новый удар без сброса газа
+            state.mode = mode;
+            els.modes.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+            trigger(mode);
+          }
         });
       });
 
@@ -1421,7 +1444,6 @@
             if (p && p.catch) p.catch(() => {});
           }
           if (state.mode === 'tone') startTone();
-          else nextFire = Math.min(nextFire, simTime + 0.1);
         } else {
           stopTone();
         }
@@ -1440,99 +1462,336 @@
         { passive: true }
       );
 
-      function hash(n, salt) {
-        const x = Math.sin(n * 127.1 + salt * 311.7) * 43758.5453;
-        return x - Math.floor(x);
+      /* ---------- Молекулы воздуха: жёсткие диски с упругими столкновениями ---------- */
+      const PHI = 0.27; // доля площади трубы, занятая молекулами
+      const THERMAL_V = 0.45; // среднеквадратичная тепловая скорость на экране, м/с
+      const P_STEP = 1 / 240; // шаг подшага молекул, с
+      const L_DOM = NT * DX; // видимая труба + скрытый буфер справа
+      const SPARK_LIFE = 0.13;
+
+      function makeBallSprite(radPx, dpr) {
+        const pad = 1.6;
+        const sizeCss = (radPx + pad) * 2;
+        const px = Math.max(4, Math.ceil(sizeCss * dpr));
+        const c = document.createElement('canvas');
+        c.width = px;
+        c.height = px;
+        const g = c.getContext('2d');
+        const s = px / sizeCss;
+        g.setTransform(s, 0, 0, s, 0, 0);
+        const cx = sizeCss / 2;
+        const cy = sizeCss / 2;
+        const R = radPx;
+        // Матовая тёмная сфера: тёплый блик сверху-слева и мягкий отсвет снизу
+        const grad = g.createRadialGradient(cx - R * 0.36, cy - R * 0.4, R * 0.04, cx + R * 0.04, cy + R * 0.06, R * 1.04);
+        grad.addColorStop(0, '#a39a88');
+        grad.addColorStop(0.16, '#655e52');
+        grad.addColorStop(0.42, '#2f2b25');
+        grad.addColorStop(0.74, '#171512');
+        grad.addColorStop(1, '#0b0a09');
+        g.fillStyle = grad;
+        g.beginPath();
+        g.arc(cx, cy, R, 0, TAU);
+        g.fill();
+        // мягкий рефлекс у нижнего края
+        const refl = g.createRadialGradient(cx + R * 0.3, cy + R * 0.45, 0, cx + R * 0.3, cy + R * 0.45, R * 0.75);
+        refl.addColorStop(0, 'rgba(255,253,248,0.16)');
+        refl.addColorStop(1, 'rgba(255,253,248,0)');
+        g.fillStyle = refl;
+        g.beginPath();
+        g.arc(cx, cy, R, 0, TAU);
+        g.fill();
+        // блик
+        g.fillStyle = 'rgba(255,253,248,0.42)';
+        g.beginPath();
+        g.ellipse(cx - R * 0.33, cy - R * 0.38, R * 0.21, R * 0.12, -0.7, 0, TAU);
+        g.fill();
+        return { canvas: c, sizeCss };
       }
 
-      /* ---------- Шарики с упругими столкновениями ---------- */
-      const BALL_K = 1600; // жёсткость «пружины» к волне, 1/с²
-      const BALL_D = 80; // затухание
-      const BALL_R = 0.32; // радиус в долях среднего шага
-      const BALL_E = 0.2; // упругость столкновения
-      const BALL_KICK = 0; // тепловой толчок, м/с за кадр
-      let bx = [];
-      let bv = [];
+      const part = {
+        n: 0,
+        ready: false,
+        x: null,
+        y: null,
+        vx: null,
+        vy: null,
+        rad: 0,
+        radPx: 0,
+        Hw: 0,
+        scale: 1,
+        dpr: 1,
+        acc: 0,
+        head: null,
+        next: null,
+        gx: 1,
+        gy: 1,
+        sparks: [],
+      };
+      let ballSprite = null;
 
-      function fieldAt(x) {
-        const j = x / DX;
-        const i0 = clamp(Math.floor(j), 0, N - 1);
-        const t = j - i0;
-        return u[i0] * (1 - t) + u[i0 + 1] * t;
+      function ballRadiusPx(L) {
+        return clamp(L.tubeH * 0.0225, 3.0, 6.2);
       }
 
-      function eqAt(i, dxm, seed) {
-        return (i + 0.5) * dxm + (hash(i + seed, 1) - 0.5) * 0.2 * dxm;
+      function ensureBallSprite(radPx, dpr) {
+        if (ballSprite && ballSprite.dpr === dpr && Math.abs(ballSprite.radPx - radPx) < 0.05) return;
+        ballSprite = makeBallSprite(radPx, dpr);
+        ballSprite.dpr = dpr;
+        ballSprite.radPx = radPx;
       }
 
-      function ensureBalls(L) {
-        const M = L.rows * L.cols;
-        if (bx.length === M) return;
-        bx = new Array(M);
-        bv = new Array(M);
-        const dxm = TUBE_L / L.cols;
-        for (let row = 0; row < L.rows; row++) {
-          for (let i = 0; i < L.cols; i++) {
-            const idx = row * L.cols + i;
-            const x = eqAt(i, dxm, row * 997);
-            bx[idx] = x + fieldAt(x);
-            bv[idx] = 0;
+      function initParticles(L) {
+        const scale = L.tubeW / TUBE_L;
+        const Hw = L.tubeH / scale;
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        const radPx = ballRadiusPx(L);
+        const rad = radPx / scale;
+        const s = rad * Math.sqrt(Math.PI / (PHI * Math.sqrt(3) / 2));
+        const nx = Math.max(2, Math.floor(L_DOM / s));
+        const ny = Math.max(2, Math.floor(Hw / (s * Math.sqrt(3) / 2)));
+        const cw = L_DOM / nx;
+        const ch = Hw / ny;
+        const cap = nx * ny;
+        const x = new Float32Array(cap);
+        const y = new Float32Array(cap);
+        const vx = new Float32Array(cap);
+        const vy = new Float32Array(cap);
+        const jx = cw * 0.16;
+        const jy = ch * 0.16;
+        const sigma = THERMAL_V / Math.SQRT2;
+        let n = 0;
+        for (let r = 0; r < ny; r++) {
+          const odd = r & 1;
+          const count = odd ? nx - 1 : nx;
+          const off = odd ? cw * 0.5 : 0;
+          for (let i = 0; i < count; i++) {
+            x[n] = clamp((i + 0.5) * cw + off + (Math.random() - 0.5) * 2 * jx, rad, L_DOM - rad);
+            y[n] = clamp((r + 0.5) * ch + (Math.random() - 0.5) * 2 * jy, rad, Hw - rad);
+            // 2D-распределение Максвелла по скоростям
+            const speed = Math.min(2.6 * THERMAL_V, sigma * Math.sqrt(-2 * Math.log(1 - Math.random() * 0.999)));
+            const a = Math.random() * TAU;
+            vx[n] = Math.cos(a) * speed;
+            vy[n] = Math.sin(a) * speed;
+            n++;
           }
         }
-        // развести случайные наложения
-        const rad = BALL_R * dxm;
-        for (let pass = 0; pass < 4; pass++) {
-          for (let row = 0; row < L.rows; row++) {
-            const off = row * L.cols;
-            for (let i = 0; i < L.cols - 1; i++) {
-              const a1 = off + i;
-              const a2 = a1 + 1;
-              const gap = bx[a2] - bx[a1] - 2 * rad;
-              if (gap < 0) {
-                bx[a1] -= gap / 2;
-                bx[a2] += gap / 2;
+        part.n = n;
+        part.x = x;
+        part.y = y;
+        part.vx = vx;
+        part.vy = vy;
+        part.rad = rad;
+        part.radPx = radPx;
+        part.Hw = Hw;
+        part.scale = scale;
+        part.compact = L.compact;
+        part.acc = 0;
+        part.sparks = [];
+        part.dpr = dpr;
+        part.gx = Math.max(1, Math.floor(L_DOM / (2 * rad)));
+        part.gy = Math.max(1, Math.floor(Hw / (2 * rad)));
+        part.head = new Int32Array(part.gx * part.gy);
+        part.next = new Int32Array(n);
+        part.ready = true;
+        ensureBallSprite(radPx, dpr);
+      }
+
+      // При изменении высоты трубы (например, адресная строка на телефоне)
+      // сохраняем газ и сгущения, лишь поджимая его по вертикали.
+      function reshapeParticles(L) {
+        const scale = L.tubeW / TUBE_L;
+        if (!part.ready || Math.abs(scale - part.scale) > 1e-6) {
+          initParticles(L);
+          return;
+        }
+        const Hw = L.tubeH / scale;
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        const radPx = ballRadiusPx(L);
+        const rad = radPx / scale;
+        const f = Hw / part.Hw;
+        for (let i = 0; i < part.n; i++) {
+          part.x[i] = clamp(part.x[i], rad, L_DOM - rad);
+          part.y[i] = clamp(part.y[i] * f, rad, Hw - rad);
+        }
+        part.Hw = Hw;
+        part.rad = rad;
+        part.radPx = radPx;
+        part.dpr = dpr;
+        part.compact = L.compact;
+        part.gx = Math.max(1, Math.floor(L_DOM / (2 * rad)));
+        part.gy = Math.max(1, Math.floor(Hw / (2 * rad)));
+        part.head = new Int32Array(part.gx * part.gy);
+        part.next = new Int32Array(part.n);
+        ensureBallSprite(radPx, dpr);
+      }
+
+      function fieldLin(arr, xm) {
+        const j = clamp(xm / DX, 0, NT);
+        const i = Math.min(NT - 1, Math.floor(j));
+        const t = j - i;
+        return arr[i] + (arr[i + 1] - arr[i]) * t;
+      }
+
+      // Скорость воздуха из поля смещения: v = du/dt
+      function windAt(xm) {
+        return (fieldLin(u, xm) - fieldLin(uPrev, xm)) / DT;
+      }
+
+      function collide() {
+        const x = part.x;
+        const y = part.y;
+        const vx = part.vx;
+        const vy = part.vy;
+        const n = part.n;
+        const rad = part.rad;
+        const gx = part.gx;
+        const gy = part.gy;
+        const Hw = part.Hw;
+        const head = part.head;
+        const next = part.next;
+        const cw = L_DOM / gx;
+        const ch = Hw / gy;
+        const xMin = u[0] + rad;
+        const xMax = L_DOM - rad;
+        const yMin = rad;
+        const yMax = Hw - rad;
+
+        head.fill(-1);
+        for (let i = 0; i < n; i++) {
+          let ix = Math.floor(x[i] / cw);
+          if (ix < 0) ix = 0;
+          else if (ix >= gx) ix = gx - 1;
+          let iy = Math.floor(y[i] / ch);
+          if (iy < 0) iy = 0;
+          else if (iy >= gy) iy = gy - 1;
+          const c = iy * gx + ix;
+          next[i] = head[c];
+          head[c] = i;
+        }
+
+        const diam = 2 * rad;
+        const d2 = diam * diam;
+        const sparks = part.sparks;
+        for (let i = 0; i < n; i++) {
+          let ix = Math.floor(x[i] / cw);
+          if (ix < 0) ix = 0;
+          else if (ix >= gx) ix = gx - 1;
+          let iy = Math.floor(y[i] / ch);
+          if (iy < 0) iy = 0;
+          else if (iy >= gy) iy = gy - 1;
+          const cy0 = iy > 0 ? iy - 1 : 0;
+          const cy1 = iy < gy - 1 ? iy + 1 : gy - 1;
+          const cx0 = ix > 0 ? ix - 1 : 0;
+          const cx1 = ix < gx - 1 ? ix + 1 : gx - 1;
+          for (let cy = cy0; cy <= cy1; cy++) {
+            const row = cy * gx;
+            for (let cx = cx0; cx <= cx1; cx++) {
+              let j = head[row + cx];
+              while (j !== -1) {
+                if (j > i) {
+                  const dx = x[j] - x[i];
+                  const dy = y[j] - y[i];
+                  const dsq = dx * dx + dy * dy;
+                  if (dsq < d2 && dsq > 1e-12) {
+                    const dist = Math.sqrt(dsq);
+                    const nx = dx / dist;
+                    const ny = dy / dist;
+                    const overlap = (diam - dist) * 0.5;
+                    x[i] -= nx * overlap;
+                    y[i] -= ny * overlap;
+                    x[j] += nx * overlap;
+                    y[j] += ny * overlap;
+
+                    const vn = (vx[j] - vx[i]) * nx + (vy[j] - vy[i]) * ny;
+                    if (vn < 0) {
+                      // Упругий удар равных масс: обмен нормальными составляющими
+                      vx[i] += vn * nx;
+                      vy[i] += vn * ny;
+                      vx[j] -= vn * nx;
+                      vy[j] -= vn * ny;
+                      if (vn < -0.2 && sparks.length < 70) {
+                        sparks.push({
+                          x: (x[i] + x[j]) * 0.5,
+                          y: (y[i] + y[j]) * 0.5,
+                          age: 0,
+                        });
+                      }
+                    }
+
+                    if (x[i] < xMin) x[i] = xMin;
+                    else if (x[i] > xMax) x[i] = xMax;
+                    if (x[j] < xMin) x[j] = xMin;
+                    else if (x[j] > xMax) x[j] = xMax;
+                    if (y[i] < yMin) y[i] = yMin;
+                    else if (y[i] > yMax) y[i] = yMax;
+                    if (y[j] < yMin) y[j] = yMin;
+                    else if (y[j] > yMax) y[j] = yMax;
+                  }
+                }
+                j = next[j];
               }
             }
           }
         }
       }
 
-      function updateBalls(dt, L) {
-        ensureBalls(L);
-        const dxm = TUBE_L / L.cols;
-        const rad = BALL_R * dxm;
-
-        for (let row = 0; row < L.rows; row++) {
-          for (let i = 0; i < L.cols; i++) {
-            const idx = row * L.cols + i;
-            const xEq = eqAt(i, dxm, row * 997);
-            const target = xEq + fieldAt(xEq);
-            const acc = BALL_K * (target - bx[idx]) - BALL_D * bv[idx];
-            bv[idx] += acc * dt + (Math.random() - 0.5) * BALL_KICK;
-            bx[idx] += bv[idx] * dt;
-            bx[idx] = clamp(bx[idx], rad, TUBE_L - rad);
+      function particleStep(h) {
+        const x = part.x;
+        const y = part.y;
+        const vx = part.vx;
+        const vy = part.vy;
+        const n = part.n;
+        const rad = part.rad;
+        const Hw = part.Hw;
+        const xMin = u[0] + rad;
+        const xMax = L_DOM - rad;
+        const yMin = rad;
+        const yMax = Hw - rad;
+        for (let i = 0; i < n; i++) {
+          // Метод средней точки для переноса молекул акустической скоростью
+          const w1 = windAt(x[i]);
+          const w2 = windAt(x[i] + 0.5 * (w1 + vx[i]) * h);
+          let px = x[i] + (w2 + vx[i]) * h;
+          let py = y[i] + vy[i] * h;
+          if (px < xMin) {
+            px = xMin;
+            if (vx[i] < 0) vx[i] = -vx[i];
+          } else if (px > xMax) {
+            px = xMax;
+            if (vx[i] > 0) vx[i] = -vx[i];
+          }
+          if (py < yMin) {
+            py = yMin;
+            if (vy[i] < 0) vy[i] = -vy[i];
+          } else if (py > yMax) {
+            py = yMax;
+            if (vy[i] > 0) vy[i] = -vy[i];
+          }
+          x[i] = px;
+          y[i] = py;
+        }
+        collide();
+        const sparks = part.sparks;
+        for (let s = sparks.length - 1; s >= 0; s--) {
+          sparks[s].age += h;
+          if (sparks[s].age >= SPARK_LIFE) {
+            sparks[s] = sparks[sparks.length - 1];
+            sparks.pop();
           }
         }
+      }
 
-        // Упругие столкновения соседей: импульс и обмен скоростями
-        for (let row = 0; row < L.rows; row++) {
-          const off = row * L.cols;
-          for (let i = 0; i < L.cols - 1; i++) {
-            const a1 = off + i;
-            const a2 = a1 + 1;
-            const gap = bx[a2] - bx[a1] - 2 * rad;
-            if (gap < 0) {
-              bx[a1] -= gap / 2;
-              bx[a2] += gap / 2;
-              const rel = bv[a2] - bv[a1];
-              if (rel < 0) {
-                const impulse = -((1 + BALL_E) * rel) / 2;
-                bv[a1] -= impulse;
-                bv[a2] += impulse;
-              }
-            }
-          }
+      function updateParticles(dt) {
+        if (!part.ready) return;
+        part.acc += dt;
+        let steps = 0;
+        while (part.acc >= P_STEP && steps < 12) {
+          particleStep(P_STEP);
+          part.acc -= P_STEP;
+          steps++;
         }
+        if (steps === 12) part.acc = 0;
       }
 
       /* ---------- Рисование ---------- */
@@ -1542,49 +1801,73 @@
         const lam = lambdaOf();
         ctx.clearRect(0, 0, W, H);
 
-        // Фон трубы
-        ctx.fillStyle = COLORS.white;
+        // Фон трубы с лёгким вертикальным градиентом
+        const bg = ctx.createLinearGradient(0, L.tubeTop, 0, L.tubeBot);
+        bg.addColorStop(0, '#fffefb');
+        bg.addColorStop(0.55, COLORS.white);
+        bg.addColorStop(1, '#f9f5ec');
+        ctx.fillStyle = bg;
         ctx.fillRect(L.x0, L.tubeTop, L.tubeW, L.tubeH);
 
-        // Сгущения и разрежения по знаку производной смещения
-        const stepPx = 3;
+        // Едва заметный фон: сгущения чуть темнее, разрежения — голубее
+        const stepPx = 4;
         for (let px = 0; px < L.tubeW; px += stepPx) {
-          const x = (px / L.tubeW) * TUBE_L;
+          const x = ((px + stepPx / 2) / L.tubeW) * TUBE_L;
           const p = strainAtX(x);
-          if (p > 0.002) {
-            const alpha = Math.min(0.24, p * 1.8);
-            ctx.fillStyle = `rgba(17,17,17,${alpha.toFixed(3)})`;
-            ctx.fillRect(L.x0 + px, L.tubeTop + 1, stepPx, L.tubeH - 2);
+          if (Math.abs(p) > 0.004) {
+            const alpha = Math.min(0.115, Math.abs(p) * 0.55);
+            ctx.fillStyle = p > 0 ? `rgba(17,17,17,${alpha.toFixed(3)})` : `rgba(31,78,216,${(alpha * 0.55).toFixed(3)})`;
+            ctx.fillRect(L.x0 + px, L.tubeTop, stepPx + 0.5, L.tubeH);
           }
         }
 
-        // Молекулы-шарики: сталкиваются, но остаются привязанными к волне
-        ensureBalls(L);
-        const Nm = L.cols;
-        const dxm = TUBE_L / Nm;
-        const rPx = (BALL_R * dxm * L.tubeW) / TUBE_L;
-        const rowGap = L.tubeH / (L.rows + 1);
+        // Молекулы: одинаковые тёмные шарики-жёсткие диски
+        if (!part.ready) initParticles(L);
+        const scale = part.scale;
+        const radWorld = part.rad;
         ctx.save();
         ctx.beginPath();
         ctx.rect(L.x0, L.tubeTop, L.tubeW, L.tubeH);
         ctx.clip();
-        ctx.beginPath();
-        for (let row = 0; row < L.rows; row++) {
-          const yBase = L.tubeTop + rowGap * (row + 1);
-          for (let i = 0; i < Nm; i++) {
-            const idx = row * Nm + i;
-            const y = yBase + (hash(i + row * 997, 2) - 0.5) * 0.3 * rowGap;
-            const px = L.x0 + (bx[idx] / TUBE_L) * L.tubeW;
-            ctx.moveTo(px + rPx, y);
-            ctx.arc(px, y, rPx, 0, TAU);
+        const sp = ballSprite;
+        const half = sp.sizeCss / 2;
+        for (let i = 0; i < part.n; i++) {
+          const wx = part.x[i];
+          if (wx < -radWorld || wx > TUBE_L + radWorld) continue;
+          const px = L.x0 + wx * scale;
+          const py = L.tubeTop + part.y[i] * scale;
+          ctx.drawImage(sp.canvas, px - half, py - half, sp.sizeCss, sp.sizeCss);
+        }
+
+        // Короткие искорки в точках сильных столкновений
+        const sparks = part.sparks;
+        if (sparks.length) {
+          ctx.lineWidth = 1;
+          for (let i = 0; i < sparks.length; i++) {
+            const s = sparks[i];
+            const k = s.age / SPARK_LIFE;
+            const sx = L.x0 + s.x * scale;
+            const sy = L.tubeTop + s.y * scale;
+            if (sx < L.x0 - 4 || sx > L.x1 + 4) continue;
+            ctx.strokeStyle = `rgba(31,78,216,${((1 - k) * 0.22).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(sx, sy, part.radPx + 1.2 + k * part.radPx * 1.3, 0, TAU);
+            ctx.stroke();
           }
         }
-        ctx.fillStyle = 'rgba(17,17,17,0.8)';
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(247,244,238,0.85)';
-        ctx.lineWidth = 1;
-        ctx.stroke();
         ctx.restore();
+
+        // Мягкая внутренняя тень у верхней и нижней стенок трубы
+        const topShade = ctx.createLinearGradient(0, L.tubeTop, 0, L.tubeTop + 14);
+        topShade.addColorStop(0, 'rgba(17,17,17,0.06)');
+        topShade.addColorStop(1, 'rgba(17,17,17,0)');
+        ctx.fillStyle = topShade;
+        ctx.fillRect(L.x0 + 1, L.tubeTop + 1, L.tubeW - 2, 14);
+        const botShade = ctx.createLinearGradient(0, L.tubeBot - 14, 0, L.tubeBot);
+        botShade.addColorStop(0, 'rgba(17,17,17,0)');
+        botShade.addColorStop(1, 'rgba(17,17,17,0.05)');
+        ctx.fillStyle = botShade;
+        ctx.fillRect(L.x0 + 1, L.tubeBot - 14, L.tubeW - 2, 13);
 
         // Рамка трубы
         ctx.strokeStyle = COLORS.line;
@@ -1603,8 +1886,7 @@
         const cabX = L.padX;
         const cabW = L.compact ? 18 : 24;
         const coneD = L.speakerW - cabW;
-        const maxU = state.amp * AMP_M || 1;
-        const shift = clamp(u[0] / maxU, -1, 1) * (L.compact ? 4 : 6);
+        const shift = u[0] * (L.tubeW / TUBE_L);
 
         ctx.fillStyle = COLORS.ink;
         ctx.fillRect(cabX, cy - half - 10, cabW, 2 * half + 20);
@@ -1694,17 +1976,35 @@
         ctx.stroke();
         ctx.restore();
 
-        ctx.beginPath();
+        const pts = [];
         for (let px = 0; px <= L.tubeW; px += 1.5) {
           const x = (px / L.tubeW) * TUBE_L;
-          const v = Math.tanh(strainAtX(x) / 0.15);
-          const y = L.plotMid - v * L.halfH;
-          if (px === 0) ctx.moveTo(L.x0 + px, y);
-          else ctx.lineTo(L.x0 + px, y);
+          const v = Math.tanh(strainAtX(x) / 0.25);
+          pts.push([L.x0 + px, L.plotMid - v * L.halfH]);
+        }
+
+        // Мягкая заливка между кривой и нулём
+        ctx.beginPath();
+        ctx.moveTo(L.x0, L.plotMid + 0.5);
+        for (let i = 0; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+        ctx.lineTo(L.x1, L.plotMid + 0.5);
+        ctx.closePath();
+        const fill = ctx.createLinearGradient(0, L.plotTop, 0, L.plotBot);
+        fill.addColorStop(0, 'rgba(31,78,216,0.11)');
+        fill.addColorStop(0.5, 'rgba(31,78,216,0.02)');
+        fill.addColorStop(1, 'rgba(31,78,216,0.11)');
+        ctx.fillStyle = fill;
+        ctx.fill();
+
+        ctx.beginPath();
+        for (let i = 0; i < pts.length; i++) {
+          if (i === 0) ctx.moveTo(pts[i][0], pts[i][1]);
+          else ctx.lineTo(pts[i][0], pts[i][1]);
         }
         ctx.strokeStyle = COLORS.blue;
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 2.2;
         ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
         ctx.stroke();
       }
 
@@ -1713,12 +2013,19 @@
         const rect = els.canvas.getBoundingClientRect();
         const w = Math.max(1, Math.round(rect.width));
         const h = Math.max(1, Math.round(rect.height));
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        const pw = Math.round(w * dpr);
+        const ph = Math.round(h * dpr);
+        if (part.ready && w === W && h === H && els.canvas.width === pw && els.canvas.height === ph) return;
+        const prevW = W;
         W = w;
         H = h;
-        els.canvas.width = Math.round(w * dpr);
-        els.canvas.height = Math.round(h * dpr);
+        els.canvas.width = pw;
+        els.canvas.height = ph;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const L = layout(W, H);
+        if (part.ready && part.compact === L.compact && w === prevW) reshapeParticles(L);
+        else initParticles(L);
         draw();
       }
 
@@ -1752,7 +2059,7 @@
             steps++;
           }
           if (steps >= 60) accum = 0;
-          if (W && H) updateBalls(Math.min(dt, 0.02), layout(W, H));
+          if (W && H) updateParticles(dt);
         }
         if (visible) draw();
         requestAnimationFrame(frame);
@@ -1761,15 +2068,18 @@
       /* ---------- Старт ---------- */
       setFreq(state.f);
       setAmp(state.amp);
+      resize();
       setMode('tone');
       if (REDUCE_MOTION) {
         const settle = Math.round(2.2 / DT);
-        for (let i = 0; i < settle; i++) step();
+        for (let i = 0; i < settle; i++) {
+          step();
+          updateParticles(DT);
+        }
         setRunning(false);
       } else {
         setRunning(true);
       }
-      resize();
       requestAnimationFrame((now) => {
         last = now;
         requestAnimationFrame(frame);

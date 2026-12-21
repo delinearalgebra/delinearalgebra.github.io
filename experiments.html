@@ -328,10 +328,10 @@
 
     .toy-hint {
       margin: 5px 0 0;
-      max-width: 62ch;
-      font-size: 0.78rem;
-      color: var(--muted);
-      line-height: 1.5;
+      max-width: 64ch;
+      font-size: 0.82rem;
+      color: #48433a;
+      line-height: 1.55;
     }
 
     .toy-actions {
@@ -392,7 +392,7 @@
     .canvas-wrap {
       position: relative;
       width: 100%;
-      height: 360px;
+      height: 380px;
       border: 1px solid var(--line);
       background: var(--canvas);
       overflow: hidden;
@@ -404,7 +404,7 @@
     }
 
     .canvas-wrap.tall {
-      height: 400px;
+      height: 430px;
     }
 
     .toy canvas {
@@ -587,18 +587,32 @@
     }
 
     .toy-insight {
-      margin: 16px 0 0;
-      padding-left: 12px;
+      margin: 18px 0 0;
+      padding-left: 14px;
       border-left: 2px solid var(--ink);
-      max-width: 82ch;
-      font-size: 0.78rem;
-      line-height: 1.55;
-      color: var(--muted);
+      max-width: 84ch;
+      font-size: 0.82rem;
+      line-height: 1.58;
+      color: #48433a;
+    }
+
+    .insight-tag {
+      display: inline-block;
+      margin-right: 7px;
+      padding: 1px 6px 2px;
+      background: var(--ink);
+      color: var(--paper);
+      font-size: 0.55rem;
+      font-weight: 750;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      vertical-align: 1px;
+      white-space: nowrap;
     }
 
     .toy-insight b {
       color: var(--ink);
-      font-weight: 650;
+      font-weight: 700;
     }
 
     .audio-hint {
@@ -711,11 +725,11 @@
 
     @media (max-width: 699px) {
       .canvas-wrap {
-        height: 320px;
+        height: 340px;
       }
 
       .canvas-wrap.tall {
-        height: 360px;
+        height: 420px;
       }
     }
 
@@ -861,14 +875,13 @@
       <p class="kicker">Звук · интуиция колебаний</p>
       <h1>Опыты со звуком</h1>
       <p class="lead">
-        Семь маленьких инструментов, которые можно дёргать как угодно. Начни с простого:
-        точка ходит влево-вправо, а бумажная лента едет вниз — что останется на следе? Потом
-        сложи два тона, собери тембр из гармоник, раскачай качели, заставь струну звучать,
-        догони волну и нарисуй фигуру двумя осями сразу.
+        Семь маленьких опытов, в которых звук и колебания можно потрогать. В каждом — один
+        простой вопрос и картинка, которая на него отвечает: от следа точки на движущейся
+        ленте до фигур Лиссажу и движущегося источника волн.
       </p>
       <p class="lead">
-        Ничего не сломается: двигай ползунки, переключай режимы и смотри, что происходит
-        с формой волны и со звуком.
+        Двигай ползунки, переключай режимы, включай звук — и сравнивай: что изменилось на
+        рисунке, а что на слух. Ничего не сломается.
       </p>
       <div class="hero-links">
         <a href="wheel.html">← Колесо и тень</a>
@@ -892,10 +905,12 @@
     <section class="toy" id="tape" aria-labelledby="tape-title">
       <div class="toy-head">
         <div>
-          <p class="eyebrow">01 · равномерная ось + колебание</p>
+          <p class="eyebrow">01 · как движение превращается в график</p>
           <h2 id="tape-title">Лента и след</h2>
           <p class="toy-hint">
-            Точка ходит влево-вправо, а бумажная лента едет вниз. Какой след останется на бумаге?
+            Точка ходит влево-вправо, а бумажная лента едет вниз. Какой след останется
+            на бумаге, если точка движется плавно, как тень колеса? Выбери закон движения
+            и скорость ленты — или схвати синюю точку и веди её сам.
           </p>
         </div>
         <div class="toy-actions">
@@ -904,7 +919,7 @@
         </div>
       </div>
       <div class="canvas-wrap">
-        <canvas id="tape-canvas" role="img" aria-label="Бумажная лента едет вниз, а точка наверху ходит влево-вправо и оставляет след на ленте."></canvas>
+        <canvas id="tape-canvas" role="img" aria-label="Бумажная лента едет вниз, а точка наверху ходит влево-вправо и оставляет след. Синюю точку можно перетаскивать мышью или пальцем. Сетка на ленте — одна секунда, синяя скобка справа — один период колебания."></canvas>
       </div>
       <div class="toy-foot">
         <span id="tape-caption" aria-live="polite">Плавное колебание + равномерная лента = синусоида</span>
@@ -929,27 +944,30 @@
         </div>
       </div>
       <div class="seg" role="group" aria-label="Закон движения точки">
-        <button class="btn" type="button" data-tape-mode="sine" aria-pressed="true">Синус · плавно</button>
+        <button class="btn" type="button" data-tape-mode="still" aria-pressed="false">Точка стоит</button>
         <button class="btn" type="button" data-tape-mode="triangle" aria-pressed="false">Зигзаг · равномерно туда-сюда</button>
         <button class="btn" type="button" data-tape-mode="saw" aria-pressed="false">Пила · вправо и сброс</button>
-        <button class="btn" type="button" data-tape-mode="still" aria-pressed="false">Точка стоит</button>
+        <button class="btn" type="button" data-tape-mode="sine" aria-pressed="true">Синус · плавно</button>
       </div>
       <p class="toy-insight">
-        Равномерная лента даёт <b>ось времени</b>. Если точка движется плавно, как тень колеса,
-        получается синусоида. Если точка едет вправо-влево с постоянной скоростью — форма
-        получается угловатой, зигзагом. Один и тот же чертёж «время — вниз» умеет показывать
-        разные законы движения.
+        <span class="insight-tag">Главное</span>
+        Лента — это <b>ось времени</b>. Если точка движется плавно, как тень вращающегося
+        колеса, её след — синусоида. Если точка идёт туда-обратно с постоянной скоростью,
+        получается зигзаг с острыми углами. Один и тот же чертёж «время вниз» умеет
+        показывать любой закон движения: сетка на ленте — 1 секунда, синяя скобка — один
+        период T = 1/f. А ещё точку можно схватить и вести самому — лента запишет твой
+        собственный закон движения.
       </p>
     </section>
 
     <section class="toy" id="beats" aria-labelledby="beats-title">
       <div class="toy-head">
         <div>
-          <p class="eyebrow">02 · сложение двух близких тонов</p>
+          <p class="eyebrow">02 · два тона чуть-чуть врозь</p>
           <h2 id="beats-title">Биения</h2>
           <p class="toy-hint">
-            Два тона почти одной высоты складываются в один звук, но громкость начинает
-            медленно пульсировать. Слушай и смотри на огибающую.
+            Два почти одинаковых тона складываются в один звук, но он то нарастает, то
+            затихает. Включи звук и найди на графике, где волна громкая, а где тихая.
           </p>
         </div>
         <div class="toy-actions">
@@ -957,7 +975,7 @@
         </div>
       </div>
       <div class="canvas-wrap">
-        <canvas id="beats-canvas" role="img" aria-label="Сумма двух синусоид с близкими частотами: волна внутри пульсирующей огибающей."></canvas>
+        <canvas id="beats-canvas" role="img" aria-label="Сумма двух синусоид с близкими частотами: чёрная волна внутри пульсирующей огибающей; справа сверху полоска громкости, снизу скобка периода биений."></canvas>
       </div>
       <div class="toy-foot">
         <span id="beats-caption" aria-live="polite">Разность 3.0 Гц — три биения в секунду</span>
@@ -970,33 +988,33 @@
             <output id="beats-delta-out" for="beats-delta">3.0 Гц</output>
           </div>
           <input type="range" id="beats-delta" min="0" max="6" step="0.1" value="3" />
-          <p class="control-note">Один тон — 440 Гц, второй — 440 + Δ Гц. Пульсации идут с частотой Δ.</p>
+          <p class="control-note">Один тон — 440 Гц, второй — 440 + Δ Гц. Число всплесков громкости в секунду равно Δ.</p>
         </div>
       </div>
       <div class="try-row" role="group" aria-label="Быстрые настройки биений">
         <span class="try-label">Попробовать</span>
         <button class="chip" type="button" data-beats="0">Унисон · 0</button>
         <button class="chip" type="button" data-beats="1">Редко · 1 Гц</button>
-        <button class="chip" type="button" data-beats="4">Спор · 4 Гц</button>
+        <button class="chip" type="button" data-beats="4">4 Гц</button>
         <button class="chip" type="button" data-beats="6">Часто · 6 Гц</button>
         <button class="chip" type="button" data-beats="reset">Сброс</button>
       </div>
       <p class="toy-insight">
-        Сложение двух близких частот даёт медленно меняющуюся амплитуду:
-        <b>«громко — тихо — громко»</b>. Частота этих биений равна разности частот.
-        Чем ближе тоны друг к другу, тем медленнее и шире пульсация; при Δ = 0 остаётся
-        один ровный тон двойной амплитуды.
+        <span class="insight-tag">Главное</span>
+        Когда два тона почти совпадают, их гребни то складываются (<b>громко</b>), то гасят
+        друг друга (<b>тихо</b>). Частота биений равна разности частот Δ. Чем меньше Δ,
+        тем реже и шире пульсации; при Δ = 0 остаётся один ровный тон двойной амплитуды.
       </p>
     </section>
 
     <section class="toy" id="harmonics" aria-labelledby="harmonics-title">
       <div class="toy-head">
         <div>
-          <p class="eyebrow">03 · сумма кратных частот</p>
+          <p class="eyebrow">03 · из чего складывается тембр</p>
           <h2 id="harmonics-title">Конструктор тембра</h2>
           <p class="toy-hint">
-            Чистый тон — это одна синусоида. Добавляй кратные гармоники 2f, 3f, 4f… и смотри,
-            как меняется форма волны, а ухо слышит тот же тон, но другого «цвета».
+            Чистый тон — одна синусоида. Добавляй к ней кратные гармоники 2f, 3f, 4f… и смотри:
+            форма волны меняется, а высота остаётся прежней. Включи звук и сравни «цвет» тона.
           </p>
         </div>
         <div class="toy-actions">
@@ -1004,7 +1022,7 @@
         </div>
       </div>
       <div class="canvas-wrap">
-        <canvas id="harm-canvas" role="img" aria-label="Сумма основной частоты и гармоник: толстая линия показывает итоговую волну, снизу — спектр гармоник."></canvas>
+        <canvas id="harm-canvas" role="img" aria-label="Сумма основной частоты и гармоник: толстая чёрная линия показывает итоговую волну, тонкие цветные — отдельные гармоники, снизу столбики спектра; синяя скобка отмечает один период."></canvas>
       </div>
       <div class="toy-foot">
         <span id="harm-caption" aria-live="polite">Основная частота 220 Гц и её гармоники складываются в тембр</span>
@@ -1057,43 +1075,45 @@
         <button class="chip" type="button" data-harm="reset">Сброс</button>
       </div>
       <p class="toy-insight">
+        <span class="insight-tag">Главное</span>
         Гармоники — это частоты, кратные основной: <b>2f, 3f, 4f…</b> Их громкость не меняет
-        высоту тона, но меняет форму волны и тембр. Синус звучит чисто и «пусто», а добавка
-        нечётных гармоник делает звук ближе к квадратной волне или кларнету.
+        высоту тона, но меняет форму волны — а значит, и тембр. Синус звучит «пусто»,
+        а нечётные гармоники приближают звук к квадратной волне или кларнету.
       </p>
     </section>
 
     <section class="toy" id="resonance" aria-labelledby="resonance-title">
       <div class="toy-head">
         <div>
-          <p class="eyebrow">04 · вынужденные колебания и отклик</p>
+          <p class="eyebrow">04 · когда толчки попадают в такт</p>
           <h2 id="resonance-title">Резонанс</h2>
           <p class="toy-hint">
-            Качели раскачиваются лучше всего, когда их толкают в такт собственному ритму.
-            Меняй частоту толчков и трение — следи за размахом и точкой на кривой отклика.
+            Качели раскачиваются сильнее всего, когда их толкают в такт собственному ритму.
+            Меняй частоту толчков и трение — следи за размахом, точкой на кривой отклика и
+            графиком размаха внизу слева.
           </p>
         </div>
         <div class="toy-actions">
-          <button class="btn" type="button" id="res-drive" aria-pressed="true">Толкать в такт</button>
+          <button class="btn" type="button" id="res-drive" aria-pressed="true">Толчки вкл</button>
           <button class="btn" type="button" id="res-kick">Толкнуть</button>
           <button class="btn" type="button" id="res-reset">Сброс</button>
         </div>
       </div>
-      <div class="canvas-wrap">
-        <canvas id="res-canvas" role="img" aria-label="Маятник-качели слева и резонансная кривая отклика справа с отметкой текущей частоты толчков."></canvas>
+      <div class="canvas-wrap tall">
+        <canvas id="res-canvas" role="img" aria-label="Маятник-качели слева и кривая отклика справа. Синие стрелки показывают толчки; под качелями — график размаха во времени. Точка на кривой отмечает текущую рабочую точку."></canvas>
       </div>
       <div class="toy-foot">
         <span id="res-caption" aria-live="polite">Толкаем в такт — размах растёт до предела, который задаёт трение</span>
-        <span class="mono" id="res-formula">r = 1.00 · ζ = 0.08 · размах 0.00 рад</span>
+        <span class="mono" id="res-formula">r = ω/ω₀ = 1.00 · ζ = 0.08 · размах 0°</span>
       </div>
       <div class="toy-controls">
         <div class="control">
           <div class="control-head">
-            <label for="res-ratio">Частота толчков <em>r = ω / ω₀</em></label>
+            <label for="res-ratio">Частота толчков <em>r = ω/ω₀</em></label>
             <output id="res-ratio-out" for="res-ratio">1.00×</output>
           </div>
           <input type="range" id="res-ratio" min="0.5" max="1.6" step="0.01" value="1" />
-          <p class="control-note">1.00× — толчки совпадают с собственной частотой качелей.</p>
+          <p class="control-note">r = 1.00× — толчки совпадают с собственным ритмом качелей. Чем дальше от 1, тем слабее отклик.</p>
         </div>
         <div class="control">
           <div class="control-head">
@@ -1101,7 +1121,7 @@
             <output id="res-damp-out" for="res-damp">0.08</output>
           </div>
           <input type="range" id="res-damp" min="0.03" max="0.3" step="0.01" value="0.08" />
-          <p class="control-note">Меньше трение — выше и острее резонансный пик.</p>
+          <p class="control-note">Меньше трение — пик на кривой выше и уже; больше — колебания быстрее гаснут.</p>
         </div>
       </div>
       <div class="try-row" role="group" aria-label="Быстрые настройки резонанса">
@@ -1113,21 +1133,23 @@
         <button class="chip" type="button" data-res="reset">Сброс</button>
       </div>
       <p class="toy-insight">
-        У системы есть <b>собственная частота</b>. Если толкать качели в такт (r ≈ 1), энергия
-        накапливается и размах растёт, пока трение не уравновесит толчки. Если толкать мимо
-        ритма, колебания почти не раскачиваются. Это и есть резонанс — он бывает и у качелей,
-        и у струны, и у воздуха в бутылке.
+        <span class="insight-tag">Главное</span>
+        У качелей есть <b>свой ритм</b>. Если толкать их в такт (r ≈ 1), каждый толчок
+        добавляет энергии, и размах растёт, пока трение не уравновесит толчки. Мимо ритма
+        колебания почти не раскачиваются. Синяя стрелка на грузе показывает направление
+        очередного толчка, а график внизу слева — как размах меняется со временем.
       </p>
     </section>
 
     <section class="toy" id="standing" aria-labelledby="standing-title">
       <div class="toy-head">
         <div>
-          <p class="eyebrow">05 · струна с закреплёнными концами</p>
+          <p class="eyebrow">05 · струна между двумя зажимами</p>
           <h2 id="standing-title">Стоячая волна</h2>
           <p class="toy-hint">
-            На концах струны — узлы, там она никогда не двигается. Выбирай гармонику n:
-            между концами появляется n пучностей, а звук становится выше в n раз.
+            Концы струны зажаты — там она всегда стоит на месте. Выбирай гармонику n: между
+            зажимами появится n пучностей, волна станет короче в n раз, а звук — выше в n раз.
+            Включи звук и проверь.
           </p>
         </div>
         <div class="toy-actions">
@@ -1135,7 +1157,7 @@
         </div>
       </div>
       <div class="canvas-wrap">
-        <canvas id="wave-canvas" role="img" aria-label="Струна между двумя закреплёнными концами колеблется стоячей волной; отмечены узлы и пучности."></canvas>
+        <canvas id="wave-canvas" role="img" aria-label="Струна между двумя зажимами колеблется стоячей волной; отмечены узлы и пучности, а внизу синяя скобка показывает длину волны λ."></canvas>
       </div>
       <div class="toy-foot">
         <span id="wave-caption" aria-live="polite">2-я гармоника: 2 пучности и 1 узел внутри, 220 Гц</span>
@@ -1148,7 +1170,7 @@
             <output id="wave-n-out" for="wave-n">2</output>
           </div>
           <input type="range" id="wave-n" min="1" max="6" step="1" value="2" />
-          <p class="control-note">n пучностей, n − 1 узел внутри струны; частота n · 110 Гц.</p>
+          <p class="control-note">n пучностей и n − 1 узел внутри струны; частота в n раз выше основного тона 110 Гц.</p>
         </div>
         <div class="control">
           <div class="control-head">
@@ -1156,7 +1178,7 @@
             <output id="wave-amp-out" for="wave-amp">0.75</output>
           </div>
           <input type="range" id="wave-amp" min="0.25" max="1" step="0.01" value="0.75" />
-          <p class="control-note">То же, что громче: шире колеблется струна — сильнее звук.</p>
+          <p class="control-note">Шире колеблется струна — громче звук: и на рисунке, и на слух.</p>
         </div>
       </div>
       <div class="try-row" role="group" aria-label="Быстрые гармоники струны">
@@ -1169,10 +1191,11 @@
         <button class="chip" type="button" data-wave="reset">Сброс</button>
       </div>
       <p class="toy-insight">
-        Струна умеет колебаться не на любой частоте, а только на <b>целых кратных</b> основной:
-        f, 2f, 3f… Поэтому одна струна звучит как нота с тембром, а не как шум. Узел — точка,
-        которая стоит на месте; пучность — место самого большого размаха. Чем больше пучностей,
-        тем короче волна и выше звук.
+        <span class="insight-tag">Главное</span>
+        На струне с зажатыми концами помещаются только целые полуволны: <b>λ = 2L / n</b>,
+        поэтому частоты кратны основной — 110, 220, 330 Гц… <b>Узел</b> стоит на месте,
+        <b>пучность</b> колеблется сильнее всего. Больше пучностей — короче волна и выше звук;
+        шире размах — громче.
       </p>
     </section>
 
@@ -1182,8 +1205,9 @@
           <p class="eyebrow">06 · движущийся источник волн</p>
           <h2 id="doppler-title">Эффект Доплера</h2>
           <p class="toy-hint">
-            Источник едет вдоль дороги и всё время пищит на одной и той же ноте. Спереди его
-            волны сжимаются, сзади растягиваются — поэтому слушатель слышит тон то выше, то ниже.
+            Источник едет вдоль дороги и всё время пищит на одной ноте 440 Гц. Впереди его
+            круги сжимаются, сзади растягиваются. Включи звук и следи, как меняется тон,
+            который слышит слушатель.
           </p>
         </div>
         <div class="toy-actions">
@@ -1192,7 +1216,7 @@
         </div>
       </div>
       <div class="canvas-wrap">
-        <canvas id="dop-canvas" role="img" aria-label="Движущийся источник испускает расходящиеся круги волн; впереди волны сжаты, сзади растянуты, внизу отмечен слушатель."></canvas>
+        <canvas id="dop-canvas" role="img" aria-label="Движущийся источник испускает расходящиеся круги волн; впереди круги сжаты, сзади растянуты. Внизу отмечен слушатель, справа сверху — частота, которую он слышит."></canvas>
       </div>
       <div class="toy-foot">
         <span id="dop-caption" aria-live="polite">Источник приближается — волны сжаты, тон выше</span>
@@ -1205,7 +1229,7 @@
             <output id="dop-speed-out" for="dop-speed">0.35 c</output>
           </div>
           <input type="range" id="dop-speed" min="0" max="0.75" step="0.01" value="0.35" />
-          <p class="control-note">Чем ближе скорость к c, тем сильнее сжимаются волны впереди.</p>
+          <p class="control-note">0 — источник стоит; чем ближе к 1, тем сильнее сжимаются круги впереди.</p>
         </div>
       </div>
       <div class="try-row" role="group" aria-label="Быстрые настройки Доплера">
@@ -1217,22 +1241,22 @@
         <button class="chip" type="button" data-dop="reset">Сброс</button>
       </div>
       <p class="toy-insight">
-        Волны уходят от источника с одной и той же скоростью c, но сам источник сдвигается
-        между испусканиями. Поэтому <b>спереди гребни чаще, а сзади реже</b>. Слушатель ловит
-        больше волн в секунду, когда источник приближается, и меньше — когда удаляется.
-        Сирена при этом всё время издаёт одну и ту же частоту.
+        <span class="insight-tag">Главное</span>
+        Волны уходят от источника с одной и той же скоростью c, но сам источник успевает
+        сдвинуться между испусканиями. Поэтому <b>впереди фронты чаще, а сзади реже</b>:
+        впереди тон выше, сзади ниже. При этом источник всё время издаёт одну и ту же ноту
+        440 Гц.
       </p>
     </section>
 
     <section class="toy" id="lissajous" aria-labelledby="lissajous-title">
       <div class="toy-head">
         <div>
-          <p class="eyebrow">07 · две перпендикулярные оси сразу</p>
+          <p class="eyebrow">07 · два колебания под прямым углом</p>
           <h2 id="lissajous-title">Фигуры Лиссажу</h2>
           <p class="toy-hint">
-            Точка колеблется сразу по горизонтали и по вертикали — с разными частотами.
-            Двигай частоты и сдвиг фаз: след замыкается в фигуру, которая подсказывает
-            отношение частот.
+            Точка колеблется сразу влево-вправо (частота a) и вверх-вниз (частота b). Двигай
+            частоты и сдвиг фаз: след замыкается в фигуру, а по ней видно отношение a : b.
           </p>
         </div>
         <div class="toy-actions">
@@ -1241,7 +1265,7 @@
         </div>
       </div>
       <div class="canvas-wrap tall">
-        <canvas id="lis-canvas" role="img" aria-label="Точка движется по горизонтали и вертикали с разными частотами и оставляет замыкающийся след — фигуру Лиссажу."></canvas>
+        <canvas id="lis-canvas" role="img" aria-label="Точка движется по горизонтали и вертикали с разными частотами и оставляет замыкающийся след — фигуру Лиссажу. Слева и снизу — графики колебаний x(t) и y(t) за один общий период."></canvas>
       </div>
       <div class="toy-foot">
         <span id="lis-caption" aria-live="polite">3 : 2 · сдвиг 90° — фигура замыкается</span>
@@ -1254,6 +1278,7 @@
             <output id="lis-fx-out" for="lis-fx">3</output>
           </div>
           <input type="range" id="lis-fx" min="1" max="5" step="1" value="3" />
+          <p class="control-note">Сколько полных колебаний влево-вправо делает точка.</p>
         </div>
         <div class="control">
           <div class="control-head">
@@ -1261,6 +1286,7 @@
             <output id="lis-fy-out" for="lis-fy">2</output>
           </div>
           <input type="range" id="lis-fy" min="1" max="5" step="1" value="2" />
+          <p class="control-note">Сколько полных колебаний вверх-вниз делает точка.</p>
         </div>
         <div class="control">
           <div class="control-head">
@@ -1268,6 +1294,7 @@
             <output id="lis-phase-out" for="lis-phase">90°</output>
           </div>
           <input type="range" id="lis-phase" min="0" max="360" step="1" value="90" />
+          <p class="control-note">0° — колебания совпадают по такту, 90° — одно отстаёт на четверть.</p>
         </div>
       </div>
       <div class="try-row" role="group" aria-label="Быстрые фигуры Лиссажу">
@@ -1281,10 +1308,11 @@
         <button class="chip" type="button" data-lis="reset">Сброс</button>
       </div>
       <p class="toy-insight">
-        По горизонтали точка колеблется с частотой a, по вертикали — с частотой b.
-        Если отношение <b>a : b</b> — целые числа, след замыкается в фигуру Лиссажу.
-        Сдвиг фаз φ поворачивает и «раскрывает» её: при 1 : 1 и φ = 90° получается круг,
-        а при φ = 0° — просто отрезок по диагонали.
+        <span class="insight-tag">Главное</span>
+        Если отношение частот <b>a : b</b> — целые числа, след замыкается: по горизонтали
+        укладывается a циклов, по вертикали b. Сдвиг фаз φ поворачивает и «раскрывает» фигуру:
+        при 1 : 1 и φ = 90° получается круг, а при φ = 0° — отрезок по диагонали. Слева и
+        снизу от квадрата — те же колебания x(t) и y(t) по отдельности.
       </p>
     </section>
 
@@ -1318,6 +1346,8 @@
       const DEG = Math.PI / 180;
       const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
       const lerp = (a, b, t) => a + (b - a) * t;
+      const approach = (cur, target, dt, rate) =>
+        cur + (target - cur) * (1 - Math.exp(-rate * Math.max(0, dt)));
       const $ = (id) => document.getElementById(id);
       const REDUCE_MOTION = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
       const COLORS = {
@@ -1446,8 +1476,10 @@
           const w = Math.max(1, Math.round(rect.width));
           const h = Math.max(1, Math.round(rect.height));
           const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          if (toy.W === w && toy.H === h && toy._dpr === dpr) return;
           toy.W = w;
           toy.H = h;
+          toy._dpr = dpr;
           canvas.width = Math.round(w * dpr);
           canvas.height = Math.round(h * dpr);
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1507,6 +1539,13 @@
         t: 0,
         dist: 0,
         samples: [],
+        x: 0,
+        dragging: false,
+        dragPointer: null,
+        dragOffset: 0,
+        dragX: 0,
+        returning: false,
+        hover: false,
       };
 
       function tapeX(mode, t, freq) {
@@ -1538,6 +1577,11 @@
       function tapeReset(keepPrefill) {
         TAPE.t = 0;
         TAPE.dist = 0;
+        TAPE.dragging = false;
+        TAPE.dragPointer = null;
+        TAPE.returning = false;
+        TAPE.hover = false;
+        TAPE.x = tapeX(TAPE.mode, 0, TAPE.freq);
         if (keepPrefill) {
           tapePrefill(4.0);
         } else {
@@ -1558,10 +1602,27 @@
       const tapeToy = registerToy({
         canvasId: 'tape-canvas',
         advance(dt) {
-          if (TAPE.paused) return;
+          if (TAPE.paused) {
+            if (TAPE.dragging) TAPE.x = TAPE.dragX;
+            return;
+          }
           TAPE.t += dt;
           TAPE.dist += dt * TAPE.speed;
-          TAPE.samples.push({ s: TAPE.dist, x: tapeX(TAPE.mode, TAPE.t, TAPE.freq) });
+          if (TAPE.dragging) {
+            TAPE.x = TAPE.dragX;
+          } else {
+            const target = tapeX(TAPE.mode, TAPE.t, TAPE.freq);
+            if (TAPE.returning) {
+              TAPE.x = approach(TAPE.x, target, dt, 11);
+              if (Math.abs(target - TAPE.x) < 0.0025) {
+                TAPE.x = target;
+                TAPE.returning = false;
+              }
+            } else {
+              TAPE.x = target;
+            }
+          }
+          TAPE.samples.push({ s: TAPE.dist, x: TAPE.x });
           const cutoff = TAPE.dist - 1200;
           let drop = 0;
           while (drop < TAPE.samples.length && TAPE.samples[drop].s < cutoff) drop++;
@@ -1574,8 +1635,8 @@
           const paperW = Math.min(W - 36, 660);
           const x0 = (W - paperW) / 2;
           const x1 = x0 + paperW;
-          const top = 48;
-          const bottom = H - 20;
+          const top = 46;
+          const bottom = H - 18;
           const cx = (x0 + x1) / 2;
           const ampPx = paperW / 2 - 34;
 
@@ -1583,10 +1644,14 @@
           ctx.fillRect(x0, top, paperW, bottom - top);
           ctx.strokeStyle = COLORS.line;
           ctx.lineWidth = 1;
-          for (let y = top + 44; y < bottom; y += 44) {
+
+          // Сетка на ленте: одна клетка = одна секунда движения
+          const spacing = Math.max(24, TAPE.speed);
+          for (let gy = top + (TAPE.dist % spacing); gy < bottom; gy += spacing) {
+            if (gy <= top + 1) continue;
             ctx.beginPath();
-            ctx.moveTo(x0, y + 0.5);
-            ctx.lineTo(x1, y + 0.5);
+            ctx.moveTo(x0, gy + 0.5);
+            ctx.lineTo(x1, gy + 0.5);
             ctx.stroke();
           }
           ctx.strokeRect(x0 + 0.5, top + 0.5, paperW - 1, bottom - top - 1);
@@ -1600,6 +1665,8 @@
           ctx.stroke();
           ctx.restore();
 
+          // След: сброс пилы рисуется короткой поперечной перемычкой — получается
+          // настоящая пила (наклонный подъём + возврат влево на той же высоте)
           ctx.beginPath();
           let started = false;
           for (const s of TAPE.samples) {
@@ -1608,7 +1675,8 @@
               started = false;
               continue;
             }
-            const x = cx + clamp(s.x, -1.05, 1.05) * ampPx;
+            const xn = clamp(s.x, -1.05, 1.05);
+            const x = cx + xn * ampPx;
             if (!started) {
               ctx.moveTo(x, y);
               started = true;
@@ -1617,12 +1685,55 @@
             }
           }
           ctx.strokeStyle = COLORS.ink;
-          ctx.lineWidth = 2.2;
+          ctx.lineWidth = 2.4;
           ctx.lineJoin = 'round';
           ctx.lineCap = 'round';
           ctx.stroke();
 
-          const penX = cx + tapeX(TAPE.mode, TAPE.t, TAPE.freq) * ampPx;
+          // Скобка одного периода колебания T = 1/f
+          if (TAPE.mode !== 'still') {
+            const per = TAPE.speed / TAPE.freq;
+            const perPx = Math.max(18, Math.min(per, bottom - top - 8));
+            const bx = x1 - 16;
+            ctx.strokeStyle = COLORS.blue;
+            ctx.lineWidth = 1.3;
+            ctx.beginPath();
+            ctx.moveTo(bx, top);
+            ctx.lineTo(bx, top + perPx);
+            ctx.moveTo(bx - 4, top);
+            ctx.lineTo(bx + 4, top);
+            ctx.moveTo(bx - 4, top + perPx);
+            ctx.lineTo(bx + 4, top + perPx);
+            ctx.stroke();
+            const label = `T = ${(1 / TAPE.freq).toFixed(2)} с`;
+            ctx.font = `600 10px ${MONO}`;
+            const tw = ctx.measureText(label).width;
+            const ty = clamp(top + perPx / 2, top + 14, bottom - 12);
+            ctx.fillStyle = 'rgba(255,253,248,0.9)';
+            ctx.fillRect(bx - 13 - tw, ty - 8, tw + 6, 16);
+            ctx.fillStyle = COLORS.blue;
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(label, bx - 10, ty);
+            ctx.textBaseline = 'alphabetic';
+          }
+
+          const penX = cx + TAPE.x * ampPx;
+          const active = TAPE.dragging || TAPE.hover;
+          ctx.beginPath();
+          ctx.arc(penX, top, active ? 15 : 10, 0, TAU);
+          ctx.fillStyle = active ? 'rgba(31,78,216,0.17)' : 'rgba(31,78,216,0.13)';
+          ctx.fill();
+          if (active) {
+            ctx.save();
+            ctx.setLineDash([2, 3]);
+            ctx.strokeStyle = 'rgba(31,78,216,0.55)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.arc(penX, top, 15, 0, TAU);
+            ctx.stroke();
+            ctx.restore();
+          }
           ctx.beginPath();
           ctx.arc(penX, top, 5.5, 0, TAU);
           ctx.fillStyle = COLORS.blue;
@@ -1632,12 +1743,24 @@
           ctx.stroke();
 
           ctx.font = `600 10px ${SANS}`;
-          ctx.fillStyle = COLORS.muted;
+          ctx.fillStyle = TAPE.dragging ? COLORS.blue : COLORS.muted;
           ctx.textAlign = 'left';
           ctx.textBaseline = 'alphabetic';
-          ctx.fillText('точка ходит влево-вправо', x0 + 2, top - 12);
+          const hint = TAPE.dragging
+            ? paperW < 430
+              ? 'веди точку сам'
+              : 'ведёшь точку сам — лента пишет твой след'
+            : paperW < 430
+              ? 'точка ходит ↔ · тяни'
+              : 'точка ходит влево-вправо · потяни её';
+          ctx.fillText(hint, x0 + 2, top - 12);
+          ctx.fillStyle = COLORS.muted;
           ctx.textAlign = 'right';
-          ctx.fillText('время ↓', x1 - 2, top - 12);
+          ctx.fillText(
+            paperW < 430 ? 'время ↓ · клетка 1 с' : 'время ↓ · одна клетка = 1 секунда',
+            x1 - 2,
+            top - 12
+          );
         },
       });
 
@@ -1670,6 +1793,92 @@
         tapeReset(false);
       });
 
+      // Ручное перетаскивание точки: лента продолжает ехать и записывает твой след
+      const tapeCanvas = tapeToy.canvas;
+      function tapePenGeom() {
+        const rect = tapeCanvas.getBoundingClientRect();
+        const W = tapeToy.W;
+        const paperW = Math.min(W - 36, 660);
+        const x0 = (W - paperW) / 2;
+        return { rect, cx: x0 + paperW / 2, ampPx: paperW / 2 - 34, top: 46 };
+      }
+      function tapeRawX(e) {
+        const g = tapePenGeom();
+        return (e.clientX - g.rect.left - g.cx) / g.ampPx;
+      }
+      function tapeNearPen(e) {
+        const g = tapePenGeom();
+        const px = g.rect.left + g.cx + TAPE.x * g.ampPx;
+        const py = g.rect.top + g.top;
+        const r = e.pointerType === 'mouse' ? 26 : 36;
+        return Math.hypot(e.clientX - px, e.clientY - py) <= r;
+      }
+      function tapeEndDrag(e) {
+        if (!TAPE.dragging || e.pointerId !== TAPE.dragPointer) return;
+        TAPE.dragging = false;
+        TAPE.dragPointer = null;
+        TAPE.returning = true;
+        TAPE.hover = false;
+        try {
+          if (tapeCanvas.hasPointerCapture(e.pointerId)) tapeCanvas.releasePointerCapture(e.pointerId);
+        } catch (err) {}
+        tapeCanvas.style.cursor = '';
+      }
+
+      tapeCanvas.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        if (!tapeNearPen(e)) return;
+        e.preventDefault();
+        const raw = tapeRawX(e);
+        TAPE.dragging = true;
+        TAPE.dragPointer = e.pointerId;
+        TAPE.dragOffset = TAPE.x - raw;
+        TAPE.dragX = clamp(TAPE.x, -1, 1);
+        TAPE.returning = false;
+        TAPE.hover = true;
+        try {
+          tapeCanvas.setPointerCapture(e.pointerId);
+        } catch (err) {}
+        tapeCanvas.style.cursor = 'grabbing';
+      });
+
+      tapeCanvas.addEventListener(
+        'pointermove',
+        (e) => {
+          if (TAPE.dragging && e.pointerId === TAPE.dragPointer) {
+            e.preventDefault();
+            const next = clamp(tapeRawX(e) + TAPE.dragOffset, -1, 1);
+            TAPE.dragX = next;
+            TAPE.x = next;
+            return;
+          }
+          if (e.pointerType === 'mouse') {
+            const near = tapeNearPen(e);
+            if (near !== TAPE.hover) {
+              TAPE.hover = near;
+              tapeCanvas.style.cursor = near ? 'grab' : '';
+            }
+          }
+        },
+        { passive: false }
+      );
+
+      tapeCanvas.addEventListener('pointerup', tapeEndDrag);
+      tapeCanvas.addEventListener('pointercancel', tapeEndDrag);
+      tapeCanvas.addEventListener('lostpointercapture', (e) => {
+        if (!TAPE.dragging || e.pointerId !== TAPE.dragPointer) return;
+        TAPE.dragging = false;
+        TAPE.dragPointer = null;
+        TAPE.returning = true;
+        TAPE.hover = false;
+        tapeCanvas.style.cursor = '';
+      });
+      tapeCanvas.addEventListener('pointerleave', () => {
+        if (TAPE.dragging) return;
+        TAPE.hover = false;
+        tapeCanvas.style.cursor = '';
+      });
+
       updateTapeSpeed();
       updateTapeFreq();
       tapeReset(true);
@@ -1688,6 +1897,9 @@
 
       const BEATS = {
         delta: 3,
+        deltaVis: 3,
+        phase: 0,
+        beatPhase: 0,
         clock: 0,
       };
       let beatsHandle = null;
@@ -1703,10 +1915,10 @@
       function beatsText() {
         const d = BEATS.delta;
         if (d < 0.05) {
-          beatsEls.caption.textContent = 'Унисон: одна волна двойной амплитуды, биений нет';
+          beatsEls.caption.textContent = 'Унисон: один ровный тон двойной амплитуды — биений нет';
           beatsEls.formula.textContent = 'f₁ = 440 Гц · f₂ = 440 Гц · Δ = 0';
         } else {
-          beatsEls.caption.textContent = `Биения: ${d.toFixed(1)} Гц — громкость пульсирует с частотой ${d.toFixed(1)} Гц, период ${(1 / d).toFixed(2)} с`;
+          beatsEls.caption.textContent = `Биения ${d.toFixed(1)} Гц: громкость то нарастает, то спадает · период ${(1 / d).toFixed(2)} с`;
           beatsEls.formula.textContent = `f₁ = 440 Гц · f₂ = ${(440 + d).toFixed(1)} Гц · Δ = ${d.toFixed(1)} Гц`;
         }
       }
@@ -1794,6 +2006,16 @@
         canvasId: 'beats-canvas',
         advance(dt) {
           BEATS.clock += dt;
+          const dv = approach(BEATS.deltaVis, BEATS.delta, dt, 9);
+          BEATS.deltaVis = Math.abs(BEATS.delta - dv) < 0.002 ? BEATS.delta : dv;
+          BEATS.phase = (BEATS.phase + TAU * 4.2 * dt) % TAU;
+          let bp = (BEATS.beatPhase + TAU * BEATS.deltaVis * dt) % TAU;
+          if (BEATS.delta < 0.05) {
+            if (bp > Math.PI) bp -= TAU;
+            bp = approach(bp, 0, dt, 8);
+            if (Math.abs(bp) < 0.001) bp = 0;
+          }
+          BEATS.beatPhase = bp;
         },
         draw() {
           const { ctx, W, H } = beatsToy;
@@ -1803,8 +2025,8 @@
           const plot = {
             l: compact ? 38 : 46,
             r: W - 20,
-            t: compact ? 34 : 38,
-            b: H - 30,
+            t: compact ? 38 : 42,
+            b: H - 46,
           };
           const plotW = plot.r - plot.l;
           const plotH = plot.b - plot.t;
@@ -1813,7 +2035,20 @@
           const yOf = (v) => mid - (v / yMax) * (plotH / 2);
           const win = 1.4;
           const f1 = 4.2;
-          const f2 = 4.2 + BEATS.delta;
+          const dVis = BEATS.deltaVis;
+          const f2 = 4.2 + dVis;
+          const phase1 = BEATS.phase;
+          const phase2 = BEATS.phase + BEATS.beatPhase;
+          const ageAt = (x) => ((plot.r - x) / plotW) * win;
+          const sumAt = (x) => {
+            const a = ageAt(x);
+            return Math.sin(phase1 - TAU * f1 * a) + Math.sin(phase2 - TAU * f2 * a);
+          };
+          const envAt = (x) => {
+            const a = ageAt(x);
+            return 2 * Math.abs(Math.cos(BEATS.beatPhase / 2 - Math.PI * dVis * a));
+          };
+          const loud = Math.abs(Math.cos(BEATS.beatPhase / 2));
 
           ctx.lineWidth = 1;
           ctx.strokeStyle = 'rgba(17,17,17,0.07)';
@@ -1833,14 +2068,28 @@
           ctx.stroke();
           ctx.restore();
 
+          // Громкость прямо сейчас: 1 — гребни совпали, 0 — погасили друг друга
+
           ctx.font = `600 10px ${SANS}`;
           ctx.fillStyle = COLORS.muted;
           ctx.textAlign = 'left';
           ctx.textBaseline = 'alphabetic';
           ctx.fillText('сумма двух тонов', plot.l, 19);
 
+          // Полоска «громкость» в верхней части
+          const meterW = compact ? 48 : 72;
+          const meterRight = compact ? plot.r : plot.r - 226;
+          const barX = meterRight - meterW;
+          const barY = 11;
+          ctx.fillStyle = 'rgba(17,17,17,0.1)';
+          ctx.fillRect(barX, barY, meterW, 6);
+          ctx.fillStyle = COLORS.blue;
+          ctx.fillRect(barX, barY, meterW * loud, 6);
+          ctx.fillStyle = COLORS.muted;
+          ctx.textAlign = 'right';
+          ctx.fillText('громкость', barX - 7, 19);
+
           if (!compact) {
-            ctx.textAlign = 'right';
             ctx.fillStyle = COLORS.blue;
             ctx.fillText('f₁ = 440 Гц', plot.r - 112, 19);
             ctx.fillStyle = COLORS.violet;
@@ -1854,32 +2103,29 @@
           ctx.fillText('0', plot.l - 8, mid + 3);
           ctx.fillText('−2', plot.l - 8, yOf(-2) + 3);
 
-          const xAt = (t) => plot.l + ((t - (BEATS.clock - win)) / win) * plotW;
-
           // Отдельные компоненты — тонкие линии
-          const drawComponent = (freq, color) => {
+          const drawComponent = (freq, startPhase, color) => {
             ctx.beginPath();
             for (let x = plot.l; x <= plot.r; x += 1.5) {
-              const t = BEATS.clock - win + ((x - plot.l) / plotW) * win;
-              const v = Math.sin(TAU * freq * t);
+              const a = ageAt(x);
+              const v = Math.sin(startPhase - TAU * freq * a);
               const y = yOf(v);
               if (x === plot.l) ctx.moveTo(x, y);
               else ctx.lineTo(x, y);
             }
             ctx.strokeStyle = color;
-            ctx.lineWidth = 1;
+            ctx.lineWidth = 1.1;
             ctx.stroke();
           };
-          drawComponent(f1, 'rgba(31,78,216,0.26)');
-          drawComponent(f2, 'rgba(109,40,217,0.26)');
+          drawComponent(f1, phase1, 'rgba(31,78,216,0.42)');
+          drawComponent(f2, phase2, 'rgba(109,40,217,0.42)');
 
-          // Огибающая ±2|cos(πΔt)|
+          // Огибающая ±2|cos(πΔa)|
           for (const sign of [1, -1]) {
             ctx.beginPath();
             const step = Math.max(1.5, plotW / 420);
             for (let x = plot.l; x <= plot.r; x += step) {
-              const t = BEATS.clock - win + ((x - plot.l) / plotW) * win;
-              const env = 2 * Math.abs(Math.cos(Math.PI * BEATS.delta * t));
+              const env = envAt(x);
               const y = yOf(sign * env);
               if (x === plot.l) ctx.moveTo(x, y);
               else ctx.lineTo(x, y);
@@ -1896,9 +2142,7 @@
           ctx.beginPath();
           const step = Math.max(1.2, plotW / 520);
           for (let x = plot.l; x <= plot.r + 0.01; x += step) {
-            const t = BEATS.clock - win + ((x - plot.l) / plotW) * win;
-            const v = Math.sin(TAU * f1 * t) + Math.sin(TAU * f2 * t);
-            const y = yOf(v);
+            const y = yOf(sumAt(x));
             if (x === plot.l) ctx.moveTo(x, y);
             else ctx.lineTo(x, y);
           }
@@ -1907,11 +2151,40 @@
           ctx.lineJoin = 'round';
           ctx.stroke();
 
-          // Точка «сейчас» справа
-          const nowT = BEATS.clock;
-          const nowV = Math.sin(TAU * f1 * nowT) + Math.sin(TAU * f2 * nowT);
+          // Скобка одного периода биений внизу справа
+          const per = 1 / BEATS.delta;
+          if (BEATS.delta >= 0.02 && per <= win) {
+            const perPx = (per / win) * plotW;
+            const xR = plot.r;
+            const xL = xR - perPx;
+            if (xL >= plot.l + 8) {
+              const yb = plot.b + 12;
+              ctx.strokeStyle = 'rgba(17,17,17,0.5)';
+              ctx.lineWidth = 1;
+              ctx.beginPath();
+              ctx.moveTo(xL, yb);
+              ctx.lineTo(xR, yb);
+              ctx.moveTo(xL, yb - 4);
+              ctx.lineTo(xL, yb + 4);
+              ctx.moveTo(xR, yb - 4);
+              ctx.lineTo(xR, yb + 4);
+              ctx.stroke();
+              ctx.font = `600 10px ${MONO}`;
+              ctx.fillStyle = COLORS.muted;
+              ctx.textAlign = 'center';
+              ctx.fillText(`T = ${per.toFixed(2)} с`, (xL + xR) / 2, yb + 15);
+            }
+          } else if (BEATS.delta >= 0.02) {
+            ctx.font = `600 10px ${SANS}`;
+            ctx.fillStyle = COLORS.muted;
+            ctx.textAlign = 'right';
+            ctx.fillText(`период биений ${per.toFixed(2)} с — длиннее окна`, plot.r, plot.b + 26);
+          }
+
+          // Точка «сейчас» справа — пульсирует вместе с громкостью
+          const nowV = Math.sin(phase1) + Math.sin(phase2);
           ctx.beginPath();
-          ctx.arc(plot.r, yOf(nowV), 4, 0, TAU);
+          ctx.arc(plot.r, yOf(nowV), 3.6 + 2.2 * loud, 0, TAU);
           ctx.fillStyle = COLORS.blue;
           ctx.fill();
           ctx.strokeStyle = COLORS.white;
@@ -1928,6 +2201,7 @@
          ============================================================ */
       const HARM = {
         h: [1, 0.5, 0.25, 0.12, 0, 0],
+        hVis: [1, 0.5, 0.25, 0.12, 0, 0],
         clock: 0,
       };
       let harmHandle = null;
@@ -2057,22 +2331,26 @@
         canvasId: 'harm-canvas',
         advance(dt) {
           HARM.clock += dt;
+          for (let k = 0; k < 6; k++) {
+            const v = approach(HARM.hVis[k], HARM.h[k], dt, 12);
+            HARM.hVis[k] = Math.abs(HARM.h[k] - v) < 0.002 ? HARM.h[k] : v;
+          }
         },
         draw() {
           const { ctx, W, H } = harmToy;
           if (!W || !H) return;
           ctx.clearRect(0, 0, W, H);
-          const specH = 86;
           const plot = {
             l: 42,
             r: W - 20,
-            t: 24,
-            b: H - specH - 14,
+            t: 26,
+            b: H - 132,
           };
           const plotW = plot.r - plot.l;
           const plotH = plot.b - plot.t;
           const mid = (plot.t + plot.b) / 2;
-          const sumAbs = HARM.h.reduce((s, v) => s + v, 0);
+          const hv = HARM.hVis;
+          const sumAbs = hv.reduce((s, v) => s + v, 0);
           const maxAmp = Math.max(1.2, sumAbs);
           const scale = (plotH * 0.42) / maxAmp;
           const yOf = (v) => mid - v * scale;
@@ -2105,8 +2383,8 @@
           // Отдельные гармоники
           const step = Math.max(1.2, plotW / 460);
           for (let k = 2; k <= 6; k++) {
-            const amp = HARM.h[k - 1];
-            if (amp < 0.01) continue;
+            const amp = hv[k - 1];
+            if (amp < 0.004) continue;
             ctx.beginPath();
             for (let x = plot.l; x <= plot.r + 0.01; x += step) {
               const u = ((x - plot.l) / plotW) * periods;
@@ -2115,7 +2393,7 @@
               if (x === plot.l) ctx.moveTo(x, y);
               else ctx.lineTo(x, y);
             }
-            ctx.strokeStyle = k % 2 === 0 ? 'rgba(31,78,216,0.34)' : 'rgba(109,40,217,0.34)';
+            ctx.strokeStyle = k % 2 === 0 ? 'rgba(31,78,216,0.5)' : 'rgba(109,40,217,0.5)';
             ctx.lineWidth = 1.1;
             ctx.stroke();
           }
@@ -2125,7 +2403,7 @@
           for (let x = plot.l; x <= plot.r + 0.01; x += step) {
             const u = ((x - plot.l) / plotW) * periods;
             let v = 0;
-            for (let k = 1; k <= 6; k++) v += HARM.h[k - 1] * Math.sin(TAU * k * u - phase);
+            for (let k = 1; k <= 6; k++) v += hv[k - 1] * Math.sin(TAU * k * u - phase);
             const y = yOf(v);
             if (x === plot.l) ctx.moveTo(x, y);
             else ctx.lineTo(x, y);
@@ -2135,51 +2413,75 @@
           ctx.lineJoin = 'round';
           ctx.stroke();
 
+          // Подписи сверху
           ctx.font = `600 10px ${SANS}`;
           ctx.fillStyle = COLORS.muted;
           ctx.textAlign = 'left';
           ctx.textBaseline = 'alphabetic';
           ctx.fillText('итоговая волна', plot.l + 8, 16);
+          ctx.fillStyle = COLORS.blue;
           ctx.textAlign = 'right';
-          ctx.fillText('тонкие линии — отдельные гармоники', plot.r, 16);
+          ctx.fillText('высота та же: 220 Гц', plot.r, 16);
+          ctx.fillStyle = COLORS.muted;
+          ctx.font = `600 9px ${SANS}`;
+          ctx.textAlign = 'left';
+          ctx.fillText('тонкие линии — отдельные гармоники', plot.l + 8, 31);
+
+          // Скобка одного периода T = 1/f под волной
+          const xT0 = plot.l;
+          const xT1 = plot.l + plotW / periods;
+          const yb = plot.b + 12;
+          ctx.strokeStyle = COLORS.blue;
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(xT0, yb);
+          ctx.lineTo(xT1, yb);
+          ctx.moveTo(xT0, yb - 5);
+          ctx.lineTo(xT0, yb + 5);
+          ctx.moveTo(xT1, yb - 5);
+          ctx.lineTo(xT1, yb + 5);
+          ctx.stroke();
+          ctx.font = `600 10px ${MONO}`;
+          ctx.fillStyle = COLORS.blue;
+          ctx.textAlign = 'center';
+          ctx.fillText('один период T = 1/f', (xT0 + xT1) / 2, yb + 17);
 
           // Спектр
-          const spTop = plot.b + 28;
-          const spBot = H - 28;
-          const baseY = spBot;
-          const maxBar = Math.max(12, spBot - spTop - 6);
+          const baseY = H - 24;
+          const maxBar = 52;
+          const specTitleY = baseY - maxBar - 10;
+          ctx.font = `600 10px ${SANS}`;
+          ctx.fillStyle = COLORS.muted;
+          ctx.textAlign = 'left';
+          ctx.fillText('спектр: громкость каждой гармоники', plot.l, specTitleY);
           ctx.strokeStyle = 'rgba(17,17,17,0.25)';
           ctx.lineWidth = 1;
           ctx.beginPath();
           ctx.moveTo(plot.l, baseY + 0.5);
           ctx.lineTo(plot.r, baseY + 0.5);
           ctx.stroke();
-          ctx.fillStyle = COLORS.muted;
-          ctx.font = `600 10px ${SANS}`;
-          ctx.textAlign = 'left';
-          ctx.fillText('спектр:', plot.l, spTop - 4);
           const labels = ['f', '2f', '3f', '4f', '5f', '6f'];
           const spacing = plotW / 6;
           for (let k = 0; k < 6; k++) {
             const cx = plot.l + spacing * (k + 0.5);
-            const amp = HARM.h[k];
+            const amp = hv[k];
             const hBar = amp * maxBar;
             if (amp > 0.005) {
               ctx.strokeStyle = k === 0 ? COLORS.ink : COLORS.muted;
-              ctx.lineWidth = k === 0 ? 2.4 : 1.8;
+              ctx.lineWidth = k === 0 ? 2.6 : 1.9;
               ctx.beginPath();
               ctx.moveTo(cx, baseY);
               ctx.lineTo(cx, baseY - hBar);
               ctx.stroke();
               ctx.beginPath();
-              ctx.arc(cx, baseY - hBar, 2.6, 0, TAU);
+              ctx.arc(cx, baseY - hBar, 2.7, 0, TAU);
               ctx.fillStyle = k === 0 ? COLORS.blue : COLORS.ink;
               ctx.fill();
             }
-            ctx.fillStyle = COLORS.muted;
+            ctx.fillStyle = k === 0 ? COLORS.ink : COLORS.muted;
             ctx.font = `600 10px ${MONO}`;
             ctx.textAlign = 'center';
-            ctx.fillText(labels[k], cx, H - 10);
+            ctx.fillText(labels[k], cx, H - 8);
           }
         },
       });
@@ -2193,6 +2495,10 @@
       const RES = {
         ratio: 1,
         damp: 0.08,
+        ratioVis: 1,
+        dampVis: 0.08,
+        driveAmt: 1,
+        drivePhase: 0,
         driveOn: true,
         phi: 0,
         vel: 0,
@@ -2200,9 +2506,13 @@
         t: 0,
         kickGlow: 0,
         uiClock: 0,
+        hist: [],
       };
       const RES_W0 = TAU * 0.6;
       const RES_F = 0.08;
+      const RES_DAMP_MIN = 0.03;
+      const RES_REF = RES_F / (2 * RES_DAMP_MIN); // максимальный размах при самом лёгком трении
+      const RES_HIST_WINDOW = 11; // секунд истории размаха
 
       const resEls = {
         ratio: $('res-ratio'),
@@ -2234,7 +2544,7 @@
           caption = 'Толчки чаще собственного ритма — качели отвечают слабо';
         }
         resEls.caption.textContent = caption;
-        resEls.formula.textContent = `r = ${r.toFixed(2)} · ζ = ${z.toFixed(2)} · размах ${RES.env.toFixed(2)} рад`;
+        resEls.formula.textContent = `r = ω/ω₀ = ${r.toFixed(2)} · ζ = ${z.toFixed(2)} · размах ${Math.round(RES.env / DEG)}°`;
       }
 
       function resReset() {
@@ -2243,6 +2553,11 @@
         RES.env = 0;
         RES.t = 0;
         RES.kickGlow = 0;
+        RES.ratioVis = RES.ratio;
+        RES.dampVis = RES.damp;
+        RES.driveAmt = RES.driveOn ? 1 : 0;
+        RES.drivePhase = 0;
+        RES.hist.length = 0;
         resUpdateUi();
       }
 
@@ -2260,6 +2575,7 @@
       function resSetDrive(on) {
         RES.driveOn = !!on;
         resEls.drive.setAttribute('aria-pressed', String(RES.driveOn));
+        resEls.drive.textContent = RES.driveOn ? 'Толчки вкл' : 'Толчки выкл';
         resUpdateUi();
       }
 
@@ -2295,18 +2611,29 @@
       const resToy = registerToy({
         canvasId: 'res-canvas',
         advance(dt) {
+          RES.ratioVis = approach(RES.ratioVis, RES.ratio, dt, 9);
+          RES.dampVis = approach(RES.dampVis, RES.damp, dt, 9);
+          RES.driveAmt = approach(RES.driveAmt, RES.driveOn ? 1 : 0, dt, 10);
+          if (Math.abs(RES.driveAmt - (RES.driveOn ? 1 : 0)) < 0.001) {
+            RES.driveAmt = RES.driveOn ? 1 : 0;
+          }
           const steps = 4;
           const h = Math.min(dt, 0.05) / steps;
           const w0 = RES_W0;
           for (let i = 0; i < steps; i++) {
             RES.t += h;
-            const drive = RES.driveOn ? RES_F * Math.sin(w0 * RES.ratio * RES.t) : 0;
-            const acc = -w0 * w0 * (RES.phi - drive) - 2 * RES.damp * w0 * RES.vel;
+            RES.drivePhase += w0 * RES.ratioVis * h;
+            const drive = RES_F * RES.driveAmt * Math.sin(RES.drivePhase);
+            const acc = -w0 * w0 * (RES.phi - drive) - 2 * RES.dampVis * w0 * RES.vel;
             RES.vel += acc * h;
             RES.phi += RES.vel * h;
           }
           RES.env = Math.max(Math.abs(RES.phi), RES.env * Math.exp(-dt * 2.2));
           if (RES.kickGlow > 0) RES.kickGlow = Math.max(0, RES.kickGlow - dt * 2.2);
+          RES.hist.push({ t: RES.t, v: clamp(RES.env / RES_REF, 0, 1) });
+          while (RES.hist.length > 1 && RES.hist[0].t < RES.t - RES_HIST_WINDOW) {
+            RES.hist.shift();
+          }
           RES.uiClock += dt;
           if (RES.uiClock > 0.12) {
             RES.uiClock = 0;
@@ -2318,13 +2645,26 @@
           if (!W || !H) return;
           ctx.clearRect(0, 0, W, H);
 
-          const leftW = W < 460 ? W * 0.4 : W * 0.36;
-          const px = leftW * 0.54;
-          const py = 54;
-          const rodLen = Math.min(H * 0.37, leftW * 0.68);
-          const visualPhi = clamp(RES.phi, -1.15, 1.15);
+          const compact = W < 520;
+          const leftW = W < 460 ? W * 0.42 : W * 0.36;
+          const px = leftW * 0.5;
+          const py = compact ? 44 : 54;
+          const traceH = 54;
+          const traceBottom = H - 24;
+          const traceTop = traceBottom - traceH;
+          const rodLen = Math.min(H * 0.3, leftW * 0.56, 136);
+          const visualPhi = 1.08 * Math.tanh(RES.phi * 1.6);
           const bobX = px + rodLen * Math.sin(visualPhi);
           const bobY = py + rodLen * Math.cos(visualPhi);
+
+          // Заголовок левой панели
+          ctx.font = `600 10px ${SANS}`;
+          ctx.fillStyle = COLORS.muted;
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'alphabetic';
+          ctx.fillText('качели', 14, 20);
+          ctx.font = `600 9px ${SANS}`;
+          ctx.fillText('синие стрелки — толчки', 14, 33);
 
           // Дуга качелей и положение покоя
           ctx.save();
@@ -2333,15 +2673,52 @@
           ctx.lineWidth = 1;
           ctx.beginPath();
           ctx.moveTo(px, py);
-          ctx.lineTo(px, py + rodLen + 30);
+          ctx.lineTo(px, py + rodLen + 22);
           ctx.stroke();
           ctx.restore();
 
           ctx.beginPath();
-          ctx.arc(px, py, rodLen + 20, Math.PI / 2 - 0.95, Math.PI / 2 + 0.95);
+          ctx.arc(px, py, rodLen + 18, Math.PI / 2 - 1.12, Math.PI / 2 + 1.12);
           ctx.strokeStyle = 'rgba(17,17,17,0.1)';
           ctx.lineWidth = 1;
           ctx.stroke();
+
+          ctx.font = `600 9px ${SANS}`;
+          ctx.fillStyle = COLORS.muted;
+          ctx.textAlign = 'left';
+          ctx.fillText('ω₀ — свой ритм качелей', 14, py + rodLen + 46);
+
+          // Стрелка текущего толчка вдоль касательной к дуге
+          const driveAmt = RES.driveAmt * Math.abs(Math.sin(RES.drivePhase));
+          const arrowAlpha = clamp(driveAmt * 1.5, 0, 1);
+          if (arrowAlpha > 0.015) {
+            const sgn = Math.sin(RES.drivePhase) >= 0 ? 1 : -1;
+            const tx = sgn * Math.cos(visualPhi);
+            const ty = -sgn * Math.sin(visualPhi);
+            const r0 = (W < 460 ? 9 : 11) + 5;
+            const len = 2 + 18 * driveAmt;
+            const ax = bobX + tx * r0;
+            const ay = bobY + ty * r0;
+            const bx = ax + tx * len;
+            const by = ay + ty * len;
+            ctx.strokeStyle = `rgba(31,78,216,${(0.1 + 0.8 * arrowAlpha).toFixed(3)})`;
+            ctx.fillStyle = ctx.strokeStyle;
+            ctx.lineWidth = 1.5 + 0.5 * arrowAlpha;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(ax, ay);
+            ctx.lineTo(bx, by);
+            ctx.stroke();
+            const nx = -ty;
+            const ny = tx;
+            const head = 2 + 2.5 * arrowAlpha;
+            ctx.beginPath();
+            ctx.moveTo(bx + tx * head, by + ty * head);
+            ctx.lineTo(bx + nx * head, by + ny * head);
+            ctx.lineTo(bx - nx * head, by - ny * head);
+            ctx.closePath();
+            ctx.fill();
+          }
 
           // Подвес
           ctx.beginPath();
@@ -2357,7 +2734,7 @@
           ctx.fillStyle = COLORS.ink;
           ctx.fill();
 
-          // Толчок — короткое кольцо вокруг груза
+          // Ручной толчок — короткое кольцо вокруг груза
           if (RES.kickGlow > 0.01) {
             ctx.beginPath();
             ctx.arc(bobX, bobY, 15 + (1 - RES.kickGlow) * 16, 0, TAU);
@@ -2374,18 +2751,62 @@
           ctx.lineWidth = 2;
           ctx.stroke();
 
-          ctx.font = `600 10px ${SANS}`;
+          // Мини-график размаха во времени под качелями
+          const tx0 = 16;
+          const tx1 = leftW - 12;
+          const tw = Math.max(40, tx1 - tx0);
+          ctx.fillStyle = 'rgba(255,253,248,0.72)';
+          ctx.fillRect(tx0, traceTop, tw, traceH);
+          ctx.strokeStyle = 'rgba(17,17,17,0.16)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(tx0 + 0.5, traceTop + 0.5, tw - 1, traceH - 1);
+          ctx.beginPath();
+          ctx.moveTo(tx0, traceTop + traceH - 0.5);
+          ctx.lineTo(tx1, traceTop + traceH - 0.5);
+          ctx.stroke();
+          ctx.save();
+          ctx.setLineDash([3, 4]);
+          ctx.strokeStyle = 'rgba(17,17,17,0.12)';
+          ctx.beginPath();
+          ctx.moveTo(tx0, traceTop + traceH * 0.5);
+          ctx.lineTo(tx1, traceTop + traceH * 0.5);
+          ctx.stroke();
+          ctx.restore();
+          ctx.font = `600 9px ${SANS}`;
           ctx.fillStyle = COLORS.muted;
           ctx.textAlign = 'left';
-          ctx.textBaseline = 'alphabetic';
-          ctx.fillText('качели', 16, 20);
-          ctx.fillText('своя частота ω₀', 16, H - 14);
+          ctx.fillText('размах во времени', tx0, traceTop - 5);
+          ctx.textAlign = 'right';
+          ctx.fillText('≈ 11 с', tx1, traceTop - 5);
+
+          const hist = RES.hist;
+          if (hist.length > 1) {
+            ctx.beginPath();
+            const n = hist.length;
+            for (let i = 0; i < n; i++) {
+              const h = hist[i];
+              const xx = tx1 - clamp((RES.t - h.t) / RES_HIST_WINDOW, 0, 1) * tw;
+              const yy = traceTop + traceH - 4 - h.v * (traceH - 10);
+              if (i === 0) ctx.moveTo(xx, yy);
+              else ctx.lineTo(xx, yy);
+            }
+            ctx.strokeStyle = COLORS.blue;
+            ctx.lineWidth = 1.8;
+            ctx.lineJoin = 'round';
+            ctx.lineCap = 'round';
+            ctx.stroke();
+            const lastY = traceTop + traceH - 4 - clamp(RES.env / RES_REF, 0, 1) * (traceH - 10);
+            ctx.beginPath();
+            ctx.arc(tx1, lastY, 3.2, 0, TAU);
+            ctx.fillStyle = COLORS.blue;
+            ctx.fill();
+          }
 
           // Кривая резонанса справа
           const plot = {
-            l: leftW + 22,
-            r: W - 24,
-            t: 48,
+            l: leftW + (compact ? 18 : 24),
+            r: W - (compact ? 14 : 24),
+            t: compact ? 46 : 50,
             b: H - 44,
           };
           const plotW = plot.r - plot.l;
@@ -2393,7 +2814,8 @@
           const rMin = 0.5;
           const rMax = 1.6;
           const xOfR = (r) => plot.l + ((clamp(r, rMin, rMax) - rMin) / (rMax - rMin)) * plotW;
-          const yOfG = (g) => plot.b - clamp(g, 0, 1.05) * plotH * 0.86;
+          const yOfG = (g) => plot.b - clamp(g, 0, 1) * plotH * 0.86;
+          const gTheo = (rr) => (2 * RES_DAMP_MIN) / Math.hypot(1 - rr * rr, 2 * RES.dampVis * rr);
 
           ctx.strokeStyle = 'rgba(17,17,17,0.25)';
           ctx.lineWidth = 1;
@@ -2430,17 +2852,17 @@
           ctx.fillStyle = COLORS.muted;
           ctx.fillText('отклик системы', plot.l, 22);
           ctx.textAlign = 'right';
-          ctx.fillText('частота толчков r →', plot.r, H - 14);
+          ctx.fillText('частота толчков r = ω/ω₀ →', plot.r, H - 14);
           ctx.textAlign = 'center';
-          ctx.fillStyle = COLORS.muted;
-          ctx.fillText('1.0', xOfR(1), plot.t - 8);
+          ctx.fillStyle = COLORS.blue;
+          ctx.fillText('в такт', xOfR(1), plot.t - 8);
 
-          // Теоретическая кривая
+          // Теоретическая кривая при текущем трении
           ctx.beginPath();
-          const curveSteps = 120;
+          const curveSteps = 140;
           for (let i = 0; i <= curveSteps; i++) {
             const rr = rMin + ((rMax - rMin) * i) / curveSteps;
-            const g = (2 * RES.damp) / Math.hypot(1 - rr * rr, 2 * RES.damp * rr);
+            const g = gTheo(rr);
             const xx = xOfR(rr);
             const yy = yOfG(g);
             if (i === 0) ctx.moveTo(xx, yy);
@@ -2452,8 +2874,8 @@
           ctx.stroke();
 
           // Текущая рабочая точка (по измеренному размаху)
-          const measured = clamp((RES.env * 2 * RES.damp) / RES_F, 0, 1.05);
-          const curX = xOfR(RES.ratio);
+          const measured = clamp(RES.env / RES_REF, 0, 1);
+          const curX = xOfR(RES.ratioVis);
           const curY = yOfG(measured);
           ctx.save();
           ctx.setLineDash([2, 4]);
@@ -2473,7 +2895,7 @@
           ctx.lineWidth = 2;
           ctx.stroke();
 
-          // Ручка толчка на графике: вертикальная риска внизу
+          // Ручка частоты на оси
           ctx.beginPath();
           ctx.moveTo(curX, plot.b - 4);
           ctx.lineTo(curX, plot.b + 4);
@@ -2485,8 +2907,7 @@
 
       updateResRatio();
       updateResDamp();
-      RES.driveOn = !REDUCE_MOTION;
-      resEls.drive.setAttribute('aria-pressed', String(RES.driveOn));
+      resSetDrive(!REDUCE_MOTION);
       resReset();
 
       /* ============================================================
@@ -2495,10 +2916,14 @@
       const WAVE = {
         n: 2,
         amp: 0.75,
+        ampVis: 0.75,
         clock: 0,
       };
       const WAVE_BASE = 110;
       let waveHandle = null;
+      function waveGain(amp) {
+        return 0.18 + 0.8 * clamp(amp, 0, 1);
+      }
       const waveEls = {
         n: $('wave-n'),
         nOut: $('wave-n-out'),
@@ -2514,9 +2939,9 @@
         const n = WAVE.n;
         const freq = WAVE_BASE * n;
         if (n === 1) {
-          waveEls.caption.textContent = `Основной тон: одна пучность, ${freq} Гц`;
+          waveEls.caption.textContent = `Основной тон: 1 пучность, частота 110 Гц`;
         } else {
-          waveEls.caption.textContent = `${n}-я гармоника: ${n} ${plural(n, 'пучность', 'пучности', 'пучностей')} и ${n - 1} ${plural(n - 1, 'узел', 'узла', 'узлов')} внутри, ${freq} Гц`;
+          waveEls.caption.textContent = `${n}-я гармоника: ${n} ${plural(n, 'пучность', 'пучности', 'пучностей')} и ${n - 1} ${plural(n - 1, 'узел', 'узла', 'узлов')} внутри — ${freq} Гц`;
         }
         waveEls.formula.textContent = `λ = 2L / ${n} · f = ${n} · 110 = ${freq} Гц`;
       }
@@ -2530,6 +2955,7 @@
       const updateWaveAmp = bindRange(waveEls.amp, (v) => {
         WAVE.amp = v;
         waveEls.ampOut.textContent = v.toFixed(2);
+        if (audio.owns('standing') && waveHandle) waveHandle.setAmp(v);
       });
 
       function setWaveSoundUi(on) {
@@ -2551,13 +2977,16 @@
             osc.type = 'sine';
             osc.frequency.value = WAVE_BASE * WAVE.n;
             gain.gain.setValueAtTime(0, ctx.currentTime);
-            gain.gain.linearRampToValueAtTime(0.9, ctx.currentTime + 0.04);
+            gain.gain.linearRampToValueAtTime(waveGain(WAVE.amp), ctx.currentTime + 0.04);
             osc.connect(gain);
             gain.connect(bus);
             osc.start();
             return {
               setN(n) {
                 osc.frequency.setTargetAtTime(WAVE_BASE * n, ctx.currentTime, 0.03);
+              },
+              setAmp(a) {
+                gain.gain.setTargetAtTime(waveGain(a), ctx.currentTime, 0.04);
               },
               stop() {
                 try {
@@ -2601,6 +3030,8 @@
       const waveToy = registerToy({
         canvasId: 'wave-canvas',
         advance(dt) {
+          WAVE.ampVis = approach(WAVE.ampVis, WAVE.amp, dt, 11);
+          if (Math.abs(WAVE.ampVis - WAVE.amp) < 0.002) WAVE.ampVis = WAVE.amp;
           WAVE.clock += dt * (1.6 + 0.5 * WAVE.n);
         },
         draw() {
@@ -2611,8 +3042,8 @@
           const x0 = margin;
           const x1 = W - margin;
           const len = x1 - x0;
-          const baseY = H * 0.5;
-          const ampPx = Math.min(H * 0.3, 102) * WAVE.amp;
+          const baseY = H * 0.44;
+          const ampPx = Math.min(H * 0.26, 94) * WAVE.ampVis;
           const n = WAVE.n;
 
           // Ось покоя
@@ -2689,21 +3120,56 @@
             ctx.stroke();
           }
 
-          // Голубая точка на пучности, чтобы видеть размах
+          // Голубая точка на первой пучности
           const antiU = 0.5 / n;
+          const antiX = x0 + antiU * len;
           const antiY = baseY - ampPx * Math.sin(n * Math.PI * antiU) * Math.cos(WAVE.clock);
           ctx.beginPath();
-          ctx.arc(x0 + antiU * len, antiY, 4.5, 0, TAU);
+          ctx.arc(antiX, antiY, 4.5, 0, TAU);
           ctx.fillStyle = COLORS.blue;
           ctx.fill();
           ctx.strokeStyle = COLORS.white;
           ctx.lineWidth = 1.5;
           ctx.stroke();
 
+          // Подпись «пучность» у её места
+          ctx.font = `600 10px ${SANS}`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'alphabetic';
+          const antiLabel = 'пучность';
+          const antiW = ctx.measureText(antiLabel).width;
+          ctx.fillStyle = 'rgba(247,244,238,0.92)';
+          ctx.fillRect(antiX - antiW / 2 - 3, baseY - ampPx - 19, antiW + 6, 13);
+          ctx.fillStyle = COLORS.blue;
+          ctx.fillText(antiLabel, antiX, baseY - ampPx - 8);
+
+          // Скобка длины волны λ внизу
+          const lamPx = (2 * len) / n;
+          const bx0 = x0;
+          const bx1 = Math.min(x1, x0 + lamPx);
+          const by = H - 34;
+          ctx.strokeStyle = COLORS.blue;
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(bx0, by);
+          ctx.lineTo(bx1, by);
+          ctx.moveTo(bx0, by - 5);
+          ctx.lineTo(bx0, by + 5);
+          ctx.moveTo(bx1, by - 5);
+          ctx.lineTo(bx1, by + 5);
+          ctx.stroke();
+          let lamLabel;
+          if (n === 1) lamLabel = 'полволны: L = λ/2 → λ = 2L';
+          else if (n === 2) lamLabel = 'λ = 2L / 2 = L';
+          else lamLabel = `λ = 2L / ${n}`;
+          ctx.font = `600 10px ${MONO}`;
+          ctx.fillStyle = COLORS.blue;
+          ctx.textAlign = 'center';
+          ctx.fillText(lamLabel, (bx0 + bx1) / 2, by + 17);
+
           ctx.font = `600 10px ${SANS}`;
           ctx.fillStyle = COLORS.muted;
           ctx.textAlign = 'left';
-          ctx.textBaseline = 'alphabetic';
           ctx.fillText(`струна · ${n} ${plural(n, 'пучность', 'пучности', 'пучностей')}`, x0, 20);
           ctx.textAlign = 'right';
           ctx.fillText('точки на оси — узлы', x1, 20);
@@ -2719,6 +3185,7 @@
          ============================================================ */
       const DOP = {
         speed: 0.35,
+        speedVis: 0.35,
         c: 260,
         baseFreq: 440,
         t: 0,
@@ -2765,22 +3232,24 @@
       function dopUpdateUi() {
         const pct = (DOP.factor - 1) * 100;
         let caption;
-        if (DOP.mach > 0.03) {
-          caption = `Источник приближается — волны сжаты, тон выше на ${Math.round(pct)}%`;
+        if (DOP.speed < 0.02 && DOP.speedVis < 0.02) {
+          caption = 'Источник стоит — слушатель слышит ровно 440 Гц';
+        } else if (DOP.mach > 0.03) {
+          caption = `Источник приближается к слушателю — тон выше на ${Math.round(pct)}%: ${Math.round(DOP.freq)} Гц вместо 440`;
         } else if (DOP.mach < -0.03) {
-          caption = `Источник удаляется — волны растянуты, тон ниже на ${Math.round(-pct)}%`;
+          caption = `Источник удаляется от слушателя — тон ниже на ${Math.round(-pct)}%: ${Math.round(DOP.freq)} Гц вместо 440`;
         } else {
-          caption = 'Источник почти на траверзе — сдвиг тона исчезает';
+          caption = 'Источник на траверзе — он не приближается и не удаляется, сдвига тона нет';
         }
         dopEls.caption.textContent = caption;
         dopEls.formula.textContent = `f′ = 440 · c / (c − v·cos θ) = ${Math.round(DOP.freq)} Гц`;
       }
 
       function dopStepSim(dt, emit) {
-        DOP.phase += (dt * DOP.speed * DOP.c) / Math.max(1, DOP.halfSpan);
+        DOP.phase += (dt * DOP.speedVis * DOP.c) / Math.max(1, DOP.halfSpan);
         DOP.t += dt;
         DOP.srcX = DOP.centerX + DOP.halfSpan * Math.sin(DOP.phase);
-        DOP.vx = DOP.speed * DOP.c * Math.cos(DOP.phase);
+        DOP.vx = DOP.speedVis * DOP.c * Math.cos(DOP.phase);
         if (emit) {
           DOP.emitAcc += dt;
           while (DOP.emitAcc >= DOP.emitEvery) {
@@ -2803,8 +3272,9 @@
         DOP.t = 0;
         DOP.emitAcc = 0;
         DOP.fronts = [];
+        DOP.speedVis = DOP.speed;
         DOP.srcX = DOP.centerX + DOP.halfSpan * Math.sin(DOP.phase);
-        DOP.vx = DOP.speed * DOP.c * Math.cos(DOP.phase);
+        DOP.vx = DOP.speedVis * DOP.c * Math.cos(DOP.phase);
         if (DOP.srcY && DOP.listener.y) {
           for (let i = 0; i < 72; i++) dopStepSim(1.0 / 72, true);
         }
@@ -2903,6 +3373,8 @@
           DOP.c = clamp(w * 0.36, 170, 380);
         },
         advance(dt) {
+          DOP.speedVis = approach(DOP.speedVis, DOP.speed, dt, 8);
+          if (Math.abs(DOP.speedVis - DOP.speed) < 0.0015) DOP.speedVis = DOP.speed;
           dopStepSim(dt, true);
           dopComputePitch();
           if (audio.owns('doppler') && dopHandle) dopHandle.setFreq(DOP.freq);
@@ -2938,7 +3410,7 @@
             ctx.beginPath();
             ctx.arc(front.x, front.y, Math.max(0.5, radius), 0, TAU);
             ctx.strokeStyle = `rgba(17,17,17,${alpha.toFixed(3)})`;
-            ctx.lineWidth = age < 0.25 ? 1.5 : 1.1;
+            ctx.lineWidth = 1.1 + 0.4 * Math.max(0, 1 - age / 0.35);
             ctx.stroke();
           }
 
@@ -2961,9 +3433,27 @@
           ctx.fillStyle = COLORS.muted;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'alphabetic';
-          ctx.fillText('слушатель', lx, Math.min(H - 8, ly + 22));
+          ctx.font = `600 10px ${SANS}`;
+          ctx.fillStyle = COLORS.muted;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'alphabetic';
+          ctx.fillText('слушатель', lx, Math.min(H - 22, ly + 20));
+          const heardPct = Math.round((DOP.factor - 1) * 100);
+          ctx.font = `700 11px ${MONO}`;
+          if ((DOP.speed < 0.02 && DOP.speedVis < 0.02) || Math.abs(heardPct) < 1) {
+            ctx.fillStyle = COLORS.ink;
+            ctx.fillText(`${Math.round(DOP.freq)} Гц`, lx, Math.min(H - 8, ly + 37));
+          } else {
+            ctx.fillStyle = heardPct > 0 ? COLORS.blue : COLORS.violet;
+            ctx.fillText(
+              `${Math.round(DOP.freq)} Гц · ${heardPct > 0 ? '+' : '−'}${Math.abs(heardPct)}%`,
+              lx,
+              Math.min(H - 8, ly + 37)
+            );
+          }
 
           // Источник
+          ctx.font = `600 10px ${SANS}`;
           ctx.beginPath();
           ctx.arc(DOP.srcX, DOP.srcY, 7, 0, TAU);
           ctx.fillStyle = COLORS.blue;
@@ -2975,9 +3465,23 @@
           ctx.fillText(`источник · ${DOP.baseFreq} Гц`, DOP.srcX, DOP.srcY - 16);
 
           ctx.textAlign = 'left';
-          ctx.fillText('круги — волны, испущенные в прошлом', 16, 20);
+          ctx.fillText(
+            W < 520 ? 'круги — волны из прошлого' : 'круги — волны, испущенные в прошлом',
+            16,
+            20
+          );
           ctx.textAlign = 'right';
-          ctx.fillText(`слышно: ${Math.round(DOP.freq)} Гц`, W - 16, 20);
+          if ((DOP.speed < 0.02 && DOP.speedVis < 0.02) || Math.abs(heardPct) < 1) {
+            ctx.fillStyle = COLORS.ink;
+            ctx.fillText('тон ровный', W - 16, 20);
+          } else {
+            ctx.fillStyle = heardPct > 0 ? COLORS.blue : COLORS.violet;
+            ctx.fillText(
+              `тон ${heardPct > 0 ? 'выше' : 'ниже'} на ${Math.abs(heardPct)}%`,
+              W - 16,
+              20
+            );
+          }
         },
       });
 
@@ -2992,7 +3496,11 @@
         fx: 3,
         fy: 2,
         phase: 90,
-        tau: 0,
+        fxVis: 3,
+        fyVis: 2,
+        phaseVis: 90,
+        phX: 0,
+        phY: 0,
         paused: REDUCE_MOTION,
       };
       const lisEls = {
@@ -3028,12 +3536,12 @@
         const ra = a / g;
         const rb = b / g;
         let caption;
-        if (a === b && ph % 180 === 90) {
-          caption = '1 : 1 и сдвиг 90° — круг';
-        } else if (a === b && ph % 180 === 0) {
-          caption = '1 : 1 и сдвиг 0° — отрезок по диагонали';
+        if (a === b) {
+          const mod = ((ph % 180) + 180) % 180;
+          const shape = mod === 90 ? 'круг' : mod === 0 ? 'отрезок по диагонали' : 'эллипс';
+          caption = `1 : 1 · сдвиг ${ph}° — ${shape}`;
         } else {
-          caption = `${ra} : ${rb} · сдвиг ${ph}°${g > 1 ? ` (${a} : ${b} — та же фигура, но быстрее)` : ''} — след замыкается`;
+          caption = `${a} : ${b} — по X ${a} ${plural(a, 'цикл', 'цикла', 'циклов')}, по Y ${b}${g > 1 ? ` (как ${ra} : ${rb}, но чаще)` : ''} · сдвиг ${ph}° — след замыкается`;
         }
         lisEls.caption.textContent = caption;
         lisEls.formula.textContent = `x = sin(${a}t + ${ph}°) · y = sin(${b}t)`;
@@ -3062,7 +3570,11 @@
         updateLisFx();
         updateLisFy();
         updateLisPhase();
-        LIS.tau = 0;
+        LIS.fxVis = LIS.fx;
+        LIS.fyVis = LIS.fy;
+        LIS.phaseVis = LIS.phase;
+        LIS.phX = 0;
+        LIS.phY = 0;
       }
 
       lisEls.pause.addEventListener('click', () => {
@@ -3087,23 +3599,42 @@
         canvasId: 'lis-canvas',
         advance(dt) {
           if (LIS.paused) return;
-          LIS.tau = (LIS.tau + dt * 0.9) % TAU;
+          LIS.fxVis = approach(LIS.fxVis, LIS.fx, dt, 7);
+          LIS.fyVis = approach(LIS.fyVis, LIS.fy, dt, 7);
+          if (Math.abs(LIS.fxVis - LIS.fx) < 0.004) LIS.fxVis = LIS.fx;
+          if (Math.abs(LIS.fyVis - LIS.fy) < 0.004) LIS.fyVis = LIS.fy;
+          LIS.phaseVis = approach(LIS.phaseVis, LIS.phase, dt, 12);
+          if (Math.abs(LIS.phaseVis - LIS.phase) < 0.05) LIS.phaseVis = LIS.phase;
+          const step = dt * 0.9;
+          LIS.phX = (LIS.phX + step * LIS.fxVis) % TAU;
+          LIS.phY = (LIS.phY + step * LIS.fyVis) % TAU;
         },
         draw() {
           const { ctx, W, H } = lisToy;
           if (!W || !H) return;
           ctx.clearRect(0, 0, W, H);
-          const S = Math.min(H - 54, W - 66, 360);
-          const cx = W / 2;
-          const cy = H / 2;
-          const x0 = cx - S / 2;
-          const y0 = cy - S / 2;
+          const compact = W < 520;
+          const stripW = compact ? 26 : 32;
+          const stripH = compact ? 22 : 26;
+          const gap = 7;
+          const padL = stripW + gap + 10;
+          const padR = compact ? 10 : 16;
+          const padT = compact ? 22 : 26;
+          const padB = stripH + gap + (compact ? 38 : 44);
+          const S = Math.max(120, Math.min(W - padL - padR, H - padT - padB, 336));
+          const x0 = padL + (W - padL - padR - S) / 2;
+          const y0 = padT + (H - padT - padB - S) / 2;
+          const cx = x0 + S / 2;
+          const cy = y0 + S / 2;
           const R = S * 0.42;
-          const a = LIS.fx;
-          const b = LIS.fy;
-          const ph = LIS.phase * DEG;
+          const a = LIS.fxVis;
+          const b = LIS.fyVis;
+          const ph = LIS.phaseVis * DEG;
           const px = (tau) => cx + Math.sin(a * tau + ph) * R;
           const py = (tau) => cy - Math.sin(b * tau) * R;
+          const wrapTau = (v) => ((v % TAU) + TAU) % TAU;
+          const nowX = px(LIS.phX / Math.max(a, 0.001));
+          const nowY = py(LIS.phY / Math.max(b, 0.001));
 
           ctx.fillStyle = COLORS.white;
           ctx.fillRect(x0, y0, S, S);
@@ -3145,53 +3676,107 @@
           ctx.lineWidth = 1;
           ctx.stroke();
 
+          // Мини-развёртки: x(t) снизу, y(t) слева — те же колебания по отдельности
+          const stripX = x0 - gap - stripW;
+          const bottomTop = y0 + S + gap;
+          ctx.fillStyle = 'rgba(247,244,238,0.92)';
+          ctx.fillRect(stripX, y0, stripW, S);
+          ctx.fillRect(x0, bottomTop, S, stripH);
+          ctx.strokeStyle = 'rgba(17,17,17,0.14)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(stripX + 0.5, y0 + 0.5, stripW - 1, S - 1);
+          ctx.strokeRect(x0 + 0.5, bottomTop + 0.5, S - 1, stripH - 1);
+
+          // В левой полосе время идёт слева направо, в нижней — сверху вниз
+          ctx.beginPath();
+          for (let i = 0; i <= 200; i++) {
+            const tau = (i / 200) * TAU;
+            const xx = stripX + (tau / TAU) * stripW;
+            const yy = cy - Math.sin(b * tau) * R;
+            if (i === 0) ctx.moveTo(xx, yy);
+            else ctx.lineTo(xx, yy);
+          }
+          ctx.strokeStyle = 'rgba(109,40,217,0.55)';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+
+          ctx.beginPath();
+          for (let i = 0; i <= 200; i++) {
+            const tau = (i / 200) * TAU;
+            const xx = cx + Math.sin(a * tau + ph) * R;
+            const yy = bottomTop + (tau / TAU) * stripH;
+            if (i === 0) ctx.moveTo(xx, yy);
+            else ctx.lineTo(xx, yy);
+          }
+          ctx.strokeStyle = 'rgba(31,78,216,0.55)';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+
+          // Точки на развёртках на одном уровне с главной точкой
+          ctx.beginPath();
+          ctx.arc(stripX + (wrapTau(LIS.phY) / TAU) * stripW, nowY, 2.8, 0, TAU);
+          ctx.fillStyle = COLORS.violet;
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(nowX, bottomTop + (wrapTau(LIS.phX) / TAU) * stripH, 2.8, 0, TAU);
+          ctx.fillStyle = COLORS.blue;
+          ctx.fill();
+
+          // Подписи развёрток
+          ctx.font = `600 10px ${MONO}`;
+          ctx.fillStyle = COLORS.violet;
+          ctx.textAlign = 'left';
+          ctx.fillText('y(t)', stripX, y0 - 8);
+          ctx.fillStyle = COLORS.blue;
+          ctx.fillText('x(t)', x0, bottomTop + stripH + 14);
+
           // Живой след с затуханием к хвосту
           const span = 4.2;
           const segs = 84;
           ctx.lineCap = 'round';
+          const tBaseX = LIS.phX / Math.max(a, 0.001);
+          const tBaseY = LIS.phY / Math.max(b, 0.001);
           for (let i = 0; i < segs; i++) {
-            const t1 = LIS.tau - span * (1 - i / segs);
-            const t2 = LIS.tau - span * (1 - (i + 1) / segs);
+            const s1 = span * (1 - i / segs);
+            const s2 = span * (1 - (i + 1) / segs);
             const k = (i + 1) / segs;
             ctx.beginPath();
-            ctx.moveTo(px(t1), py(t1));
-            ctx.lineTo(px(t2), py(t2));
+            ctx.moveTo(px(tBaseX - s1), py(tBaseY - s1));
+            ctx.lineTo(px(tBaseX - s2), py(tBaseY - s2));
             ctx.strokeStyle = `rgba(17,17,17,${(0.05 + 0.86 * Math.pow(k, 1.25)).toFixed(3)})`;
             ctx.lineWidth = 2.4;
             ctx.stroke();
           }
 
-          // Проекции на оси
-          const Xn = px(LIS.tau);
-          const Yn = py(LIS.tau);
+          // Линии-проекции от текущей точки к осям
           ctx.save();
           ctx.setLineDash([2, 4]);
           ctx.lineWidth = 1;
           ctx.strokeStyle = 'rgba(31,78,216,0.38)';
           ctx.beginPath();
-          ctx.moveTo(Xn, Yn);
-          ctx.lineTo(Xn, y0 + S);
+          ctx.moveTo(nowX, nowY);
+          ctx.lineTo(nowX, y0 + S);
           ctx.stroke();
           ctx.strokeStyle = 'rgba(109,40,217,0.38)';
           ctx.beginPath();
-          ctx.moveTo(Xn, Yn);
-          ctx.lineTo(x0, Yn);
+          ctx.moveTo(nowX, nowY);
+          ctx.lineTo(x0, nowY);
           ctx.stroke();
           ctx.restore();
 
           // Отметки проекций на рамках
           ctx.beginPath();
-          ctx.arc(Xn, y0 + S, 3.4, 0, TAU);
+          ctx.arc(nowX, bottomTop, 3.4, 0, TAU);
           ctx.fillStyle = COLORS.blue;
           ctx.fill();
           ctx.beginPath();
-          ctx.arc(x0, Yn, 3.4, 0, TAU);
+          ctx.arc(stripX + stripW, nowY, 3.4, 0, TAU);
           ctx.fillStyle = COLORS.violet;
           ctx.fill();
 
           // Текущая точка
           ctx.beginPath();
-          ctx.arc(Xn, Yn, 5.6, 0, TAU);
+          ctx.arc(nowX, nowY, 5.6, 0, TAU);
           ctx.fillStyle = COLORS.blue;
           ctx.fill();
           ctx.strokeStyle = COLORS.white;
@@ -3201,7 +3786,13 @@
           ctx.font = `600 10px ${SANS}`;
           ctx.fillStyle = COLORS.muted;
           ctx.textAlign = 'left';
-          ctx.fillText('синий — проекция на X · фиолетовый — на Y', x0, H - 12);
+          ctx.fillText(
+            compact
+              ? 'синий — x(t) · фиолетовый — y(t)'
+              : 'синий — колебание и ось X · фиолетовый — ось Y',
+            x0,
+            H - 8
+          );
         },
       });
 
@@ -3216,7 +3807,7 @@
          ============================================================ */
       let lastNow = performance.now();
       function frame(now) {
-        const dt = Math.min(0.05, Math.max(0, (now - lastNow) / 1000));
+        const dt = Math.min(0.04, Math.max(0, (now - lastNow) / 1000));
         lastNow = now;
         const tsec = now / 1000;
         for (const toy of toys) {
