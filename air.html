@@ -1,0 +1,1780 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Динамик и воздух — молекулы, сгущения и длина волны</title>
+  <meta
+    name="description"
+    content="Интерактивная визуализация звука в воздухе: динамик возбуждает молекулы, сгущения и разрежения бегут по трубе. Режимы «тон», «удар», «2 удара», «всплеск», связанные частота и длина волны, линейка в метрах, скобка λ и график давления."
+  />
+  <link
+    rel="icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23111111'/%3E%3Cpath d='M8 32h6M18 24v16M26 20v24M34 24v16M42 28v8M50 30v4' stroke='%23f1eee6' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='34' cy='32' r='4' fill='%231f4ed8'/%3E%3C/svg%3E"
+  />
+  <style>
+
+    :root {
+      color-scheme: light;
+      --paper: #f1eee6;
+      --white: #fffdf8;
+      --canvas: #f7f4ee;
+      --ink: #111111;
+      --muted: #625c50;
+      --line: #d8d2c5;
+      --blue: #1f4ed8;
+      --violet: #6d28d9;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-text-size-adjust: 100%;
+      overflow-x: clip;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--sans);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+
+    ::selection {
+      background: var(--ink);
+      color: var(--paper);
+    }
+
+    a {
+      color: inherit;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    button {
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--ink);
+      outline-offset: 2px;
+    }
+
+    .mono {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ---------- Header ---------- */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 10px 18px;
+      background: var(--paper);
+      border-bottom: 1px solid var(--ink);
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      text-decoration: none;
+      color: var(--ink);
+    }
+
+    .brand-mark {
+      flex-shrink: 0;
+      width: 36px;
+      height: 36px;
+      display: grid;
+      place-items: center;
+      background: var(--ink);
+      color: var(--paper);
+      font-size: 1.15rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+      min-width: 0;
+    }
+
+    .brand-text strong {
+      font-size: 0.92rem;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .brand-text small {
+      font-size: 0.62rem;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    .top-nav {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      margin-inline: auto;
+      flex-shrink: 0;
+    }
+
+    .top-nav-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.66rem;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      padding: 9px 11px;
+      cursor: pointer;
+      white-space: nowrap;
+      text-decoration: none;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .top-nav-link svg {
+      width: 15px;
+      height: 15px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    .top-nav-link:hover {
+      color: var(--ink);
+      background: rgba(17, 17, 17, 0.07);
+    }
+
+    .top-nav-link.active {
+      background: var(--ink);
+      color: var(--paper);
+    }
+
+    /* ---------- Page & hero ---------- */
+    .page {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 28px 56px;
+    }
+
+    .hero {
+      padding: 30px 0 22px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--ink);
+    }
+
+    .kicker {
+      margin: 0 0 10px;
+      font-size: 0.66rem;
+      font-weight: 750;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    h1 {
+      margin: 0 0 14px;
+      font-size: clamp(2rem, 4.8vw, 3.4rem);
+      font-weight: 750;
+      letter-spacing: -0.04em;
+      line-height: 0.98;
+      text-transform: uppercase;
+      max-width: 18ch;
+    }
+
+    .lead {
+      margin: 0;
+      max-width: 680px;
+      font-size: 0.94rem;
+      line-height: 1.55;
+    }
+
+    .lead + .lead {
+      margin-top: 8px;
+      color: var(--muted);
+    }
+
+    .hero-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 20px;
+      margin-top: 14px;
+      font-size: 0.7rem;
+    }
+
+    .hero-links a {
+      color: var(--muted);
+      text-decoration: none;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 1px;
+      transition: color 0.18s ease, border-color 0.18s ease;
+    }
+
+    .hero-links a:hover {
+      color: var(--ink);
+      border-color: var(--ink);
+    }
+
+    /* ---------- Table of toys ---------- */
+    .toc {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 8px 18px;
+      padding: 2px 0 10px;
+      margin-bottom: 0;
+    }
+
+    .toc .try-label {
+      margin-right: 2px;
+    }
+
+    .toc a {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 5px;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.7rem;
+      font-weight: 650;
+      border-bottom: 1px solid transparent;
+      padding-bottom: 1px;
+      transition: color 0.18s ease, border-color 0.18s ease;
+    }
+
+    .toc a b {
+      font-family: var(--mono);
+      font-size: 0.58rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .toc a:hover {
+      color: var(--ink);
+      border-color: var(--ink);
+    }
+
+    .toc a:hover b {
+      color: var(--ink);
+    }
+
+    /* ---------- Toy sections ---------- */
+    .toy {
+      margin-top: 30px;
+      padding-top: 18px;
+      border-top: 1px solid var(--ink);
+      scroll-margin-top: 80px;
+    }
+
+    .toy-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px 18px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .eyebrow {
+      margin: 0 0 4px;
+      font-size: 0.6rem;
+      font-weight: 750;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .toy-head h2 {
+      margin: 0;
+      font-size: 1.12rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      text-transform: uppercase;
+    }
+
+    .toy-hint {
+      margin: 5px 0 0;
+      max-width: 62ch;
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .toy-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      border: 1px solid var(--line);
+      border-radius: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 7px 12px;
+      font-size: 0.62rem;
+      font-weight: 750;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      white-space: nowrap;
+      transition:
+        background 0.18s ease,
+        color 0.18s ease,
+        border-color 0.18s ease,
+        transform 0.15s ease;
+    }
+
+    .btn:hover {
+      border-color: var(--ink);
+      color: var(--ink);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn[aria-pressed='true'] {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: var(--paper);
+    }
+
+    .btn-primary {
+      min-width: 168px;
+      background: var(--ink);
+      border-color: var(--ink);
+      color: var(--paper);
+      padding: 8px 15px;
+    }
+
+    .btn-primary:hover {
+      background: #33302a;
+      border-color: #33302a;
+      color: var(--paper);
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 360px;
+      border: 1px solid var(--line);
+      background: var(--canvas);
+      overflow: hidden;
+      transition: border-color 0.25s ease;
+    }
+
+    .canvas-wrap:hover {
+      border-color: rgba(17, 17, 17, 0.34);
+    }
+
+    .canvas-wrap.tall {
+      height: 400px;
+    }
+
+    .toy canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: pan-y;
+    }
+
+    .toy-foot {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px 16px;
+      flex-wrap: wrap;
+      padding: 8px 1px 0;
+      font-size: 0.63rem;
+      color: var(--muted);
+    }
+
+    .toy-foot .mono {
+      color: var(--ink);
+      font-weight: 650;
+    }
+
+    .toy-controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 14px 22px;
+      padding-top: 14px;
+      margin-top: 14px;
+      border-top: 1px solid var(--ink);
+    }
+
+    .control-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .control-head label {
+      font-size: 0.63rem;
+      font-weight: 750;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+    }
+
+    .control-head label em {
+      margin-left: 4px;
+      font-style: normal;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      text-transform: none;
+      color: var(--muted);
+    }
+
+    .control-head output {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.76rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .control-note {
+      margin: 4px 0 0;
+      font-size: 0.67rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    input[type='range'] {
+      --accent-c: var(--ink);
+      --track: #d6d0c3;
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 24px;
+      border: none;
+      background:
+        linear-gradient(
+          to right,
+          var(--accent-c) 0 var(--p, 50%),
+          var(--track) var(--p, 50%) 100%
+        )
+        center / 100% 2px no-repeat;
+      cursor: pointer;
+      touch-action: pan-y;
+    }
+
+    input[type='range']::-webkit-slider-runnable-track {
+      height: 2px;
+      background: transparent;
+    }
+
+    input[type='range']::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      margin-top: -6px;
+      border-radius: 50%;
+      border: 0;
+      background: var(--accent-c);
+      box-shadow: none;
+      transition: transform 0.15s ease;
+    }
+
+    input[type='range']:hover::-webkit-slider-thumb,
+    input[type='range']:active::-webkit-slider-thumb {
+      transform: scale(1.2);
+    }
+
+    input[type='range']::-moz-range-track {
+      height: 2px;
+      background: transparent;
+    }
+
+    input[type='range']::-moz-range-progress {
+      background: transparent;
+    }
+
+    input[type='range']::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 0;
+      background: var(--accent-c);
+      box-shadow: none;
+    }
+
+    .seg {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 12px;
+    }
+
+    .try-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 16px;
+      margin-top: 12px;
+      padding-top: 11px;
+      border-top: 1px solid var(--line);
+    }
+
+    .try-label {
+      font-size: 0.6rem;
+      font-weight: 750;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .chip {
+      border: 0;
+      border-bottom: 1px solid var(--line);
+      border-radius: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 3px 0;
+      font-size: 0.66rem;
+      font-weight: 650;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
+    }
+
+    .chip:hover {
+      color: var(--ink);
+      border-color: var(--ink);
+    }
+
+    .chip:active {
+      transform: translateY(1px);
+    }
+
+    .toy-insight {
+      margin: 16px 0 0;
+      padding-left: 12px;
+      border-left: 2px solid var(--ink);
+      max-width: 82ch;
+      font-size: 0.78rem;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    .toy-insight b {
+      color: var(--ink);
+      font-weight: 650;
+    }
+
+    .audio-hint {
+      margin: 10px 0 0;
+      max-width: 78ch;
+      font-size: 0.7rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    /* ---------- Closing quote & room nav ---------- */
+    .quote {
+      margin: 38px 0 0;
+      padding: 18px 0 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .quote p {
+      margin: 0;
+      max-width: 760px;
+      font-size: 1.02rem;
+      line-height: 1.42;
+      letter-spacing: -0.015em;
+    }
+
+    .quote footer {
+      margin-top: 10px;
+      font-size: 0.62rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .room-nav {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 32px;
+    }
+
+    .room-link {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 14px 2px 0;
+      border-top: 1px solid var(--ink);
+      text-decoration: none;
+      color: var(--ink);
+      min-width: 0;
+    }
+
+    .room-link.next {
+      text-align: right;
+    }
+
+    .room-link span {
+      font-size: 0.6rem;
+      font-weight: 750;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .room-link strong {
+      font-size: 1.02rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      text-transform: uppercase;
+      transition: color 0.15s ease;
+    }
+
+    .room-link:hover strong {
+      color: var(--muted);
+    }
+
+    /* ---------- Responsive ---------- */
+    @media (max-width: 900px) {
+      .top-nav-link {
+        font-size: 0.62rem;
+        padding: 8px 8px;
+        gap: 5px;
+      }
+    }
+
+    @media (min-width: 601px) and (max-width: 780px) {
+      .site-header {
+        flex-wrap: wrap;
+        row-gap: 7px;
+      }
+
+      .top-nav {
+        order: 3;
+        flex: 1 0 100%;
+        display: flex;
+        justify-content: space-between;
+        margin-inline: 0;
+      }
+
+      .top-nav-link {
+        flex: 1 1 auto;
+        justify-content: center;
+        padding: 6px 8px;
+      }
+
+      .toy {
+        scroll-margin-top: 112px;
+      }
+    }
+
+    @media (max-width: 699px) {
+      .canvas-wrap {
+        height: 320px;
+      }
+
+      .canvas-wrap.tall {
+        height: 360px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .site-header {
+        flex-wrap: wrap;
+        row-gap: 7px;
+        padding: 9px 12px;
+      }
+
+      .top-nav {
+        order: 3;
+        flex: 1 0 100%;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        margin-inline: 0;
+      }
+
+      .top-nav-link {
+        justify-content: center;
+        padding: 7px 8px;
+      }
+
+      .page {
+        padding: 0 16px 42px;
+      }
+
+      .hero {
+        padding: 24px 0 18px;
+      }
+
+      .toy {
+        margin-top: 24px;
+        padding-top: 15px;
+        scroll-margin-top: 124px;
+      }
+
+      .toy-actions {
+        width: 100%;
+      }
+
+      .toy-actions .btn-primary {
+        flex: 1 1 100%;
+      }
+
+      .toy-controls {
+        gap: 11px 16px;
+      }
+
+      .toy-foot {
+        font-size: 0.61rem;
+      }
+
+      .room-nav {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+      }
+
+      .room-link.next {
+        text-align: left;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .brand-text small {
+        display: none;
+      }
+
+      .top-nav {
+        gap: 0;
+      }
+
+      .top-nav-link {
+        gap: 0;
+        padding: 7px 3px;
+        font-size: 0.58rem;
+      }
+
+      .top-nav-link svg {
+        display: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    /* ---------- Air page ---------- */
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .canvas-wrap {
+      height: clamp(380px, 66vh, 640px);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 16px;
+      margin-top: 14px;
+    }
+
+    .toolbar .seg {
+      margin-top: 0;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .actions .btn {
+      min-width: 42px;
+      justify-content: center;
+      text-align: center;
+      font-size: 0.82rem;
+      padding: 6px 10px;
+    }
+
+    #air-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: pan-y;
+    }
+
+    .stage {
+      margin-bottom: 22px;
+    }
+
+    .stage-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px 16px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .stage-head h2 {
+      margin: 0;
+      font-size: 1.12rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      text-transform: uppercase;
+    }
+
+    .stage-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px 28px;
+      padding-top: 16px;
+      margin-top: 18px;
+      border-top: 1px solid var(--ink);
+    }
+
+    .seg {
+      align-items: baseline;
+      gap: 8px 14px;
+      margin-top: 14px;
+    }
+
+    .seg .try-label {
+      margin-right: 2px;
+    }
+
+    /* ---------- Notes ---------- */
+    .notes {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px 32px;
+      margin-top: 34px;
+    }
+
+    .note {
+      border-top: 1px solid var(--ink);
+      padding-top: 12px;
+    }
+
+    .note .num {
+      display: block;
+      margin-bottom: 7px;
+      font-family: var(--mono);
+      font-size: 0.6rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    .note h3 {
+      margin: 0 0 6px;
+      font-size: 0.7rem;
+      font-weight: 750;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .note p {
+      margin: 0;
+      max-width: 52ch;
+      font-size: 0.8rem;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    .note p b {
+      color: var(--ink);
+      font-weight: 650;
+    }
+
+    @media (max-width: 760px) {
+      .notes {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 18px;
+        margin-top: 28px;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .controls {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+      }
+    }
+
+    @media (max-width: 699px) {
+      .canvas-wrap {
+        height: clamp(360px, 56vh, 500px);
+      }
+    }
+
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="sound.html" aria-label="Звук — назад к стрелке и волне">
+      <span class="brand-mark" aria-hidden="true">◎</span>
+      <span class="brand-text">
+        <strong>Звук</strong>
+        <small>динамик и воздух</small>
+      </span>
+    </a>
+    <nav class="top-nav" aria-label="Разделы сайта">
+      <a class="top-nav-link" href="index.html">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M2 14V2M2 14h12" />
+          <path d="M5 11l3.2-3.8 2.6 2.1L13.5 5" />
+        </svg>
+        Линейная алгебра
+      </a>
+      <a class="top-nav-link" href="index.html#apps">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <rect x="2" y="3" width="12" height="10" rx="2" />
+          <circle cx="6" cy="6.5" r="1.1" />
+          <path d="M3 11l3.2-2.8 2.4 2 2-1.6L13 11" />
+        </svg>
+        Приложения
+      </a>
+      <a class="top-nav-link" href="fourier.html">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M1.5 8c1.4-4 2.8-4 4.2 0s2.8 4 4.2 0 2.8-4 4.2 0" />
+        </svg>
+        Фурье
+      </a>
+      <a class="top-nav-link active" href="sound.html" aria-current="true" title="Звук и комплексные числа">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M2 9V7M5 12V4M8 13.5V2.5M11 11V5M14 9V7" />
+        </svg>
+        Звук
+      </a>
+      <a class="top-nav-link" href="tones.html" title="Тоны, полутоны, гармоники и тембр">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M1.5 8h1.2l1-3.2 2 6.4 2-8.4 2 7.2 1.4-4 1 2h2.4" />
+        </svg>
+        Тоны и тембр
+      </a>
+    </nav>
+  </header>
+
+  <main class="page">
+    <h1 class="sr-only">Динамик и воздух</h1>
+
+    <section class="stage" aria-label="Динамик и воздух">
+      <div class="canvas-wrap" id="air-wrap">
+        <canvas
+          id="air-canvas"
+          role="img"
+          aria-label="Динамик слева возбуждает воздух: молекулы колеблются, по трубе бегут сгущения и разрежения. Под трубой линейка в метрах, скобка длины волны и график давления."
+        ></canvas>
+      </div>
+
+      <div class="toolbar">
+        <div class="seg" role="group" aria-label="Режим возмущения">
+          <button class="btn" type="button" data-mode="tone" aria-pressed="true">тон</button>
+          <button class="btn" type="button" data-mode="hit" aria-pressed="false">удар</button>
+          <button class="btn" type="button" data-mode="double" aria-pressed="false">2 удара</button>
+          <button class="btn" type="button" data-mode="burst" aria-pressed="false">всплеск</button>
+        </div>
+        <div class="actions">
+          <button class="btn" type="button" id="air-pause" aria-label="Пауза" title="Пауза">⏸</button>
+          <button class="btn" type="button" id="air-sound" aria-pressed="false" aria-label="Звук" title="Звук">♪</button>
+          <button class="btn" type="button" id="air-reset" aria-label="Сброс" title="Сброс">↺</button>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="control">
+          <div class="control-head">
+            <label for="air-freq">частота</label>
+            <output id="air-freq-out" for="air-freq">220 Гц</output>
+          </div>
+          <input type="range" id="air-freq" min="110" max="660" step="1" value="220" />
+        </div>
+        <div class="control">
+          <div class="control-head">
+            <label for="air-lambda">длина волны</label>
+            <output id="air-lambda-out" for="air-lambda">1.56 м</output>
+          </div>
+          <input type="range" id="air-lambda" min="0.51" max="3.13" step="0.01" value="1.56" />
+        </div>
+        <div class="control">
+          <div class="control-head">
+            <label for="air-amp">размах</label>
+            <output id="air-amp-out" for="air-amp">0.70</output>
+          </div>
+          <input type="range" id="air-amp" min="0.15" max="1" step="0.01" value="0.7" />
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const TAU = Math.PI * 2;
+      const C = 343; // реальная скорость звука, м/с
+      const TUBE_L = 3.2; // метров воздуха на экране
+      const C_VIS = 2.2; // скорость волны на экране, м/с (замедлено для глаз)
+      const N = 360; // видимых ячеек в численной сетке
+      const PAD = 80; // скрытый буфер справа, чтобы волна уходила без отражений
+      const NT = N + PAD;
+      const DX = TUBE_L / N;
+      const CFL = 0.5;
+      const DT = (CFL * DX) / C_VIS;
+      const AMP_M = 0.05; // максимальное смещение диффузора, м (на экране)
+      const F_MIN = 110;
+      const F_MAX = 660;
+      const REDUCE_MOTION = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+      const $ = (id) => document.getElementById(id);
+
+      const COLORS = {
+        ink: '#111111',
+        muted: '#625c50',
+        line: '#d8d2c5',
+        canvas: '#f7f4ee',
+        white: '#fffdf8',
+        blue: '#1f4ed8',
+        violet: '#6d28d9',
+      };
+      const SANS = "'Helvetica Neue', Helvetica, Arial, sans-serif";
+      const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+
+      const state = {
+        f: 220,
+        amp: 0.7,
+        mode: 'tone',
+        running: !REDUCE_MOTION,
+      };
+
+      const els = {
+        wrap: $('air-wrap'),
+        canvas: $('air-canvas'),
+        pause: $('air-pause'),
+        sound: $('air-sound'),
+        reset: $('air-reset'),
+        freq: $('air-freq'),
+        freqOut: $('air-freq-out'),
+        lambda: $('air-lambda'),
+        lambdaOut: $('air-lambda-out'),
+        amp: $('air-amp'),
+        ampOut: $('air-amp-out'),
+        modes: Array.from(document.querySelectorAll('[data-mode]')),
+      };
+
+      const ctx = els.canvas.getContext('2d');
+      let W = 0;
+      let H = 0;
+
+      /* ---------- Геометрия ---------- */
+      function layout(w, h) {
+        const compact = w < 700;
+        const padX = compact ? 14 : 28;
+        const speakerW = compact ? 40 : 54;
+        const x0 = padX + speakerW + (compact ? 8 : 14);
+        const x1 = w - padX;
+        const tubeTop = compact ? 40 : 52;
+        const tubeH = compact ? Math.min(150, h * 0.34) : Math.min(190, h * 0.32);
+        const tubeBot = tubeTop + tubeH;
+        const rulerY = tubeBot + (compact ? 22 : 26);
+        const bracketY = rulerY + (compact ? 20 : 22);
+        const plotTop = bracketY + (compact ? 36 : 42);
+        const plotBot = h - (compact ? 26 : 34);
+        const plotMid = (plotTop + plotBot) / 2;
+        const halfH = Math.max(16, Math.min((plotBot - plotTop) / 2 - 6, 80));
+        return {
+          compact,
+          padX,
+          speakerW,
+          x0,
+          x1,
+          tubeW: x1 - x0,
+          tubeTop,
+          tubeH,
+          tubeBot,
+          rulerY,
+          bracketY,
+          plotTop,
+          plotBot,
+          plotMid,
+          halfH,
+          rows: compact ? 3 : 4,
+          cols: compact ? 32 : 60,
+        };
+      }
+
+      const lambdaOf = () => C / state.f;
+      const fVis = () => C_VIS / lambdaOf();
+
+      /* ---------- Ползунки ---------- */
+      function paintRange(input) {
+        const min = Number(input.min);
+        const max = Number(input.max);
+        const v = Number(input.value);
+        const p = max > min ? ((v - min) / (max - min)) * 100 : 0;
+        input.style.setProperty('--p', p.toFixed(1) + '%');
+      }
+
+      function setFreq(value) {
+        const step = Number(els.freq.step) || 1;
+        state.f = clamp(Math.round(value / step) * step, F_MIN, F_MAX);
+        els.freq.value = String(state.f);
+        paintRange(els.freq);
+        const lam = clamp(C / state.f, Number(els.lambda.min), Number(els.lambda.max));
+        els.lambda.value = String(lam);
+        paintRange(els.lambda);
+        els.freqOut.textContent = state.f + ' Гц';
+        els.lambdaOut.textContent = lam.toFixed(2) + ' м';
+        if (audio.ctx && audio.tone) {
+          audio.tone.frequency.setTargetAtTime(state.f, audio.ctx.currentTime, 0.02);
+        }
+      }
+
+      function setAmp(value) {
+        state.amp = clamp(value, 0.15, 1);
+        els.amp.value = String(state.amp);
+        paintRange(els.amp);
+        els.ampOut.textContent = state.amp.toFixed(2);
+        if (audio.ctx && audio.toneGain) {
+          audio.toneGain.gain.setTargetAtTime(state.amp, audio.ctx.currentTime, 0.02);
+        }
+      }
+
+      els.freq.addEventListener('input', () => setFreq(Number(els.freq.value)));
+      els.lambda.addEventListener('input', () => setFreq(C / Number(els.lambda.value)));
+      els.amp.addEventListener('input', () => setAmp(Number(els.amp.value)));
+
+      /* ---------- Поле волны ---------- */
+      let uPrev = new Float32Array(NT + 1);
+      let u = new Float32Array(NT + 1);
+      let uNext = new Float32Array(NT + 1);
+      const SIGMA = new Float32Array(NT + 1);
+      for (let i = N; i <= NT; i++) {
+        const t = (i - N) / PAD;
+        SIGMA[i] = 8 * t * t;
+      }
+      let simTime = 0;
+      let accum = 0;
+      let tonePhase = 0;
+      let events = [];
+      let nextFire = Infinity;
+
+      function resetField() {
+        uPrev.fill(0);
+        u.fill(0);
+        uNext.fill(0);
+        events = [];
+        tonePhase = 0;
+        nextFire = state.mode === 'tone' ? Infinity : simTime + 0.15;
+      }
+
+      function addEvent(t0, cycles) {
+        const dur = Math.min(cycles / fVis(), cycles === 1 ? 1.2 : 1.5);
+        events.push({ t0, dur });
+        if (audio.on) playBurst(cycles, Math.max(0, t0 - simTime));
+      }
+
+      function fire(t) {
+        if (state.mode === 'hit') addEvent(t, 1);
+        else if (state.mode === 'double') {
+          addEvent(t, 1);
+          addEvent(t + 0.7, 1);
+        } else if (state.mode === 'burst') addEvent(t, 3);
+        nextFire = t + 2.6;
+      }
+
+      function sourceAt() {
+        const A = state.amp * AMP_M;
+        if (state.mode === 'tone') return A * Math.sin(tonePhase);
+        let s = 0;
+        const fv = fVis();
+        for (let i = 0; i < events.length; i++) {
+          const e = events[i];
+          const local = simTime - e.t0;
+          if (local >= 0 && local <= e.dur) {
+            const env = 0.5 - 0.5 * Math.cos((TAU * local) / e.dur);
+            s += A * Math.sin(TAU * fv * local) * env;
+          }
+        }
+        return s;
+      }
+
+      function step() {
+        simTime += DT;
+        if (state.mode === 'tone') tonePhase += TAU * fVis() * DT;
+
+        const c2 = CFL * CFL;
+        for (let i = 1; i < NT; i++) {
+          const lap = u[i + 1] - 2 * u[i] + u[i - 1];
+          const half = 0.5 * SIGMA[i] * DT;
+          uNext[i] = (2 * u[i] - (1 - half) * uPrev[i] + c2 * lap) / (1 + half);
+        }
+        uNext[0] = sourceAt();
+        // Поглощающая граница справа (Мур): волна уходит, а не отражается
+        uNext[NT] = u[NT - 1] + ((CFL - 1) / (CFL + 1)) * (uNext[NT - 1] - u[NT]);
+
+        const tmp = uPrev;
+        uPrev = u;
+        u = uNext;
+        uNext = tmp;
+
+        if (state.mode !== 'tone' && simTime >= nextFire) fire(simTime);
+
+        while (events.length && events[0].t0 + events[0].dur < simTime - 0.5) events.shift();
+      }
+
+      function strainAt(i) {
+        if (i <= 0) return -(u[1] - u[0]) / DX;
+        if (i >= NT) return -(u[NT] - u[NT - 1]) / DX;
+        return -(u[i + 1] - u[i - 1]) / (2 * DX);
+      }
+
+      function strainAtX(x) {
+        const j = clamp(x / DX, 0, N);
+        const i = Math.floor(j);
+        const t = j - i;
+        if (i >= N) return strainAt(N);
+        return strainAt(i) * (1 - t) + strainAt(i + 1) * t;
+      }
+
+      /* ---------- Режимы и кнопки ---------- */
+      function setMode(mode) {
+        state.mode = mode;
+        els.modes.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+        resetField();
+        if (mode === 'tone') {
+          if (audio.on) startTone();
+        } else if (audio.on) {
+          stopTone();
+        }
+      }
+
+      els.modes.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (!state.running) setRunning(true);
+          setMode(btn.dataset.mode);
+        });
+      });
+
+      function setRunning(on) {
+        state.running = on;
+        els.pause.textContent = on ? '⏸' : '▶';
+        els.pause.setAttribute('aria-label', on ? 'Пауза' : 'Пуск');
+        els.pause.title = on ? 'Пауза' : 'Пуск';
+        applyMaster();
+      }
+
+      els.pause.addEventListener('click', () => setRunning(!state.running));
+      els.reset.addEventListener('click', () => {
+        setFreq(220);
+        setAmp(0.7);
+        setMode(state.mode);
+      });
+
+      /* ---------- Звук ---------- */
+      const audio = { ctx: null, master: null, tone: null, toneGain: null, on: false };
+
+      function ensureAudio() {
+        if (audio.ctx) return audio.ctx;
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        const c = new AC();
+        const master = c.createGain();
+        master.gain.value = state.running ? 0.14 : 0;
+        master.connect(c.destination);
+        audio.ctx = c;
+        audio.master = master;
+        return c;
+      }
+
+      function applyMaster() {
+        if (!audio.master) return;
+        const target = audio.on && state.running ? 0.14 : 0;
+        audio.master.gain.setTargetAtTime(target, audio.ctx.currentTime, 0.02);
+      }
+
+      function startTone() {
+        const c = ensureAudio();
+        if (!c || audio.tone) return;
+        const osc = c.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.value = state.f;
+        const gain = c.createGain();
+        gain.gain.value = state.amp;
+        osc.connect(gain);
+        gain.connect(audio.master);
+        osc.start();
+        audio.tone = osc;
+        audio.toneGain = gain;
+      }
+
+      function stopTone() {
+        if (!audio.tone) return;
+        try {
+          audio.tone.stop();
+        } catch (e) {}
+        try {
+          audio.tone.disconnect();
+          audio.toneGain.disconnect();
+        } catch (e) {}
+        audio.tone = null;
+        audio.toneGain = null;
+      }
+
+      function playBurst(cycles, delay) {
+        if (!audio.on) return;
+        const c = ensureAudio();
+        if (!c) return;
+        const t0 = c.currentTime + Math.max(0, delay || 0);
+        const dur = cycles === 1 ? 0.16 : 0.32;
+        const osc = c.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.value = state.f;
+        const gain = c.createGain();
+        gain.gain.setValueAtTime(0, t0);
+        gain.gain.linearRampToValueAtTime(0.9 * state.amp, t0 + 0.006);
+        gain.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+        osc.connect(gain);
+        gain.connect(audio.master);
+        osc.start(t0);
+        osc.stop(t0 + dur + 0.03);
+        osc.onended = () => {
+          try {
+            osc.disconnect();
+            gain.disconnect();
+          } catch (e) {}
+        };
+      }
+
+      els.sound.addEventListener('click', () => {
+        audio.on = !audio.on;
+        els.sound.setAttribute('aria-pressed', String(audio.on));
+        if (audio.on) {
+          const c = ensureAudio();
+          if (c && c.state === 'suspended') {
+            const p = c.resume();
+            if (p && p.catch) p.catch(() => {});
+          }
+          if (state.mode === 'tone') startTone();
+          else nextFire = Math.min(nextFire, simTime + 0.1);
+        } else {
+          stopTone();
+        }
+        applyMaster();
+      });
+
+      // На iOS контекст иногда засыпает: будим его следующим жестом
+      document.addEventListener(
+        'pointerdown',
+        () => {
+          if (audio.ctx && audio.ctx.state === 'suspended' && state.running) {
+            const p = audio.ctx.resume();
+            if (p && p.catch) p.catch(() => {});
+          }
+        },
+        { passive: true }
+      );
+
+      function hash(n, salt) {
+        const x = Math.sin(n * 127.1 + salt * 311.7) * 43758.5453;
+        return x - Math.floor(x);
+      }
+
+      /* ---------- Шарики с упругими столкновениями ---------- */
+      const BALL_K = 1600; // жёсткость «пружины» к волне, 1/с²
+      const BALL_D = 80; // затухание
+      const BALL_R = 0.32; // радиус в долях среднего шага
+      const BALL_E = 0.2; // упругость столкновения
+      const BALL_KICK = 0; // тепловой толчок, м/с за кадр
+      let bx = [];
+      let bv = [];
+
+      function fieldAt(x) {
+        const j = x / DX;
+        const i0 = clamp(Math.floor(j), 0, N - 1);
+        const t = j - i0;
+        return u[i0] * (1 - t) + u[i0 + 1] * t;
+      }
+
+      function eqAt(i, dxm, seed) {
+        return (i + 0.5) * dxm + (hash(i + seed, 1) - 0.5) * 0.2 * dxm;
+      }
+
+      function ensureBalls(L) {
+        const M = L.rows * L.cols;
+        if (bx.length === M) return;
+        bx = new Array(M);
+        bv = new Array(M);
+        const dxm = TUBE_L / L.cols;
+        for (let row = 0; row < L.rows; row++) {
+          for (let i = 0; i < L.cols; i++) {
+            const idx = row * L.cols + i;
+            const x = eqAt(i, dxm, row * 997);
+            bx[idx] = x + fieldAt(x);
+            bv[idx] = 0;
+          }
+        }
+        // развести случайные наложения
+        const rad = BALL_R * dxm;
+        for (let pass = 0; pass < 4; pass++) {
+          for (let row = 0; row < L.rows; row++) {
+            const off = row * L.cols;
+            for (let i = 0; i < L.cols - 1; i++) {
+              const a1 = off + i;
+              const a2 = a1 + 1;
+              const gap = bx[a2] - bx[a1] - 2 * rad;
+              if (gap < 0) {
+                bx[a1] -= gap / 2;
+                bx[a2] += gap / 2;
+              }
+            }
+          }
+        }
+      }
+
+      function updateBalls(dt, L) {
+        ensureBalls(L);
+        const dxm = TUBE_L / L.cols;
+        const rad = BALL_R * dxm;
+
+        for (let row = 0; row < L.rows; row++) {
+          for (let i = 0; i < L.cols; i++) {
+            const idx = row * L.cols + i;
+            const xEq = eqAt(i, dxm, row * 997);
+            const target = xEq + fieldAt(xEq);
+            const acc = BALL_K * (target - bx[idx]) - BALL_D * bv[idx];
+            bv[idx] += acc * dt + (Math.random() - 0.5) * BALL_KICK;
+            bx[idx] += bv[idx] * dt;
+            bx[idx] = clamp(bx[idx], rad, TUBE_L - rad);
+          }
+        }
+
+        // Упругие столкновения соседей: импульс и обмен скоростями
+        for (let row = 0; row < L.rows; row++) {
+          const off = row * L.cols;
+          for (let i = 0; i < L.cols - 1; i++) {
+            const a1 = off + i;
+            const a2 = a1 + 1;
+            const gap = bx[a2] - bx[a1] - 2 * rad;
+            if (gap < 0) {
+              bx[a1] -= gap / 2;
+              bx[a2] += gap / 2;
+              const rel = bv[a2] - bv[a1];
+              if (rel < 0) {
+                const impulse = -((1 + BALL_E) * rel) / 2;
+                bv[a1] -= impulse;
+                bv[a2] += impulse;
+              }
+            }
+          }
+        }
+      }
+
+      /* ---------- Рисование ---------- */
+      function draw() {
+        if (!W || !H) return;
+        const L = layout(W, H);
+        const lam = lambdaOf();
+        ctx.clearRect(0, 0, W, H);
+
+        // Фон трубы
+        ctx.fillStyle = COLORS.white;
+        ctx.fillRect(L.x0, L.tubeTop, L.tubeW, L.tubeH);
+
+        // Сгущения и разрежения по знаку производной смещения
+        const stepPx = 3;
+        for (let px = 0; px < L.tubeW; px += stepPx) {
+          const x = (px / L.tubeW) * TUBE_L;
+          const p = strainAtX(x);
+          if (p > 0.002) {
+            const alpha = Math.min(0.24, p * 1.8);
+            ctx.fillStyle = `rgba(17,17,17,${alpha.toFixed(3)})`;
+            ctx.fillRect(L.x0 + px, L.tubeTop + 1, stepPx, L.tubeH - 2);
+          }
+        }
+
+        // Молекулы-шарики: сталкиваются, но остаются привязанными к волне
+        ensureBalls(L);
+        const Nm = L.cols;
+        const dxm = TUBE_L / Nm;
+        const rPx = (BALL_R * dxm * L.tubeW) / TUBE_L;
+        const rowGap = L.tubeH / (L.rows + 1);
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(L.x0, L.tubeTop, L.tubeW, L.tubeH);
+        ctx.clip();
+        ctx.beginPath();
+        for (let row = 0; row < L.rows; row++) {
+          const yBase = L.tubeTop + rowGap * (row + 1);
+          for (let i = 0; i < Nm; i++) {
+            const idx = row * Nm + i;
+            const y = yBase + (hash(i + row * 997, 2) - 0.5) * 0.3 * rowGap;
+            const px = L.x0 + (bx[idx] / TUBE_L) * L.tubeW;
+            ctx.moveTo(px + rPx, y);
+            ctx.arc(px, y, rPx, 0, TAU);
+          }
+        }
+        ctx.fillStyle = 'rgba(17,17,17,0.8)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(247,244,238,0.85)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.restore();
+
+        // Рамка трубы
+        ctx.strokeStyle = COLORS.line;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(L.x0 + 0.5, L.tubeTop + 0.5, L.tubeW - 1, L.tubeH - 1);
+
+        drawSpeaker(L);
+        drawRuler(L);
+        drawLambda(L, lam);
+        drawPressurePlot(L);
+      }
+
+      function drawSpeaker(L) {
+        const cy = L.tubeTop + L.tubeH / 2;
+        const half = Math.min(L.tubeH * 0.4, 54);
+        const cabX = L.padX;
+        const cabW = L.compact ? 18 : 24;
+        const coneD = L.speakerW - cabW;
+        const maxU = state.amp * AMP_M || 1;
+        const shift = clamp(u[0] / maxU, -1, 1) * (L.compact ? 4 : 6);
+
+        ctx.fillStyle = COLORS.ink;
+        ctx.fillRect(cabX, cy - half - 10, cabW, 2 * half + 20);
+
+        const faceX = cabX + cabW + coneD + shift;
+        ctx.beginPath();
+        ctx.moveTo(cabX + cabW, cy - half * 0.5);
+        ctx.lineTo(faceX, cy - half);
+        ctx.lineTo(faceX, cy + half);
+        ctx.lineTo(cabX + cabW, cy + half * 0.5);
+        ctx.closePath();
+        ctx.fillStyle = COLORS.white;
+        ctx.fill();
+        ctx.strokeStyle = COLORS.ink;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(faceX, cy - half);
+        ctx.lineTo(faceX, cy + half);
+        ctx.strokeStyle = COLORS.blue;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+      }
+
+      function drawRuler(L) {
+        ctx.strokeStyle = 'rgba(17,17,17,0.35)';
+        ctx.lineWidth = 1;
+        ctx.font = `600 ${L.compact ? 9 : 10}px ${MONO}`;
+        ctx.fillStyle = COLORS.muted;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        for (let m = 0; m <= TUBE_L + 1e-6; m += 0.5) {
+          const px = L.x0 + (m / TUBE_L) * L.tubeW;
+          const major = Math.abs(m - Math.round(m)) < 1e-6;
+          ctx.beginPath();
+          ctx.moveTo(px + 0.5, L.rulerY);
+          ctx.lineTo(px + 0.5, L.rulerY + (major ? 6 : 3));
+          ctx.stroke();
+          if (major && m > 0.01 && px < W - 22) {
+            ctx.fillText(m.toFixed(0) + ' м', px, L.rulerY + 8);
+          }
+        }
+      }
+
+      function drawLambda(L, lambda) {
+        const cx = L.x0 + L.tubeW / 2;
+        const half = ((lambda / TUBE_L) * L.tubeW) / 2;
+        const y = L.bracketY;
+
+        ctx.strokeStyle = COLORS.violet;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(cx - half, y);
+        ctx.lineTo(cx + half, y);
+        ctx.moveTo(cx - half, y - 4);
+        ctx.lineTo(cx - half, y + 4);
+        ctx.moveTo(cx + half, y - 4);
+        ctx.lineTo(cx + half, y + 4);
+        ctx.stroke();
+
+        ctx.font = `700 ${L.compact ? 9.5 : 10.5}px ${MONO}`;
+        ctx.fillStyle = COLORS.violet;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillText(`λ = ${lambda.toFixed(2)} м`, cx, y + 7);
+      }
+
+      function drawPressurePlot(L) {
+        // Сетка каждые 1 м, как на линейке
+        ctx.strokeStyle = 'rgba(17,17,17,0.06)';
+        ctx.lineWidth = 1;
+        for (let m = 1; m < TUBE_L; m += 1) {
+          const px = L.x0 + (m / TUBE_L) * L.tubeW;
+          ctx.beginPath();
+          ctx.moveTo(px + 0.5, L.plotTop);
+          ctx.lineTo(px + 0.5, L.plotBot);
+          ctx.stroke();
+        }
+
+        ctx.save();
+        ctx.setLineDash([3, 5]);
+        ctx.strokeStyle = 'rgba(17,17,17,0.25)';
+        ctx.beginPath();
+        ctx.moveTo(L.x0, L.plotMid + 0.5);
+        ctx.lineTo(L.x1, L.plotMid + 0.5);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.beginPath();
+        for (let px = 0; px <= L.tubeW; px += 1.5) {
+          const x = (px / L.tubeW) * TUBE_L;
+          const v = Math.tanh(strainAtX(x) / 0.15);
+          const y = L.plotMid - v * L.halfH;
+          if (px === 0) ctx.moveTo(L.x0 + px, y);
+          else ctx.lineTo(L.x0 + px, y);
+        }
+        ctx.strokeStyle = COLORS.blue;
+        ctx.lineWidth = 2;
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+      }
+
+      /* ---------- Размер ---------- */
+      function resize() {
+        const rect = els.canvas.getBoundingClientRect();
+        const w = Math.max(1, Math.round(rect.width));
+        const h = Math.max(1, Math.round(rect.height));
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = w;
+        H = h;
+        els.canvas.width = Math.round(w * dpr);
+        els.canvas.height = Math.round(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        draw();
+      }
+
+      if ('ResizeObserver' in window) {
+        new ResizeObserver(resize).observe(els.wrap);
+      } else {
+        window.addEventListener('resize', resize);
+      }
+
+      /* ---------- Анимация ---------- */
+      let visible = true;
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) visible = entry.isIntersecting;
+          },
+          { rootMargin: '120px 0px', threshold: 0.01 }
+        ).observe(els.canvas);
+      }
+
+      let last = performance.now();
+      function frame(now) {
+        const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+        last = now;
+        if (state.running && visible) {
+          accum += dt;
+          let steps = 0;
+          while (accum >= DT && steps < 60) {
+            step();
+            accum -= DT;
+            steps++;
+          }
+          if (steps >= 60) accum = 0;
+          if (W && H) updateBalls(Math.min(dt, 0.02), layout(W, H));
+        }
+        if (visible) draw();
+        requestAnimationFrame(frame);
+      }
+
+      /* ---------- Старт ---------- */
+      setFreq(state.f);
+      setAmp(state.amp);
+      setMode('tone');
+      if (REDUCE_MOTION) {
+        const settle = Math.round(2.2 / DT);
+        for (let i = 0; i < settle; i++) step();
+        setRunning(false);
+      } else {
+        setRunning(true);
+      }
+      resize();
+      requestAnimationFrame((now) => {
+        last = now;
+        requestAnimationFrame(frame);
+      });
+    })();
+  </script>
+</body>
+</html>

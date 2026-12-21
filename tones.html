@@ -807,6 +807,360 @@
       color: var(--muted);
     }
 
+    /* ---------- Lessons ---------- */
+    [hidden] {
+      display: none !important;
+    }
+
+    .lesson-top {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .lesson-rail {
+      display: flex;
+      gap: 4px;
+      padding: 3px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #0a0d11;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .lesson-rail::-webkit-scrollbar {
+      display: none;
+    }
+
+    .lesson-dot {
+      position: relative;
+      flex: 1 0 30px;
+      min-width: 30px;
+      height: 34px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      font-weight: 750;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .lesson-dot:active {
+      transform: scale(0.95);
+    }
+
+    .lesson-dot.done {
+      color: var(--emerald);
+      border-color: rgba(52, 211, 153, 0.35);
+      background: rgba(52, 211, 153, 0.1);
+    }
+
+    .lesson-dot.active {
+      color: #04161b;
+      background: linear-gradient(135deg, #22d3ee, #34d399);
+      border-color: transparent;
+      box-shadow: 0 2px 10px rgba(34, 211, 238, 0.25);
+    }
+
+    @media (min-width: 720px) {
+      .lesson-dot {
+        flex: 1 1 auto;
+        min-width: 0;
+        height: 36px;
+        font-size: 0.7rem;
+        letter-spacing: 0.01em;
+      }
+
+      .lesson-dot::before {
+        content: attr(data-tag);
+        margin-right: 5px;
+        opacity: 0.75;
+        font-family: var(--sans);
+        font-weight: 600;
+      }
+    }
+
+    .lesson-dot.active::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      bottom: -5px;
+      width: 4px;
+      height: 4px;
+      margin-left: -2px;
+      border-radius: 50%;
+      background: var(--cyan);
+    }
+
+    .lesson-progress {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 0 3px;
+      font-size: 0.64rem;
+      font-weight: 650;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .lesson-bar {
+      flex: 1;
+      height: 4px;
+      border-radius: 999px;
+      background: #161c24;
+      overflow: hidden;
+    }
+
+    .lesson-bar > i {
+      display: block;
+      height: 100%;
+      width: 0%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--cyan), var(--emerald));
+      transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .lesson-card {
+      background:
+        linear-gradient(150deg, rgba(34, 211, 238, 0.07), rgba(167, 139, 250, 0.05) 55%, transparent 85%),
+        var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
+    }
+
+    .lesson-card h1 {
+      margin: 4px 0 5px;
+    }
+
+    .lesson-task {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      margin-top: 10px;
+      padding: 9px 10px;
+      border-radius: 11px;
+      border: 1px dashed var(--border-strong);
+      background: #0a0d11;
+      font-size: 0.76rem;
+      line-height: 1.45;
+      color: var(--text);
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .lesson-task .lt-icon {
+      flex-shrink: 0;
+      font-size: 0.95rem;
+      line-height: 1.2;
+    }
+
+    .lesson-task.done {
+      border-style: solid;
+      border-color: rgba(52, 211, 153, 0.5);
+      background: rgba(52, 211, 153, 0.09);
+    }
+
+    .lesson-task.done .lt-icon {
+      color: var(--emerald);
+    }
+
+    .lesson-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .lesson-actions .btn {
+      flex: 1 1 auto;
+    }
+
+    .lesson-actions .btn.primary.ready {
+      animation: readyGlow 1.6s ease-in-out infinite;
+    }
+
+    @keyframes readyGlow {
+      0%, 100% { box-shadow: 0 6px 18px rgba(34, 211, 238, 0.2); }
+      50% { box-shadow: 0 6px 24px rgba(52, 211, 153, 0.5); }
+    }
+
+    .lesson-hint {
+      margin: 9px 0 0;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(251, 146, 60, 0.22);
+      background: rgba(251, 146, 60, 0.07);
+      font-size: 0.73rem;
+      line-height: 1.5;
+      color: #ffd9bd;
+    }
+
+    .lesson-theory {
+      margin: 9px 0 0;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid rgba(34, 211, 238, 0.24);
+      background: rgba(34, 211, 238, 0.06);
+      font-size: 0.74rem;
+      line-height: 1.55;
+      color: #c9f7ff;
+    }
+
+    .lesson-theory code {
+      padding: 1px 4px;
+      border-radius: 5px;
+      background: rgba(0, 0, 0, 0.35);
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: #e6fbff;
+    }
+
+    .lesson-theory b {
+      color: #fff;
+    }
+
+    .lesson-quick {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 9px;
+    }
+
+    .lesson-quick .chip {
+      flex: 1 1 0;
+      min-width: 64px;
+      justify-content: center;
+    }
+
+    .lesson-stage {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .lesson-stage:empty {
+      display: none;
+    }
+
+    .lesson-stage .scope-wrap {
+      height: 140px;
+      margin-top: 10px;
+    }
+
+    .lesson-canvas-foot {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 7px;
+      font-size: 0.68rem;
+      color: var(--muted);
+    }
+
+    .lesson-canvas-foot .mono {
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .lesson-kb {
+      margin-top: 8px;
+    }
+
+    .lesson-kb.keyboard {
+      height: 132px;
+    }
+
+    .lesson-harm {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .lesson-harm .hcol {
+      gap: 4px;
+    }
+
+    .lesson-harm .hslider {
+      height: 104px;
+      max-width: none;
+    }
+
+    .lesson-harm .hname small {
+      display: none;
+    }
+
+    .lesson-readout {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 10px;
+      padding: 9px 11px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: #0a0d11;
+    }
+
+    .lesson-readout b {
+      font-family: var(--mono);
+      font-size: 1rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    .lesson-readout span {
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+
+    #ls-quiz-answers {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    #ls-quiz-answers .answer-btn {
+      flex-direction: column;
+      gap: 2px;
+      padding: 10px 12px;
+    }
+
+    @media (min-width: 620px) {
+      #ls-quiz-answers {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    .lesson-quiz-fb {
+      margin-top: 9px;
+      min-height: 18px;
+      font-size: 0.74rem;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    .lesson-quiz-fb.ok {
+      color: #a7f3d0;
+    }
+
+    .lesson-quiz-fb.no {
+      color: #fecdd3;
+    }
+
+    .lesson-free-note {
+      padding: 10px 11px;
+      border-radius: 11px;
+      border: 1px solid rgba(190, 242, 100, 0.25);
+      background: rgba(190, 242, 100, 0.06);
+      font-size: 0.76rem;
+      line-height: 1.5;
+      color: #eaffb0;
+    }
+
     /* ---------- Harmonics ---------- */
     .harm-grid {
       display: grid;
@@ -1708,8 +2062,8 @@
 
     <nav class="tabs" id="tabs" aria-label="Разделы лаборатории">
       <button class="tab active" type="button" data-tab="lab" aria-pressed="true">
-        <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="3" width="16" height="14" rx="2.5" /><path d="M6 3v14M10 3v14M14 3v14" /></svg>
-        <span>Клавиатура</span>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 15.5V10a3.5 3.5 0 0 1 3.5-3.5h4A3.5 3.5 0 0 0 15.5 3" /><circle cx="4.5" cy="16.5" r="1.4" /><circle cx="15.5" cy="2.6" r="1.4" /></svg>
+        <span>Уроки</span>
       </button>
       <button class="tab" type="button" data-tab="harm" aria-pressed="false">
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 16V9M7 16V4M11 16v-5M15 16V7M19 16v-9" /></svg>
@@ -1739,18 +2093,38 @@
   </header>
 
   <main class="panels">
-    <!-- ========== 1. LAB ========== -->
-    <section class="panel active" id="panel-lab" aria-label="Тоны и полутоны">
-      <div class="panel-intro">
-        <p class="eyebrow">Тоны · полутоны · интервалы</p>
-        <h1>Сначала услышь — потом поймёшь</h1>
-        <p class="lead">
-          Нажимай клавиши и слушай. <b>Полутон</b> — соседняя клавиша, <b>тон</b> — через одну,
-          <b>октава</b> — та же нота, только частота ровно <b>×2</b>.
-        </p>
+    <!-- ========== 1. LESSONS / LAB ========== -->
+    <section class="panel active" id="panel-lab" aria-label="Уроки: путь от тона до тембра">
+      <div class="lesson-top">
+        <div class="lesson-rail" id="lesson-rail" role="tablist" aria-label="Уроки курса"></div>
+        <div class="lesson-progress">
+          <span id="lesson-progress-text">Пройдено 0 из 8</span>
+          <span class="lesson-bar" aria-hidden="true"><i id="lesson-barfill"></i></span>
+        </div>
       </div>
 
-      <div class="lab-grid">
+      <div class="lesson-card">
+        <p class="eyebrow" id="lesson-eyebrow">Урок 1 · волна</p>
+        <h1 id="lesson-title">Звук — это волна</h1>
+        <p class="lead" id="lesson-lead">
+          Чем чаще колеблется воздух, тем выше нота. Двигай частоту и слушай, как меняется высота.
+        </p>
+        <div class="lesson-task" id="lesson-task">
+          <span class="lt-icon" id="lesson-task-icon" aria-hidden="true">🎧</span>
+          <span id="lesson-task-text">Задание появится здесь.</span>
+        </div>
+        <div class="lesson-actions">
+          <button class="btn ghost" type="button" id="lesson-hint-btn">Подсказка</button>
+          <button class="btn ghost" type="button" id="lesson-theory-btn">Почему так?</button>
+          <button class="btn primary" type="button" id="lesson-next">Дальше →</button>
+        </div>
+        <p class="lesson-hint" id="lesson-hint" hidden></p>
+        <p class="lesson-theory" id="lesson-theory" hidden></p>
+      </div>
+
+      <div class="lesson-stage" id="lesson-stage"></div>
+
+      <div class="lab-grid" id="lab-grid" hidden>
         <div class="card">
           <div class="card-head">
             <h2>Осциллограф</h2>
@@ -2042,6 +2416,7 @@
           badges: {},
           muted: false,
           tab: 'lab',
+          lessons: { done: {}, index: 0 },
           stats: {
             step: { a: 0, c: 0 },
             interval: { a: 0, c: 0 },
@@ -2060,6 +2435,8 @@
           const merged = Object.assign(base, parsed);
           merged.stats = Object.assign(freshSave().stats, parsed.stats || {});
           merged.badges = Object.assign({}, parsed.badges || {});
+          merged.lessons = Object.assign({ done: {}, index: 0 }, parsed.lessons || {});
+          merged.lessons.done = Object.assign({}, (parsed.lessons && parsed.lessons.done) || {});
           return merged;
         } catch (err) {
           return base;
@@ -2094,6 +2471,7 @@
         { id: 'h7', icon: '🎚️', title: 'Услышал 7-ю', hint: 'Подними 7-ю гармонику' },
         { id: 'saw', icon: '🪚', title: 'Собрал пилу', hint: 'Включи тембр «Пила»' },
         { id: 'phase', icon: '🌀', title: 'Волшебник фазы', hint: 'Перемешай фазы гармоник' },
+        { id: 'path', icon: '🧭', title: 'Путь пройден', hint: 'Пройди все 8 уроков' },
       ];
 
       function levelInfo() {
@@ -2485,6 +2863,11 @@
             /* ignore */
           }
           keyPress(Number(key.dataset.step), event.pointerId);
+          const cur = LESSONS[lessonState.index];
+          if (cur && cur.stage === 'free') {
+            lessonState.freeNotes += 1;
+            updateLessonTask();
+          }
         });
         const up = (event) => keyRelease(event.pointerId);
         root.addEventListener('pointerup', up);
@@ -3056,6 +3439,1002 @@
 
         syncHarmUI();
         drawHarm();
+      }
+
+      /* ================= Lessons ================= */
+      const LESSONS = [
+        {
+          id: 'wave',
+          tag: 'волна',
+          title: 'Звук — это волна',
+          lead: 'Чем чаще колеблется воздух, тем выше нота. Двигай частоту и слушай, как меняется высота звука.',
+          task: 'Подними частоту до 500 Гц — и услышь, как звук становится выше.',
+          hint: 'Тяни ползунок вправо или жми «+». Частота в герцах — это число колебаний воздуха в секунду.',
+          theory: 'Слышимый диапазон — примерно от 20 Гц до 20 кГц. Удвоение частоты всегда даёт октаву, поэтому музыканты считают не в герцах, а в нотах: <code>f = 440 · 2<sup>(n−69)/12</sup></code>, где n — номер MIDI-ноты.',
+          stage: 'freq',
+        },
+        {
+          id: 'semitone',
+          tag: 'полутон',
+          title: 'Полутон — самый маленький шаг',
+          lead: 'Соседняя клавиша — это полутон. Частота при этом растёт всего на 6%, но ухо слышит шаг уверенно.',
+          task: 'Сыграй До, затем До♯ — это и есть полутон.',
+          hint: 'Нажми белую клавишу «До», а потом чёрную клавишу сразу над ней.',
+          theory: 'Полутон — это шаг между соседними клавишами. По частоте он равен <code>2<sup>1/12</sup> ≈ 1,0595</code>, то есть примерно +6%. Именно из 12 полутонов состоит октава.',
+          stage: 'keys',
+          seq: [0, 1],
+        },
+        {
+          id: 'tone',
+          tag: 'тон',
+          title: 'Тон — это два полутона',
+          lead: 'Шаг через одну клавишу — тон. Именно из тонов и полутонов собираются все гаммы.',
+          task: 'Сыграй До, затем Ре — это тон.',
+          hint: 'Ре — вторая белая клавиша, сразу справа от чёрной До♯.',
+          theory: 'Тон = 2 полутона = <code>2<sup>2/12</sup> ≈ 1,1225</code>. Мажорная гамма — это набор шагов <b>2–2–1–2–2–2–1</b> полутона: тон, тон, полутон, тон, тон, тон, полутон.',
+          stage: 'keys',
+          seq: [0, 2],
+        },
+        {
+          id: 'octave',
+          tag: 'октава',
+          title: 'Октава — это частота ×2',
+          lead: 'Та же нота октавой выше — ровно удвоенная частота. Мозг слышит её как «ту же», только выше.',
+          task: 'Сыграй До4 и До5 — между ними октава.',
+          hint: 'До5 — самая правая белая клавиша на клавиатуре.',
+          theory: 'Октава — множитель ровно <b>2</b>. До4 ≈ 261,6 Гц, До5 ≈ 523,3 Гц, До6 ≈ 1046,5 Гц. Поэтому на осциллографе волна октавой выше просто в два раза плотнее.',
+          stage: 'keys',
+          seq: [0, 12],
+        },
+        {
+          id: 'interval',
+          tag: 'интервалы',
+          title: 'Интервалы задают настроение',
+          lead: 'Малая терция звучит грустно, большая — весело, квинта — устойчиво и мощно. Это фундамент аккордов.',
+          task: 'Послушай интервал и угадай его: малая терция, большая терция или квинта.',
+          hint: 'Квинта — самый «пустой» и устойчивый звук. Терции более «певучие» и плотные.',
+          theory: 'Интервал — это расстояние в полутонах: 3 — малая терция, 4 — большая, 7 — квинта. Обрати внимание: квинта 3:2 по частоте, терции ближе к 5:4 и 6:5 — отсюда разный характер.',
+          stage: 'interval',
+        },
+        {
+          id: 'harmonics',
+          tag: 'гармоники',
+          title: 'Тембр — это рецепт из гармоник',
+          lead: 'Одна нота — это основной тон плюс обертоны: 2f, 3f, 4f… Меняй их громкость и слушай характер звука.',
+          task: 'Подними 2-ю гармонику выше 25% — услышишь «октавный» призвук.',
+          hint: '2f звучит на октаву выше основного тона. Можно начать с пресета «Орган».',
+          theory: 'Любой периодический звук раскладывается в сумму синусов: <code>f, 2f, 3f, 4f…</code> с разными амплитудами. Это ряд Фурье — и именно он делает скрипку скрипкой, а флейту флейтой.',
+          stage: 'harm',
+        },
+        {
+          id: 'beats',
+          tag: 'биения',
+          title: 'Биения: когда частоты чуть разные',
+          lead: 'Два почти одинаковых тона то совпадают, то расходятся — слышно «вау-вау». Это и есть биения.',
+          task: 'Сведи расстройку к нулю — биения исчезнут, останется чистый унисон.',
+          hint: 'Число биений в секунду равно разнице частот. Ноль герц — ноль биений.',
+          theory: 'Если сложить два тона <code>f</code> и <code>f + Δ</code>, громкость меняется с частотой <b>Δ</b> герц. Это биения: <code>cos(πΔt)</code> — огибающая, которую слышно как «вау-вау».',
+          stage: 'beat',
+        },
+        {
+          id: 'free',
+          tag: 'практика',
+          title: 'Свободная практика',
+          lead: 'Путь пройден: клавиатура, интервалы, гаммы и осциллограф — всё в одном месте. Дальше — гармоники и игры на слух.',
+          task: 'Сыграй три ноты на клавиатуре ниже — и переходи к гармоникам или играм на слух.',
+          hint: 'Две ноты одновременно — это аккорд. Попробуй До–Ми–Соль.',
+          theory: 'Дальше — вкладка «Гармоники»: там 8 обертонов, фазы и пресеты тембров. И вкладка «Игры»: унисон, интервалы, гармоники и биения на слух с XP и бейджами.',
+          stage: 'free',
+        },
+      ];
+
+      const LESSON_STEPS = [3, 4, 7];
+      const LESSON_STEP_LABEL = {
+        3: { name: 'Малая терция', sub: '3 полутона', mood: 'грустно' },
+        4: { name: 'Большая терция', sub: '4 полутона', mood: 'весело' },
+        7: { name: 'Квинта', sub: '7 полутонов', mood: 'устойчиво' },
+      };
+
+      const lessonState = {
+        index: 0,
+        seq: [],
+        lastFreq: 0,
+        freq: 330,
+        harm: [1, 0, 0, 0],
+        detune: 12,
+        quiz: null,
+        quizDone: false,
+        beatOsc: [],
+        beatGain: [],
+        beatOn: false,
+        harmOsc: null,
+        raf: null,
+        freeNotes: 0,
+      };
+
+      const lessonKeys = new Map();
+
+      function lessonIsDone(id) {
+        return !!(save.lessons && save.lessons.done && save.lessons.done[id]);
+      }
+
+      function lessonDoneCount() {
+        return LESSONS.filter((l) => lessonIsDone(l.id)).length;
+      }
+
+      function renderLessonRail() {
+        const rail = $('#lesson-rail');
+        if (!rail) return;
+        rail.innerHTML = LESSONS.map((l, i) => {
+          const done = lessonIsDone(l.id);
+          const active = i === lessonState.index;
+          return (
+            `<button class="lesson-dot${done ? ' done' : ''}${active ? ' active' : ''}" type="button" role="tab" ` +
+            `aria-selected="${active}" aria-label="Урок ${i + 1}: ${l.title}" data-lesson="${i}" data-tag="${l.tag}">` +
+            `${done && !active ? '✓' : i + 1}</button>`
+          );
+        }).join('');
+        const count = lessonDoneCount();
+        $('#lesson-progress-text').textContent = `Пройдено ${count} из ${LESSONS.length}`;
+        $('#lesson-barfill').style.width = `${(count / LESSONS.length) * 100}%`;
+      }
+
+      function lessonTaskDone(L) {
+        if (!L) return false;
+        if (lessonIsDone(L.id)) return true;
+        if (L.stage === 'freq') return lessonState.freq >= 500;
+        if (L.stage === 'keys') {
+          const tail = lessonState.seq.slice(-L.seq.length);
+          return tail.length === L.seq.length && tail.every((v, i) => v === L.seq[i]);
+        }
+        if (L.stage === 'interval') return lessonState.quizDone;
+        if (L.stage === 'harm') return lessonState.harm[1] >= 0.25;
+        if (L.stage === 'beat') return lessonState.detune <= 0.5;
+        if (L.stage === 'free') return lessonState.freeNotes >= 3;
+        return false;
+      }
+
+      function updateLessonTask() {
+        const L = LESSONS[lessonState.index];
+        if (!L) return;
+        const done = lessonTaskDone(L);
+        const task = $('#lesson-task');
+        if (task) task.classList.toggle('done', done);
+        const icon = $('#lesson-task-icon');
+        if (icon) icon.textContent = done ? '✅' : '🎧';
+        const next = $('#lesson-next');
+        if (next) next.classList.toggle('ready', done && !lessonIsDone(L.id));
+        if (L.stage === 'keys') {
+          const tag = $('#ls-seq-tag');
+          if (tag) {
+            const tail = lessonState.seq.slice(-L.seq.length);
+            tag.textContent = L.seq
+              .map((step, i) => `${tail[i] === step ? '✓ ' : ''}${noteName(KB_BASE + step)}`)
+              .join(' → ');
+          }
+        }
+        if (done) completeLesson(L.id);
+      }
+
+      function completeLesson(id) {
+        if (lessonIsDone(id)) return;
+        save.lessons.done[id] = true;
+        addXP(12);
+        chime(true);
+        buzz(12);
+        showToast('✓ Урок пройден: +12 XP');
+        renderLessonRail();
+        persist();
+        if (LESSONS.every((l) => lessonIsDone(l.id))) unlockBadge('path');
+      }
+
+      function stopLessonAudio() {
+        if (lessonState.raf) {
+          cancelAnimationFrame(lessonState.raf);
+          lessonState.raf = null;
+        }
+        stopBeats(true);
+        if (lessonState.harmOsc) {
+          try {
+            lessonState.harmOsc.stop();
+          } catch (err) {
+            /* ignore */
+          }
+          lessonState.harmOsc = null;
+        }
+      }
+
+      function resumeLessonStage() {
+        const L = LESSONS[lessonState.index];
+        if (!L) return;
+        if (L.stage === 'beat') {
+          if (!lessonState.beatOn) startBeats();
+          if (!lessonState.raf) lessonState.raf = requestAnimationFrame(beatLoop);
+        } else {
+          drawLessonStage();
+        }
+      }
+
+      function refreshLab() {
+        const L = LESSONS[lessonState.index];
+        if (!L) return;
+        if (L.stage === 'free') drawLab();
+        else drawLessonStage();
+      }
+
+      function renderLesson(idx) {
+        stopLessonAudio();
+        lessonState.index = clamp(idx, 0, LESSONS.length - 1);
+        lessonState.seq = [];
+        lessonState.lastFreq = 0;
+        lessonState.quiz = null;
+        lessonState.quizDone = false;
+        lessonState.freeNotes = 0;
+        if (save.lessons) save.lessons.index = lessonState.index;
+        persist();
+
+        const L = LESSONS[lessonState.index];
+        $('#lesson-eyebrow').textContent = `Урок ${lessonState.index + 1} из ${LESSONS.length} · ${L.tag}`;
+        $('#lesson-title').textContent = L.title;
+        $('#lesson-lead').textContent = L.lead;
+        $('#lesson-task-text').textContent = L.task;
+        $('#lesson-task-icon').textContent = '🎧';
+        $('#lesson-task').classList.remove('done');
+        $('#lesson-hint').hidden = true;
+        $('#lesson-hint').textContent = L.hint;
+        $('#lesson-hint-btn').textContent = 'Подсказка';
+        $('#lesson-theory').hidden = true;
+        $('#lesson-theory').innerHTML = L.theory || '';
+        $('#lesson-theory-btn').textContent = 'Почему так?';
+        $('#lesson-next').textContent = lessonState.index === LESSONS.length - 1 ? 'К играм →' : 'Дальше →';
+        $('#lesson-next').classList.remove('ready');
+
+        const stage = $('#lesson-stage');
+        stage.innerHTML = '';
+        if (L.stage === 'freq') stageFreq();
+        else if (L.stage === 'keys') stageKeys(L);
+        else if (L.stage === 'interval') stageInterval();
+        else if (L.stage === 'harm') stageHarm();
+        else if (L.stage === 'beat') stageBeat();
+
+        $('#lab-grid').hidden = L.stage !== 'free';
+        renderLessonRail();
+        updateLessonTask();
+        requestAnimationFrame(() => {
+          drawLessonStage();
+          if (L.stage === 'free') drawLab();
+        });
+      }
+
+      function goLesson(idx) {
+        renderLesson(idx);
+        window.scrollTo({ top: 0, behavior: prefersReduced() ? 'auto' : 'smooth' });
+      }
+
+      function bindLessons() {
+        const rail = $('#lesson-rail');
+        rail.addEventListener('click', (event) => {
+          const dot = event.target.closest('[data-lesson]');
+          if (!dot) return;
+          audio();
+          goLesson(Number(dot.dataset.lesson));
+        });
+
+        $('#lesson-next').addEventListener('click', () => {
+          audio();
+          if (lessonState.index >= LESSONS.length - 1) {
+            switchTab('games');
+            return;
+          }
+          goLesson(lessonState.index + 1);
+        });
+
+        $('#lesson-theory-btn').addEventListener('click', () => {
+          const box = $('#lesson-theory');
+          const open = box.hidden;
+          box.hidden = !open;
+          $('#lesson-theory-btn').textContent = open ? 'Скрыть' : 'Почему так?';
+          if (open) buzz(6);
+        });
+
+        $('#lesson-hint-btn').addEventListener('click', () => {
+          const hint = $('#lesson-hint');
+          const open = hint.hidden;
+          hint.hidden = !open;
+          $('#lesson-hint-btn').textContent = open ? 'Скрыть подсказку' : 'Подсказка';
+        });
+
+        const saved = Number(save.lessons && save.lessons.index) || 0;
+        renderLesson(saved);
+      }
+
+      /* ---------- Lesson stage: shared ---------- */
+      function lessonPlay(freq, opts) {
+        audio();
+        return playTone(freq, opts);
+      }
+
+      function lessonCtx() {
+        const canvas = $('#lesson-canvas');
+        if (!canvas) return null;
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width < 4 || rect.height < 4) return null;
+        return fitCanvas(canvas);
+      }
+
+      function plotLine(ctx, w, h, span, fn, color, width, glow) {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.lineJoin = 'round';
+        if (glow) {
+          ctx.shadowColor = glow;
+          ctx.shadowBlur = 10;
+        }
+        ctx.beginPath();
+        const samples = Math.max(120, Math.round(w * 1.4));
+        for (let i = 0; i <= samples; i += 1) {
+          const t = (i / samples) * span;
+          const y = h / 2 - fn(t);
+          if (i === 0) ctx.moveTo(0, y);
+          else ctx.lineTo((i / samples) * w, y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawIdle(ctx, w, h, text) {
+        ctx.save();
+        ctx.font = '600 11px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const tw = ctx.measureText(text).width;
+        const rw = Math.min(w - 12, tw + 22);
+        const rh = 26;
+        const rx = (w - rw) / 2;
+        const ry = h / 2 - rh / 2;
+        ctx.fillStyle = 'rgba(8, 10, 14, 0.82)';
+        ctx.strokeStyle = 'rgba(139, 151, 168, 0.25)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(rx, ry, rw, rh, 9);
+        else ctx.rect(rx, ry, rw, rh);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(190, 200, 214, 0.95)';
+        ctx.fillText(text, w / 2, h / 2 + 0.5);
+        ctx.restore();
+      }
+
+      function drawLessonStage() {
+        const L = LESSONS[lessonState.index];
+        if (!L) return;
+        if (L.stage === 'freq') drawFreqWave();
+        else if (L.stage === 'keys') drawKeysWave();
+        else if (L.stage === 'interval') drawIntervalWave();
+        else if (L.stage === 'harm') drawHarmWave();
+        else if (L.stage === 'beat') drawBeatWave();
+      }
+
+      /* ---------- Lesson 1: frequency ---------- */
+      function stageFreq() {
+        const f0 = lessonState.freq;
+        $('#lesson-stage').innerHTML =
+          `<div class="card">` +
+          `<div class="card-head"><h2>Частота</h2><span class="tag" id="ls-freq-tag">${Math.round(f0)} Гц</span></div>` +
+          `<div class="lesson-readout"><b id="ls-freq-val">${Math.round(f0)} Гц</b><span id="ls-period">период ${(1000 / f0).toFixed(1)} мс</span></div>` +
+          `<div class="freq-slider-wrap" style="margin-top: 8px">` +
+          `<button class="step-btn" type="button" id="ls-freq-down" aria-label="Понизить частоту">−</button>` +
+          `<input type="range" id="ls-freq" min="80" max="880" step="1" value="${Math.round(f0)}" aria-label="Частота в герцах" />` +
+          `<button class="step-btn" type="button" id="ls-freq-up" aria-label="Повысить частоту">+</button>` +
+          `</div>` +
+          `<div class="btn-row"><button class="btn primary" type="button" id="ls-freq-play">▶ Послушать</button></div>` +
+          `<div class="lesson-quick" id="ls-freq-quick">` +
+          [110, 220, 440, 880]
+            .map((f) => `<button class="chip" type="button" data-freq="${f}">${f} Гц</button>`)
+            .join('') +
+          `</div>` +
+          `<div class="scope-wrap"><canvas id="lesson-canvas" aria-label="Волна выбранной частоты"></canvas></div>` +
+          `<div class="lesson-canvas-foot"><span>Окно 10 мс: выше частота — плотнее волна</span><span class="mono" id="ls-canvas-hz">${Math.round(f0)} Гц</span></div>` +
+          `</div>`;
+
+        const set = (value, play) => {
+          lessonState.freq = clamp(value, 80, 880);
+          const fr = lessonState.freq;
+          $('#ls-freq').value = String(Math.round(fr));
+          $('#ls-freq-val').textContent = `${Math.round(fr)} Гц`;
+          $('#ls-freq-tag').textContent = `${Math.round(fr)} Гц`;
+          $('#ls-period').textContent = `период ${(1000 / fr).toFixed(1)} мс`;
+          $('#ls-canvas-hz').textContent = `${Math.round(fr)} Гц`;
+          $$('#ls-freq-quick .chip').forEach((chip) => {
+            chip.classList.toggle('active', Math.abs(Number(chip.dataset.freq) - fr) < 1);
+          });
+          drawFreqWave();
+          updateLessonTask();
+          if (play) lessonPlay(fr, { dur: 0.5, gain: 0.14, type: 'sine' });
+        };
+
+        $('#ls-freq').addEventListener('input', (event) => set(Number(event.target.value), false));
+        $('#ls-freq').addEventListener('change', (event) => set(Number(event.target.value), true));
+        $('#ls-freq-up').addEventListener('click', () => set(lessonState.freq + 20, true));
+        $('#ls-freq-down').addEventListener('click', () => set(lessonState.freq - 20, true));
+        $$('#ls-freq-quick .chip').forEach((chip) => {
+          chip.addEventListener('click', () => set(Number(chip.dataset.freq), true));
+        });
+        $('#ls-freq-play').addEventListener('click', () => {
+          audio();
+          lessonPlay(lessonState.freq, { dur: 1, gain: 0.15, type: 'sine' });
+          buzz(8);
+        });
+        set(f0, false);
+      }
+
+      function drawFreqWave() {
+        const box = lessonCtx();
+        if (!box) return;
+        const { ctx, w, h } = box;
+        ctx.clearRect(0, 0, w, h);
+        drawGrid(ctx, w, h, 6, 4);
+        const f = lessonState.freq;
+        const span = 0.01;
+        const amp = h * 0.33;
+        plotLine(ctx, w, h, span, (t) => Math.sin(TAU * f * t) * amp, '#d9f99d', 2.2, 'rgba(190, 242, 100, 0.5)');
+      }
+
+      /* ---------- Lessons 2-4: keyboard ---------- */
+      function buildLessonKeyboard() {
+        const root = $('#lesson-kb');
+        if (!root) return;
+        root.innerHTML = '';
+        lessonKeys.clear();
+        WHITE_STEPS.forEach((step) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'key white';
+          btn.dataset.step = String(step);
+          btn.innerHTML = '<span class="k-name"></span><span class="k-hz"></span>';
+          root.appendChild(btn);
+          lessonKeys.set(step, btn);
+        });
+        BLACK_STEPS.forEach(({ step, after }) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'key black';
+          btn.dataset.step = String(step);
+          btn.style.left = `calc(${(((after + 1) / 8) * 100).toFixed(3)}% - 4.2%)`;
+          btn.innerHTML = '<span class="k-name"></span>';
+          root.appendChild(btn);
+          lessonKeys.set(step, btn);
+        });
+        lessonKeys.forEach((el, step) => {
+          const freq = midiToFreq(KB_BASE + step);
+          const nameEl = el.querySelector('.k-name');
+          const hzEl = el.querySelector('.k-hz');
+          if (nameEl) nameEl.textContent = noteName(KB_BASE + step);
+          if (hzEl) hzEl.textContent = `${Math.round(freq)} Гц`;
+          el.setAttribute('aria-label', `${noteName(KB_BASE + step)}, ${fmtHz(freq)} Гц`);
+        });
+      }
+
+      function lessonKeyDown(step) {
+        const freq = midiToFreq(KB_BASE + step);
+        lessonState.lastFreq = freq;
+        lessonState.seq.push(step);
+        if (lessonState.seq.length > 6) lessonState.seq.shift();
+        const el = lessonKeys.get(step);
+        if (el) el.classList.add('on');
+        audio();
+        playTone(freq, { dur: 0.9, gain: 0.15, type: 'triangle', release: 0.16 });
+        const seqEl = $('#ls-seq-tag');
+        if (seqEl) seqEl.textContent = lessonState.seq.map((s) => noteName(KB_BASE + s)).join(' → ');
+        const noteEl = $('#ls-canvas-note');
+        if (noteEl) noteEl.textContent = `${noteName(KB_BASE + step)} · ${Math.round(freq)} Гц`;
+        const hzEl = $('#ls-canvas-hz');
+        if (hzEl) hzEl.textContent = `${fmtHz(freq)} Гц`;
+        drawKeysWave();
+        updateLessonTask();
+      }
+
+      function bindLessonKeyboard() {
+        const root = $('#lesson-kb');
+        if (!root) return;
+        root.addEventListener('pointerdown', (event) => {
+          const key = event.target.closest('.key');
+          if (!key) return;
+          event.preventDefault();
+          try {
+            key.setPointerCapture(event.pointerId);
+          } catch (err) {
+            /* ignore */
+          }
+          lessonKeyDown(Number(key.dataset.step));
+        });
+        const up = (event) => {
+          const key = event.target.closest ? event.target.closest('.key') : null;
+          const id = key ? Number(key.dataset.step) : null;
+          lessonKeys.forEach((el, step) => {
+            if (id === null || step === id) el.classList.remove('on');
+          });
+        };
+        root.addEventListener('pointerup', up);
+        root.addEventListener('pointercancel', up);
+        root.addEventListener('lostpointercapture', up);
+        root.addEventListener('contextmenu', (event) => event.preventDefault());
+      }
+
+      function drawKeysWave() {
+        const box = lessonCtx();
+        if (!box) return;
+        const { ctx, w, h } = box;
+        ctx.clearRect(0, 0, w, h);
+        drawGrid(ctx, w, h, 6, 4);
+        const f = lessonState.lastFreq;
+        if (!f) {
+          drawIdle(ctx, w, h, 'Нажми клавишу — увидишь волну');
+          return;
+        }
+        const span = 0.01;
+        const amp = h * 0.33;
+        plotLine(ctx, w, h, span, (t) => Math.sin(TAU * f * t) * amp, '#d9f99d', 2.2, 'rgba(190, 242, 100, 0.5)');
+      }
+
+      /* ---------- Lessons 2-4: keyboard stage ---------- */
+      function stageKeys(L) {
+        const target = L.seq.map((step) => noteName(KB_BASE + step)).join(' → ');
+        $('#lesson-stage').innerHTML =
+          `<div class="card">` +
+          `<div class="card-head"><h2>Клавиатура</h2><span class="tag" id="ls-seq-tag">играй: ${target}</span></div>` +
+          `<p class="micro">Цель: <b>${target}</b>. Играй по порядку — шаги будут отмечаться.</p>` +
+          `<div class="scope-wrap"><canvas id="lesson-canvas" aria-label="Волна нажатой ноты"></canvas></div>` +
+          `<div class="lesson-canvas-foot"><span id="ls-canvas-note">Нажми клавишу — увидишь волну</span><span class="mono" id="ls-canvas-hz">—</span></div>` +
+          `<div class="keyboard lesson-kb" id="lesson-kb"></div>` +
+          `</div>`;
+        buildLessonKeyboard();
+        bindLessonKeyboard();
+        drawKeysWave();
+      }
+
+      /* ---------- Lesson 5: interval quiz ---------- */
+      function stageInterval() {
+        $('#lesson-stage').innerHTML =
+          `<div class="card">` +
+          `<div class="card-head"><h2>Слушай и выбирай</h2><span class="tag" id="ls-quiz-tag">3 варианта</span></div>` +
+          `<p class="micro">Интервал каждый раз новый. Можно слушать сколько угодно раз.</p>` +
+          `<div class="btn-row"><button class="btn primary" type="button" id="ls-quiz-play">▶ Слушать интервал</button></div>` +
+          `<div class="answer-grid" id="ls-quiz-answers" style="margin-top: 9px"></div>` +
+          `<div class="lesson-quiz-fb" id="ls-quiz-fb">Нажми «Слушать интервал» — он каждый раз новый.</div>` +
+          `<div class="scope-wrap"><canvas id="lesson-canvas" aria-label="Две волны интервала"></canvas></div>` +
+          `</div>`;
+
+        $('#ls-quiz-answers').innerHTML = LESSON_STEPS.map((step) => {
+          const info = LESSON_STEP_LABEL[step];
+          return `<button class="answer-btn" type="button" data-step="${step}">${info.name}<small>${info.sub}</small></button>`;
+        }).join('');
+
+        $('#ls-quiz-play').addEventListener('click', () => playQuizInterval());
+        $$('#ls-quiz-answers .answer-btn').forEach((btn) => {
+          btn.addEventListener('click', () => answerQuiz(Number(btn.dataset.step)));
+        });
+        drawIntervalWave();
+      }
+
+      function playQuizInterval() {
+        const previous = lessonState.quiz ? lessonState.quiz.step : null;
+        let step = pick(LESSON_STEPS);
+        if (step === previous) step = pick(LESSON_STEPS.filter((s) => s !== previous));
+        const base = randInt(58, 64);
+        lessonState.quiz = { step, base };
+        const f1 = midiToFreq(base);
+        const f2 = midiToFreq(base + step);
+        lessonState.lastFreq = f1;
+        audio();
+        playTone(f1, { dur: 0.42, gain: 0.15, type: 'triangle' });
+        playTone(f2, { at: 0.5, dur: 0.5, gain: 0.15, type: 'triangle' });
+        $$('#ls-quiz-answers .answer-btn').forEach((btn) => btn.classList.remove('correct', 'wrong'));
+        const fb = $('#ls-quiz-fb');
+        if (fb) {
+          fb.className = 'lesson-quiz-fb';
+          fb.textContent = 'Слушай: сначала нижняя нота, потом верхняя.';
+        }
+        drawIntervalWave();
+      }
+
+      function answerQuiz(step) {
+        const quiz = lessonState.quiz;
+        if (!quiz) return;
+        const fb = $('#ls-quiz-fb');
+        const correct = step === quiz.step;
+        $$('#ls-quiz-answers .answer-btn').forEach((btn) => {
+          const s = Number(btn.dataset.step);
+          btn.classList.toggle('correct', s === quiz.step);
+          btn.classList.toggle('wrong', s === step && !correct);
+        });
+        if (correct) {
+          lessonState.quizDone = true;
+          if (fb) {
+            fb.className = 'lesson-quiz-fb ok';
+            fb.innerHTML = `<b>Верно!</b> ${LESSON_STEP_LABEL[quiz.step].name} — ${LESSON_STEP_LABEL[quiz.step].sub}, звучит ${LESSON_STEP_LABEL[quiz.step].mood}.`;
+          }
+          chime(true);
+          buzz(14);
+          updateLessonTask();
+        } else {
+          if (fb) {
+            fb.className = 'lesson-quiz-fb no';
+            fb.innerHTML = `<b>Не угадал.</b> Это ${LESSON_STEP_LABEL[quiz.step].name.toLowerCase()} — ${LESSON_STEP_LABEL[quiz.step].sub}. Нажми «Слушать интервал» и попробуй ещё.`;
+          }
+          chime(false);
+          buzz(20);
+        }
+      }
+
+      function drawIntervalWave() {
+        const box = lessonCtx();
+        if (!box) return;
+        const { ctx, w, h } = box;
+        ctx.clearRect(0, 0, w, h);
+        drawGrid(ctx, w, h, 6, 4);
+        const quiz = lessonState.quiz;
+        if (!quiz) {
+          drawIdle(ctx, w, h, 'Нажми «Слушать интервал»');
+          return;
+        }
+        const f1 = midiToFreq(quiz.base);
+        const f2 = midiToFreq(quiz.base + quiz.step);
+        const span = 0.012;
+        const amp = h * 0.3;
+        plotLine(ctx, w, h, span, (t) => Math.sin(TAU * f1 * t) * amp, 'rgba(34, 211, 238, 0.55)', 1.4);
+        plotLine(ctx, w, h, span, (t) => Math.sin(TAU * f2 * t) * amp, 'rgba(251, 146, 60, 0.55)', 1.4);
+        plotLine(ctx, w, h, span, (t) => (Math.sin(TAU * f1 * t) + Math.sin(TAU * f2 * t)) * amp * 0.5, '#d9f99d', 2, 'rgba(190, 242, 100, 0.4)');
+      }
+
+      /* ---------- Lesson 6: harmonics ---------- */
+      function stageHarm() {
+        $('#lesson-stage').innerHTML =
+          `<div class="card">` +
+          `<div class="card-head"><h2>Собери тембр</h2><span class="tag" id="ls-harm-tag">2f: 0%</span></div>` +
+          `<p class="micro">Ползунки — громкость гармоник. 1f — основной тон.</p>` +
+          `<div class="harm-grid lesson-harm" id="ls-harm-grid"></div>` +
+          `<div class="btn-row">` +
+          `<button class="btn primary" type="button" id="ls-harm-play">▶ Послушать</button>` +
+          `<button class="chip" type="button" data-lpreset="sine">Чистый</button>` +
+          `<button class="chip" type="button" data-lpreset="organ">Орган</button>` +
+          `<button class="chip" type="button" data-lpreset="saw">Пила</button>` +
+          `</div>` +
+          `<div class="scope-wrap"><canvas id="lesson-canvas" aria-label="Форма волны из гармоник"></canvas></div>` +
+          `<div class="lesson-canvas-foot"><span>Сумма четырёх гармоник</span><span class="mono" id="ls-harm-peak">активны: 1</span></div>` +
+          `</div>`;
+
+        const grid = $('#ls-harm-grid');
+        const names = ['основа', 'октава', 'квинта', '2 октавы'];
+        grid.innerHTML = lessonState.harm.map((_, i) => (
+          `<div class="hcol">` +
+          `<div class="hval">0%</div>` +
+          `<div class="hslider" role="slider" tabindex="0" aria-label="${i + 1}-я гармоника" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-i="${i}">` +
+          `<div class="hfill"></div><div class="hknob"></div></div>` +
+          `<div class="hname"><b>${i + 1}f</b><small>${names[i]}</small></div>` +
+          `</div>`
+        )).join('');
+
+        bindLessonHarm();
+        $('#ls-harm-play').addEventListener('click', () => playLessonHarm(1.1));
+        $$('#lesson-stage [data-lpreset]').forEach((chip) => {
+          chip.addEventListener('click', () => {
+            const map = { sine: [1, 0, 0, 0], organ: [1, 0.55, 0.35, 0.2], saw: [1, 0.5, 0.33, 0.25] };
+            lessonState.harm = map[chip.dataset.lpreset].slice();
+            $$('#lesson-stage [data-lpreset]').forEach((c) => c.classList.toggle('active', c === chip));
+            syncLessonHarm();
+            drawHarmWave();
+            updateLessonTask();
+            playLessonHarm(1);
+          });
+        });
+        syncLessonHarm();
+      }
+
+      function syncLessonHarm() {
+        const grid = $('#ls-harm-grid');
+        if (!grid) return;
+        lessonState.harm.forEach((amp, i) => {
+          const col = grid.children[i];
+          if (!col) return;
+          const pct = Math.round(amp * 100);
+          const val = col.querySelector('.hval');
+          const slider = col.querySelector('.hslider');
+          const fill = col.querySelector('.hfill');
+          const knob = col.querySelector('.hknob');
+          if (val) val.textContent = `${pct}%`;
+          if (fill) fill.style.height = `${pct}%`;
+          if (knob) knob.style.bottom = `calc(${pct}% - 2px)`;
+          if (slider) {
+            slider.setAttribute('aria-valuenow', String(pct));
+            slider.dataset.active = pct > 0 ? 'true' : 'false';
+          }
+        });
+        const tag = $('#ls-harm-tag');
+        if (tag) tag.textContent = `2f: ${Math.round(lessonState.harm[1] * 100)}%`;
+        const peak = $('#ls-harm-peak');
+        if (peak) peak.textContent = `активны: ${lessonState.harm.filter((a) => a > 0.01).length}`;
+      }
+
+      function setLessonAmp(i, value) {
+        lessonState.harm[i] = clamp(value, 0, 1);
+        syncLessonHarm();
+        drawHarmWave();
+        updateLessonTask();
+      }
+
+      function bindLessonHarm() {
+        const grid = $('#ls-harm-grid');
+        if (!grid) return;
+        let drag = null;
+        const valueFrom = (event, el) => {
+          const rect = el.getBoundingClientRect();
+          return clamp(1 - (event.clientY - rect.top) / rect.height, 0, 1);
+        };
+        grid.addEventListener('pointerdown', (event) => {
+          const slider = event.target.closest('.hslider');
+          if (!slider) return;
+          event.preventDefault();
+          audio();
+          drag = { id: event.pointerId, el: slider, i: Number(slider.dataset.i) };
+          try {
+            slider.setPointerCapture(event.pointerId);
+          } catch (err) {
+            /* ignore */
+          }
+          setLessonAmp(drag.i, valueFrom(event, slider));
+        });
+        grid.addEventListener('pointermove', (event) => {
+          if (!drag || drag.id !== event.pointerId) return;
+          event.preventDefault();
+          setLessonAmp(drag.i, valueFrom(event, drag.el));
+        });
+        const end = () => {
+          if (!drag) return;
+          drag = null;
+          playLessonHarm(0.9);
+        };
+        grid.addEventListener('pointerup', end);
+        grid.addEventListener('pointercancel', end);
+        grid.addEventListener('lostpointercapture', end);
+        grid.addEventListener('keydown', (event) => {
+          const slider = event.target.closest('.hslider');
+          if (!slider) return;
+          const i = Number(slider.dataset.i);
+          const step = event.shiftKey ? 0.2 : 0.05;
+          if (event.key === 'ArrowUp' || event.key === 'ArrowRight') {
+            event.preventDefault();
+            setLessonAmp(i, lessonState.harm[i] + step);
+          } else if (event.key === 'ArrowDown' || event.key === 'ArrowLeft') {
+            event.preventDefault();
+            setLessonAmp(i, lessonState.harm[i] - step);
+          }
+        });
+      }
+
+      function playLessonHarm(dur) {
+        const c = audio();
+        if (!c || !comp) return;
+        const amps = lessonState.harm;
+        const real = new Float32Array(5);
+        const imag = new Float32Array(5);
+        const norm = 1 / Math.max(1, amps.reduce((a, b) => a + b, 0));
+        for (let k = 1; k <= 4; k += 1) imag[k] = amps[k - 1] * norm;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        try {
+          osc.setPeriodicWave(c.createPeriodicWave(real, imag, { disableNormalization: true }));
+        } catch (err) {
+          osc.type = 'sine';
+        }
+        osc.frequency.value = 220;
+        const t = c.currentTime;
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.exponentialRampToValueAtTime(0.26, t + 0.04);
+        gain.gain.setValueAtTime(0.26, t + Math.max(0.06, dur - 0.12));
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        osc.connect(gain);
+        gain.connect(comp);
+        osc.start(t);
+        osc.stop(t + dur + 0.05);
+        lessonState.harmOsc = osc;
+      }
+
+      function drawHarmWave() {
+        const box = lessonCtx();
+        if (!box) return;
+        const { ctx, w, h } = box;
+        ctx.clearRect(0, 0, w, h);
+        drawGrid(ctx, w, h, 6, 4);
+        const amps = lessonState.harm;
+        const base = 220;
+        const span = 2 / base;
+        const samples = Math.max(200, Math.round(w * 1.5));
+        const values = [];
+        let maxV = 0.0001;
+        for (let i = 0; i <= samples; i += 1) {
+          const t = (i / samples) * span;
+          let v = 0;
+          for (let k = 0; k < 4; k += 1) v += amps[k] * Math.sin(TAU * (k + 1) * base * t);
+          values.push(v);
+          if (Math.abs(v) > maxV) maxV = Math.abs(v);
+        }
+        const scale = (h * 0.36) / maxV;
+        ctx.save();
+        ctx.strokeStyle = '#d9f99d';
+        ctx.lineWidth = 2.2;
+        ctx.lineJoin = 'round';
+        ctx.shadowColor = 'rgba(190, 242, 100, 0.5)';
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        for (let i = 0; i <= samples; i += 1) {
+          const x = (i / samples) * w;
+          const y = h / 2 - values[i] * scale;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      /* ---------- Lesson 7: beats ---------- */
+      function stageBeat() {
+        const d0 = lessonState.detune;
+        $('#lesson-stage').innerHTML =
+          `<div class="card">` +
+          `<div class="card-head"><h2>Два тона</h2><span class="tag" id="ls-beat-tag">расстройка ${d0.toFixed(1)} Гц</span></div>` +
+          `<div class="lesson-readout"><b id="ls-beat-val">${d0.toFixed(1)} Гц</b><span>биений в секунду</span></div>` +
+          `<div class="scope-wrap"><canvas id="lesson-canvas" aria-label="Биения двух тонов"></canvas></div>` +
+          `<div class="freq-slider-wrap" style="margin-top: 10px">` +
+          `<button class="step-btn" type="button" id="ls-beat-down" aria-label="Уменьшить расстройку">−</button>` +
+          `<input type="range" id="ls-beat" min="0" max="30" step="0.1" value="${d0.toFixed(1)}" aria-label="Расстройка в герцах" />` +
+          `<button class="step-btn" type="button" id="ls-beat-up" aria-label="Увеличить расстройку">+</button>` +
+          `</div>` +
+          `<div class="btn-row">` +
+          `<button class="btn primary" type="button" id="ls-beat-toggle">■ Стоп</button>` +
+          `<button class="btn ghost" type="button" id="ls-beat-zero">🎯 В унисон</button>` +
+          `</div>` +
+          `<div class="lesson-canvas-foot"><span>Схематично: огибающая биений</span><span class="mono" id="ls-beat-hz">330 + ${(330 + d0).toFixed(0)} Гц</span></div>` +
+          `</div>`;
+
+        const set = (value) => {
+          lessonState.detune = clamp(value, 0, 30);
+          const d = lessonState.detune;
+          $('#ls-beat').value = d.toFixed(1);
+          $('#ls-beat-val').textContent = `${d.toFixed(1)} Гц`;
+          $('#ls-beat-tag').textContent = d <= 0.5 ? 'в унисоне' : `расстройка ${d.toFixed(1)} Гц`;
+          $('#ls-beat-hz').textContent = `330 + ${(330 + d).toFixed(0)} Гц`;
+          if (lessonState.beatOsc[1] && ac) {
+            lessonState.beatOsc[1].frequency.setTargetAtTime(330 + d, ac.currentTime, 0.03);
+          }
+          updateLessonTask();
+          drawBeatWave();
+        };
+
+        $('#ls-beat').addEventListener('input', (event) => set(Number(event.target.value)));
+        $('#ls-beat-up').addEventListener('click', () => set(lessonState.detune + 1));
+        $('#ls-beat-down').addEventListener('click', () => set(lessonState.detune - 1));
+        $('#ls-beat-zero').addEventListener('click', () => {
+          set(0);
+          if (!lessonState.beatOn) {
+            startBeats();
+            $('#ls-beat-toggle').textContent = '■ Стоп';
+          }
+          buzz(12);
+        });
+        $('#ls-beat-toggle').addEventListener('click', () => {
+          if (lessonState.beatOn) {
+            stopBeats(false);
+            $('#ls-beat-toggle').textContent = '▶ Слушать';
+          } else {
+            startBeats();
+            $('#ls-beat-toggle').textContent = '■ Стоп';
+          }
+        });
+        startBeats();
+        if (!lessonState.raf) lessonState.raf = requestAnimationFrame(beatLoop);
+      }
+
+      function startBeats() {
+        const c = audio();
+        if (!c || !comp) return;
+        if (c.state !== 'running') {
+          c.resume().then(() => {
+            const L = LESSONS[lessonState.index];
+            if (L && L.stage === 'beat' && currentTab === 'lab' && !lessonState.beatOn) startBeats();
+          }).catch(() => {});
+          return;
+        }
+        stopBeats(true);
+        const t = c.currentTime;
+        const make = (freq, level) => {
+          const osc = c.createOscillator();
+          const gain = c.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.exponentialRampToValueAtTime(level, t + 0.12);
+          osc.connect(gain);
+          gain.connect(comp);
+          osc.start(t);
+          return { osc, gain };
+        };
+        const a = make(330, 0.1);
+        const b = make(330 + lessonState.detune, 0.1);
+        lessonState.beatOsc = [a.osc, b.osc];
+        lessonState.beatGain = [a.gain, b.gain];
+        lessonState.beatOn = true;
+        const btn = $('#ls-beat-toggle');
+        if (btn) btn.textContent = '■ Стоп';
+      }
+
+      function stopBeats(immediate) {
+        const oscs = lessonState.beatOsc;
+        const gains = lessonState.beatGain;
+        lessonState.beatOsc = [];
+        lessonState.beatGain = [];
+        lessonState.beatOn = false;
+        if (!oscs.length) return;
+        if (ac) {
+          const t = ac.currentTime;
+          gains.forEach((gain) => {
+            try {
+              gain.gain.cancelScheduledValues(t);
+              gain.gain.setTargetAtTime(0.0001, t, 0.04);
+            } catch (err) {
+              /* ignore */
+            }
+          });
+        }
+        setTimeout(() => {
+          oscs.forEach((osc) => {
+            try {
+              osc.stop();
+            } catch (err) {
+              /* ignore */
+            }
+          });
+          gains.forEach((gain) => {
+            try {
+              gain.disconnect();
+            } catch (err) {
+              /* ignore */
+            }
+          });
+        }, immediate ? 80 : 260);
+        const btn = $('#ls-beat-toggle');
+        if (btn) btn.textContent = '▶ Слушать';
+      }
+
+      function beatLoop() {
+        const L = LESSONS[lessonState.index];
+        if (!L || L.stage !== 'beat' || currentTab !== 'lab' || document.hidden) {
+          lessonState.raf = null;
+          return;
+        }
+        drawBeatWave();
+        lessonState.raf = requestAnimationFrame(beatLoop);
+      }
+
+      function drawBeatWave() {
+        const box = lessonCtx();
+        if (!box) return;
+        const { ctx, w, h } = box;
+        ctx.clearRect(0, 0, w, h);
+        drawGrid(ctx, w, h, 8, 4);
+        const span = 2.2;
+        const amp = h * 0.34;
+        const d = Math.max(lessonState.detune, 0.0001);
+        const phase = performance.now() / 1000;
+        plotLine(ctx, w, h, span, (t) => Math.cos(Math.PI * d * (t + phase)) * amp, 'rgba(251, 146, 60, 0.5)', 1.4);
+        plotLine(ctx, w, h, span, (t) => -Math.cos(Math.PI * d * (t + phase)) * amp, 'rgba(251, 146, 60, 0.5)', 1.4);
+        plotLine(ctx, w, h, span, (t) => Math.sin(TAU * 7 * t) * Math.cos(Math.PI * d * (t + phase)) * amp, '#d9f99d', 2, 'rgba(190, 242, 100, 0.45)');
+        ctx.fillStyle = 'rgba(139, 151, 168, 0.9)';
+        ctx.font = '600 10px Inter, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillText(d <= 0.5 ? 'унисон — биений нет' : `${d.toFixed(1)} биений в секунду`, 8, 7);
       }
 
       /* ================= Games framework ================= */
@@ -3923,6 +5302,7 @@
         updateHUD();
         renderProgress();
         refreshGameCards();
+        renderLesson(0);
         showToast('Прогресс сброшен — начинаем с чистого листа');
       }
 
@@ -3935,6 +5315,7 @@
           lab.token += 1;
           releaseAllKeys();
           lab.live = false;
+          stopLessonAudio();
         } else if (tab === 'harm') {
           harm.sustain = false;
           harmStop(0.06);
@@ -3971,7 +5352,12 @@
           /* file:// in some browsers */
         }
 
-        if (name === 'lab') requestAnimationFrame(drawLab);
+        if (name === 'lab') {
+          requestAnimationFrame(() => {
+            refreshLab();
+            resumeLessonStage();
+          });
+        }
         else if (name === 'harm') requestAnimationFrame(drawHarm);
         else if (name === 'progress') renderProgress();
         else if (name === 'games') refreshGameCards();
@@ -3982,6 +5368,7 @@
         bindLab();
         bindHarm();
         bindGames();
+        bindLessons();
         renderProgress();
 
         $('#mute-btn').addEventListener('click', () => {
@@ -4017,22 +5404,24 @@
 
         if ('ResizeObserver' in window) {
           const ro = new ResizeObserver(() => {
-            if (currentTab === 'lab') drawLab();
+            if (currentTab === 'lab') refreshLab();
             else if (currentTab === 'harm') drawHarm();
           });
           const labCanvas = $('#lab-canvas');
           const harmCanvas = $('#harm-canvas');
+          const stageEl = $('#lesson-stage');
           if (labCanvas) ro.observe(labCanvas);
           if (harmCanvas) ro.observe(harmCanvas);
+          if (stageEl) ro.observe(stageEl);
         }
 
         window.addEventListener('resize', () => {
-          if (currentTab === 'lab') drawLab();
+          if (currentTab === 'lab') refreshLab();
           else if (currentTab === 'harm') drawHarm();
         });
         window.addEventListener('orientationchange', () => {
           setTimeout(() => {
-            if (currentTab === 'lab') drawLab();
+            if (currentTab === 'lab') refreshLab();
             else if (currentTab === 'harm') drawHarm();
           }, 250);
         });
@@ -4046,7 +5435,7 @@
         });
 
         requestAnimationFrame(() => {
-          drawLab();
+          refreshLab();
           drawHarm();
         });
       }
