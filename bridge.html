@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Как напряжение течёт по мосту — от балки до комбинированного моста</title>
+    <meta
+      name="description"
+      content="Интерактивный подраздел о мостах: пять конструкций от простой балки до комбинированного моста. Двигайте груз по палубе и смотрите, как сила распределяется по арке, кабелю, вантам и ферме; ломайте стержни и наблюдайте перераспределение нагрузки."
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230ea5e9'/%3E%3Cpath d='M8 44c8-20 16-20 24 0s16 20 24 0' fill='none' stroke='white' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M8 44h48' stroke='%23fed7aa' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="bridge.css" />
+  </head>
+  <body data-theme="light">
+    <a class="skip-link" href="#scene-card">К содержанию и сцене</a>
+
+    <header class="site-header">
+      <a class="brand" href="bridge.html" aria-label="Мосты — на главную страницу раздела">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 36 36" aria-hidden="true"><path d="M4 26c5-13 9-13 14 0s9 13 14 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M3 26h30" stroke="#ffd9a0" stroke-width="3" stroke-linecap="round"/><path d="M10 26V14M18 26V10M26 26V14" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>
+        </span>
+        <span class="brand-text">
+          <strong>Мосты и напряжения</strong>
+          <small>как сила течёт по конструкции</small>
+        </span>
+      </a>
+      <nav class="top-nav" aria-label="Разделы сайта">
+        <a class="top-nav-link" href="index.html">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 14V2M2 14h12" /></svg> Линейная алгебра
+        </a>
+        <a class="top-nav-link" href="index.html#apps">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="2" /><path d="M5 8h6M8 5v6" /></svg> Приложения
+        </a>
+        <a class="top-nav-link" href="fourier.html">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8c1.4-4 2.8-4 4.2 0s2.8 4 4.2 0 2.8-4 4.2 0" /></svg> Фурье
+        </a>
+        <a class="top-nav-link" href="sound.html">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 9V7M5 12V4M8 13.5V2.5M11 11V5M14 9V7" /></svg> Звук
+        </a>
+        <a class="top-nav-link" href="tones.html" title="Тоны, полутоны, гармоники и тембр">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8h1.2l1-3.2 2 6.4 2-8.4 2 7.2 1.4-4 1 2h2.4" /></svg> Тоны и тембр
+        </a>
+        <a class="top-nav-link active" href="bridge.html" aria-current="page">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 11c2.5-6 4.5-6 7 0s4.5 6 6 0M1.5 11h13M4 11V6M8 11V4M12 11V6" /></svg> Мосты
+        </a>
+      </nav>
+      <div class="header-actions">
+        <button id="theme-toggle" class="icon-btn" type="button" aria-label="Переключить тему" title="Светлая / тёмная тема">
+          <span class="theme-icon-light" aria-hidden="true">☀️</span><span class="theme-icon-dark" aria-hidden="true">🌙</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="file-warning" id="file-warning" role="alert" hidden>
+      <strong>Страница открыта как локальный файл.</strong> Браузер блокирует ES-модуль по <code>file://</code>, поэтому расчёт и кнопки могут не работать.
+      Запустите в папке сайта локальный сервер: <code>python3 -m http.server 8000</code> — и откройте <code>http://localhost:8000/bridge.html</code>.
+    </div>
+    <noscript>
+      <div class="file-warning" role="alert">Для интерактивной сцены и расчёта нужен JavaScript. Включите его в браузере.</div>
+    </noscript>
+
+    <main>
+      <section class="hero">
+        <p class="eyebrow">Инженерная лаборатория · подраздел</p>
+        <h1>Как напряжение распределяется по мосту</h1>
+        <p class="lead">
+          Поставьте грузовик на палубу и проследите, куда уходит его вес: в балку, в дугу арки,
+          в кабель или в веер вант. Силы в стержнях считаются методом жёсткости — как в инженерных программах.
+        </p>
+      </section>
+
+      <!-- Лестница конструкций: от простого к надёжному -->
+      <nav class="steps" id="steps" aria-label="Конструкции от простой к надёжной"></nav>
+      <div class="steps-actions">
+        <button class="btn btn-ghost" id="prev-type" type="button">← Проще</button>
+        <button class="btn btn-ghost" id="next-type" type="button">Надёжнее →</button>
+      </div>
+
+      <section class="stage-card" id="scene-card">
+        <div class="stage-head">
+          <div>
+            <h2 id="type-name">Балка на двух опорах</h2>
+            <p class="type-tagline" id="type-tagline"></p>
+          </div>
+          <div class="score-badge" id="score-badge" title="Условная оценка запаса при текущем грузе и положении">
+            <span class="score-num" id="score-num">–</span>
+            <span class="score-label">условная оценка</span>
+          </div>
+        </div>
+
+        <div class="hero-legend" aria-label="Легенда цветов">
+          <span>
+            <svg class="legend-line" viewBox="0 0 28 10" aria-hidden="true"><path d="M2 5h24" stroke="#2f6fed" stroke-width="4" stroke-linecap="round"/></svg>
+            сжатие
+          </span>
+          <span>
+            <svg class="legend-line" viewBox="0 0 28 10" aria-hidden="true"><path d="M2 3h24M2 7h24" stroke="#e2480c" stroke-width="2.4" stroke-linecap="round"/></svg>
+            растяжение
+          </span>
+          <span>
+            <svg class="legend-line" viewBox="0 0 28 10" aria-hidden="true"><path d="M2 5h24" stroke="#8b97a5" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="3 4"/></svg>
+            почти без нагрузки
+          </span>
+          <span class="hero-legend-note">ярче и толще — сильнее напряжение</span>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas
+            id="scene"
+            tabindex="0"
+            role="slider"
+            aria-label="Позиция грузовика на мосту"
+            aria-valuemin="-10"
+            aria-valuemax="10"
+            aria-valuenow="0"
+            aria-valuetext="в середине пролёта"
+            aria-describedby="truck-hint"
+            width="900"
+            height="470"
+          >Мост с грузовиком: цвет стержней показывает сжатие и растяжение. Управление — ползунком «Позиция груза» с клавиатуры.</canvas>
+          <div class="canvas-overlay canvas-overlay-l" id="hot-label"></div>
+          <div class="canvas-overlay canvas-overlay-r" id="defl-label"></div>
+        </div>
+
+        <p class="gesture-hint" id="truck-hint">
+          <span aria-hidden="true">↔</span> Потяните грузовик по мосту или кликните по палубе.
+          <kbd>←</kbd> <kbd>→</kbd> — сдвинуть на 0,5 м, <kbd>Shift</kbd> — точнее.
+        </p>
+        <p class="live-line" id="live-line" aria-live="polite" aria-atomic="true"></p>
+
+        <div class="controls">
+          <div class="control control-truck">
+            <button class="btn btn-primary" id="play-btn" type="button" aria-pressed="false">▶ Грузовик едет</button>
+            <div class="ctl ctl-pos">
+              <div class="ctl-head">
+                <label for="pos-range">Позиция груза</label>
+                <output id="pos-out" for="pos-range" class="mono">0 м</output>
+              </div>
+              <input type="range" id="pos-range" min="-10" max="10" step="0.5" value="0" />
+            </div>
+          </div>
+          <div class="ctl">
+            <div class="ctl-head">
+              <label for="mass-range">Вес грузовика</label>
+              <output id="mass-out" for="mass-range" class="mono">30 т</output>
+            </div>
+            <input type="range" id="mass-range" min="0" max="80" step="1" value="30" />
+          </div>
+          <div class="ctl">
+            <div class="ctl-head">
+              <label for="wind-range">Ветер</label>
+              <output id="wind-out" for="wind-range" class="mono">0 км/ч</output>
+            </div>
+            <input type="range" id="wind-range" min="0" max="100" step="1" value="0" />
+          </div>
+          <div class="ctl ctl-mode">
+            <span class="ctl-head"><span id="mode-label">Режим</span></span>
+            <div class="mode-row">
+              <div class="seg" role="group" aria-labelledby="mode-label">
+                <button type="button" class="seg-btn active" data-mode="stress" aria-pressed="true">Напряжение</button>
+                <button type="button" class="seg-btn" data-mode="structure" aria-pressed="false">Конструкция</button>
+              </div>
+              <label class="toggle">
+                <input type="checkbox" id="labels-toggle" />
+                <span>Подписи на сцене</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="actions-row">
+          <button class="btn btn-accent" id="trace-btn" type="button" aria-pressed="false">Показать путь до опоры</button>
+          <button class="btn btn-danger" id="break-btn" type="button">Дать трещину в балке</button>
+          <button class="btn btn-ghost" id="restore-btn" type="button" disabled>Восстановить</button>
+        </div>
+        <p class="action-note" id="action-note" aria-live="polite"></p>
+      </section>
+
+      <section class="below-grid">
+        <article class="panel">
+          <h3 id="idea-title">Идея конструкции</h3>
+          <p id="type-idea"></p>
+          <h4>Путь силы</h4>
+          <ol class="path-steps" id="path-steps"></ol>
+          <p class="weak" id="type-weak"></p>
+          <h4>Что выбрать</h4>
+          <p id="type-choice"></p>
+        </article>
+
+        <article class="panel">
+          <h3>Что сейчас происходит</h3>
+          <div class="meters">
+            <div class="meter">
+              <span class="meter-label" title="Максимальное напряжение в самом нагруженном элементе, МПа">Макс. напряжение</span>
+              <div class="meter-track"><div class="meter-fill" id="m-stress"></div></div>
+              <span class="meter-val mono" id="m-stress-v">–</span>
+            </div>
+            <div class="meter">
+              <span class="meter-label" title="Прогиб палубы вниз относительно недеформированного положения">Прогиб палубы под грузом</span>
+              <div class="meter-track"><div class="meter-fill meter-fill-defl" id="m-defl"></div></div>
+              <span class="meter-val mono" id="m-defl-v">–</span>
+            </div>
+            <div class="meter">
+              <span class="meter-label" title="Длина кратчайшей цепочки элементов от груза до ближайшей опоры">Путь силы до опоры</span>
+              <div class="meter-track"><div class="meter-fill meter-fill-path" id="m-path"></div></div>
+              <span class="meter-val mono" id="m-path-v">–</span>
+            </div>
+          </div>
+          <dl class="facts">
+            <div><dt>Сильнее всего нагружен</dt><dd id="fact-hot">–</dd></div>
+            <div><dt>Элементов работает</dt><dd id="fact-members">–</dd></div>
+            <div><dt>Путей, по которым может уйти сила</dt><dd id="fact-paths">–</dd></div>
+          </dl>
+          <h4>Условная оценка всех пяти — при этом же весе</h4>
+          <div id="compare" class="compare"></div>
+          <p class="tiny muted">
+            Оценка 0–100 — условная: она собрана из максимального напряжения в элементах и прогиба палубы,
+            поэтому годится для сравнения конструкций между собой, а не для проектирования. Груз для сравнения всегда ставят в середину пролёта.
+          </p>
+          <details class="assumptions">
+            <summary>Допущения и границы модели</summary>
+            <p>
+              Это плоская шарнирная ферма: каждый стержень линейно-упругий, соединения идеальные шарниры, ветер — горизонтальная
+              равномерная нагрузка на палубу. Тросы (кабель, подвески, ванты) работают только на растяжение и выключаются при сжатии,
+              арочная дуга — только на сжатие. Балка считается аналитически по сопротивлению материалов; трещина снижает её жёсткость и
+              увеличивает напряжение. В реальности важны ещё усталость, динамика, устойчивость и грунт — здесь этих эффектов нет.
+            </p>
+          </details>
+        </article>
+      </section>
+
+      <section class="lessons">
+        <article class="lesson">
+          <span class="lesson-num">1</span>
+          <h3>Сжатие — синее, растяжение — красное</h3>
+          <p>Каждый стержень либо тянет (растяжение), либо толкает (сжатие). Камень и бетон терпят сжатие отлично, а растяжение — почти нет. Поэтому арки из камня стоят тысячелетия.</p>
+        </article>
+        <article class="lesson">
+          <span class="lesson-num">2</span>
+          <h3>Сила ищет короткий прямой путь</h3>
+          <p>Ванты и подвески хороши тем, что соединяют палубу с опорой почти по прямой. Чем длиннее и извилистее путь силы, тем больше прогибается мост и тем выше напряжения по дороге.</p>
+        </article>
+        <article class="lesson">
+          <span class="lesson-num">3</span>
+          <h3>Запас прочности = запасные пути</h3>
+          <p>У балки путь один: трещина в середине — катастрофа. У комбинированного моста путей несколько. Нажмите «Сломать стержень»: у простых мостов оценка падает резко, у сложного — соседи подхватывают нагрузку.</p>
+        </article>
+      </section>
+
+      <footer class="page-foot">
+        <a href="index.html">← Линейная алгебра</a>
+        <a href="fourier.html">Преобразование Фурье →</a>
+      </footer>
+    </main>
+
+    <script>
+      if (location.protocol === 'file:') {
+        document.getElementById('file-warning').hidden = false;
+      }
+    </script>
+    <script type="module" src="src/bridge.js"></script>
+  </body>
+</html>
