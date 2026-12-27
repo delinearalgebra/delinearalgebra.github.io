@@ -2192,8 +2192,21 @@ function frame(now) {
   rafId = active ? requestAnimationFrame(frame) : 0;
 }
 
+function centerLabNav() {
+  const nav = document.querySelector('.lab-nav-inner');
+  if (!nav) return;
+  const active = nav.querySelector('.lab-nav-link.is-active');
+  if (!active) return;
+  const navRect = nav.getBoundingClientRect();
+  const activeRect = active.getBoundingClientRect();
+  const delta = (activeRect.left + activeRect.width / 2) - (navRect.left + navRect.width / 2);
+  nav.scrollLeft = Math.max(0, nav.scrollLeft + delta);
+}
+
 function init() {
   initTheme();
+  requestAnimationFrame(centerLabNav);
+  window.addEventListener('resize', () => requestAnimationFrame(centerLabNav));
   if ($('lab-synth')) initSynth();
   if ($('lab-analyze')) initWrap();
   if ($('lab-filter')) initFilter();

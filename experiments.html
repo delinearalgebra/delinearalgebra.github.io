@@ -649,7 +649,7 @@
 
     .room-nav {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
       gap: 14px;
       margin-top: 32px;
     }
@@ -866,6 +866,12 @@
           <path d="M1.5 8h1.2l1-3.2 2 6.4 2-8.4 2 7.2 1.4-4 1 2h2.4" />
         </svg>
         Тоны и тембр
+      </a>
+      <a class="top-nav-link" href="bridge.html" title="Мосты: как напряжение распределяется по конструкции">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M1.5 11c2.5-6 4.5-6 7 0s4.5 6 6 0M1.5 11h13M4 11V6M8 11V4M12 11V6" />
+        </svg>
+        Мосты
       </a>
     </nav>
   </header>
@@ -1327,9 +1333,17 @@
     </section>
 
     <nav class="room-nav" aria-label="Другие страницы раздела звук">
+      <a class="room-link" href="sound.html">
+        <span>← Назад · основы</span>
+        <strong>Стрелка и волна</strong>
+      </a>
       <a class="room-link" href="wheel.html">
-        <span>← Назад</span>
-        <strong>Колесо и тень</strong>
+        <span>Интерактив · чистая интуиция</span>
+        <strong>Колесо и тень →</strong>
+      </a>
+      <a class="room-link" href="air.html">
+        <span>Основы · динамик и молекулы</span>
+        <strong>Динамик и воздух →</strong>
       </a>
       <a class="room-link next" href="tones.html">
         <span>Дальше</span>

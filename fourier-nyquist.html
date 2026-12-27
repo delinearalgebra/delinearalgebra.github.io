@@ -1,0 +1,2444 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Частота Найквиста, алиасинг и зеркало спектра ДПФ</title>
+  <meta name="description" content="Интерактивный разбор ДПФ для новичка: частота Найквиста, алиасинг, отрицательные частоты, fftshift и режим rfft.">
+  <meta name="theme-color" content="#f4f3ef">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563eb'/%3E%3Cpath d='M8 34c6-20 12-20 18 0s12 20 18 0 8-14 12-8' fill='none' stroke='white' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg: #f4f3ef;
+      --surface: #ffffff;
+      --surface-2: #f8f7f4;
+      --border: #e4e2dc;
+      --text: #18181b;
+      --muted: #71717a;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.09);
+      --purple: #7c3aed;
+      --purple-soft: rgba(124, 58, 237, 0.09);
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.10);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.11);
+      --orange: #ea580c;
+      --orange-soft: rgba(234, 88, 12, 0.10);
+      --coral: #e11d48;
+      --coral-soft: rgba(225, 29, 72, 0.09);
+      --shadow: 0 1px 2px rgba(24, 24, 27, 0.04), 0 8px 24px rgba(24, 24, 27, 0.04);
+      --heading: #0f172a;
+      --text-soft: #334155;
+      --status-text: #1e293b;
+      --status-note: #475569;
+      --dot: #1e3a8a;
+      --amber-strong: #b45309;
+      --on-accent: #ffffff;
+      --on-amber: #ffffff;
+      --canvas-bg: #ffffff;
+      --active-bg: #ffffff;
+      --active-shadow: 0 1px 2px rgba(24, 24, 27, 0.10);
+      --btn-primary-hover: #1d4ed8;
+      --amber-hover: #b45309;
+      --cheat-hover: #f8f7f4;
+      --divider: rgba(100, 116, 139, 0.28);
+      --border-accent: rgba(37, 99, 235, 0.22);
+      --border-ok: rgba(5, 150, 105, 0.24);
+      --border-nyq: rgba(217, 119, 6, 0.28);
+      --border-alias: rgba(234, 88, 12, 0.28);
+      --border-strong: rgba(225, 29, 72, 0.26);
+      --border-amber: rgba(217, 119, 6, 0.34);
+      --radius: 16px;
+      --radius-sm: 12px;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      color-scheme: light;
+    }
+
+    body[data-theme='dark'] {
+      --bg: #09090b;
+      --surface: #111114;
+      --surface-2: #18181c;
+      --border: #27272a;
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+      --accent: #60a5fa;
+      --accent-soft: rgba(96, 165, 250, 0.14);
+      --purple: #a78bfa;
+      --purple-soft: rgba(167, 139, 250, 0.14);
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.14);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.14);
+      --orange: #fb923c;
+      --orange-soft: rgba(251, 146, 60, 0.14);
+      --coral: #fb7185;
+      --coral-soft: rgba(251, 113, 133, 0.14);
+      --shadow: 0 2px 10px rgba(0, 0, 0, 0.42);
+      --heading: #f8fafc;
+      --text-soft: #d4d4d8;
+      --status-text: #e4e4e7;
+      --status-note: #cbd5e1;
+      --dot: #93c5fd;
+      --amber-strong: #fcd34d;
+      --on-accent: #09090b;
+      --on-amber: #09090b;
+      --canvas-bg: #09090b;
+      --active-bg: #232327;
+      --active-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+      --btn-primary-hover: #93c5fd;
+      --amber-hover: #fcd34d;
+      --cheat-hover: #18181c;
+      --divider: rgba(161, 161, 170, 0.28);
+      --border-accent: rgba(96, 165, 250, 0.30);
+      --border-ok: rgba(52, 211, 153, 0.32);
+      --border-nyq: rgba(251, 191, 36, 0.34);
+      --border-alias: rgba(251, 146, 60, 0.34);
+      --border-strong: rgba(251, 113, 133, 0.34);
+      --border-amber: rgba(251, 191, 36, 0.38);
+      color-scheme: dark;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html {
+      -webkit-text-size-adjust: 100%;
+      scroll-behavior: smooth;
+      scrollbar-gutter: stable;
+    }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 15px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.35s ease, color 0.35s ease;
+    }
+    button, input, select { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+
+    /* ---------- Верхняя панель и навигация лаборатории ---------- */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      min-width: 0;
+      padding: 9px 14px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: relative;
+      z-index: 30;
+      transition: background-color 0.3s ease, border-color 0.3s ease;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      text-decoration: none;
+      color: var(--text);
+    }
+    .brand-mark {
+      flex-shrink: 0;
+      width: 42px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      color: #ffffff;
+      font-family: var(--mono);
+      font-weight: 800;
+      font-size: 0.7rem;
+      display: grid;
+      place-items: center;
+      letter-spacing: -0.02em;
+    }
+    body[data-theme='dark'] .brand-mark { background: linear-gradient(135deg, #1d4ed8, #6d28d9); }
+    .brand-text { min-width: 0; }
+    .brand-title {
+      font-size: 0.98rem;
+      font-weight: 750;
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+      color: var(--heading);
+      white-space: nowrap;
+    }
+    .brand-sub {
+      margin: 2px 0 0;
+      font-size: 0.72rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 330px;
+    }
+    .top-nav {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      margin-inline: auto;
+      flex-shrink: 0;
+    }
+    .top-nav-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.76rem;
+      font-weight: 650;
+      padding: 6px 13px;
+      border-radius: 9px;
+      white-space: nowrap;
+      text-decoration: none;
+      transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .top-nav-link svg {
+      width: 15px;
+      height: 15px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      opacity: 0.85;
+      flex-shrink: 0;
+    }
+    .top-nav-link:hover { color: var(--text); }
+    .top-nav-link.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 4px rgba(24, 24, 27, 0.12);
+    }
+    body[data-theme='dark'] .top-nav-link.active { background: #232327; color: #ffffff; }
+    .topbar-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .lab-nav {
+      position: sticky;
+      top: 0;
+      z-index: 25;
+      padding: 0 14px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      transition: background-color 0.3s ease, border-color 0.3s ease;
+    }
+    .lab-nav-inner {
+      max-width: 1032px;
+      margin: 0 auto;
+      display: flex;
+      gap: 2px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .lab-nav-inner::-webkit-scrollbar { display: none; }
+    .lab-nav-link {
+      flex: 1 0 auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 10px 10px;
+      border-bottom: 2px solid transparent;
+      text-decoration: none;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+    .lab-nav-link:hover { color: var(--text); }
+    .lab-nav-link.is-active { color: var(--accent); border-bottom-color: var(--accent); }
+    .nav-num {
+      font-family: var(--mono);
+      font-size: 0.67rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .lab-nav-link.is-active .nav-num { color: var(--accent); }
+
+    .page {
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 22px 16px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .page-head { padding: 4px 4px 2px; }
+    .page-head-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 6px;
+    }
+    .eyebrow {
+      margin: 0;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+    .theme-btn {
+      flex: 0 0 auto;
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      font-size: 1rem;
+      line-height: 1;
+      box-shadow: var(--shadow);
+      transition: border-color 0.2s ease, background-color 0.3s ease, box-shadow 0.25s ease, transform 0.16s ease;
+    }
+    .theme-btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .theme-btn:active { transform: translateY(0) scale(0.94); }
+    body[data-theme='light'] .theme-icon-dark,
+    body[data-theme='dark'] .theme-icon-light { display: none; }
+    .page-head h1 {
+      margin: 0;
+      font-size: clamp(1.35rem, 2.7vw, 1.9rem);
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      color: var(--heading);
+      transition: color 0.3s ease;
+    }
+    .lead {
+      margin: 8px 0 0;
+      max-width: 900px;
+      color: var(--muted);
+      font-size: 0.92rem;
+      line-height: 1.55;
+      transition: color 0.3s ease;
+    }
+
+    .card {
+      min-width: 0;
+      padding: 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+    .card-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px 14px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .card-head h2 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+      line-height: 1.3;
+      color: var(--heading);
+      transition: color 0.3s ease;
+    }
+    .head-note { font-size: 0.76rem; color: var(--muted); font-family: var(--mono); }
+
+    /* ---------- Controls ---------- */
+    .ctrl-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.3fr) minmax(0, 1fr);
+      gap: 16px 22px;
+      align-items: start;
+    }
+    .ctrl-block { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+    .ctrl-label, .ctrl-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 0.84rem;
+      font-weight: 650;
+      color: var(--text);
+    }
+    .ctrl-label-row label { font-weight: 650; }
+    .sym { font-family: var(--mono); font-weight: 700; }
+    .sym.blue { color: var(--accent); }
+    .sym.purple { color: var(--purple); }
+    .val-pill {
+      flex: 0 0 auto;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      font-weight: 700;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+    .val-pill.purple { background: var(--purple-soft); color: var(--purple); }
+    .val-pill.amber { background: var(--amber-soft); color: var(--amber); }
+    .ctrl-hint { font-size: 0.76rem; line-height: 1.45; color: var(--muted); transition: color 0.3s ease; }
+    .ctrl-hint strong { color: var(--accent); font-weight: 700; font-family: var(--mono); }
+
+    .seg {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 11px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      width: fit-content;
+      max-width: 100%;
+      transition: background-color 0.3s ease, border-color 0.3s ease;
+    }
+    .seg-btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      font-weight: 700;
+      line-height: 1.2;
+      white-space: nowrap;
+      transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .seg-btn:hover { color: var(--text); }
+    .seg-btn.is-active {
+      background: var(--active-bg);
+      color: var(--accent);
+      box-shadow: var(--active-shadow);
+    }
+    .seg-radio input { position: absolute; opacity: 0; pointer-events: none; }
+    .seg-radio label {
+      display: inline-block;
+      padding: 6px 12px;
+      border-radius: 8px;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 650;
+      line-height: 1.25;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .seg-radio label:hover { color: var(--text); }
+    .seg-radio input:checked + label {
+      background: var(--active-bg);
+      color: var(--text);
+      box-shadow: var(--active-shadow);
+    }
+    .seg-radio input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      display: block;
+      width: 100%;
+      height: 28px;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+      --col: var(--accent);
+      --pct: 0%;
+      touch-action: pan-y;
+    }
+    #freqSlider { --col: var(--accent); }
+    #phaseSlider { --col: var(--purple); }
+    input[type="range"]::-webkit-slider-runnable-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--col) 0%, var(--col) var(--pct), var(--border) var(--pct), var(--border) 100%);
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      margin-top: -6px;
+      border: 2.5px solid var(--surface);
+      border-radius: 50%;
+      background: var(--col);
+      box-shadow: 0 1px 5px rgba(0, 0, 0, 0.24);
+      transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.15s ease;
+    }
+    input[type="range"]:hover::-webkit-slider-thumb,
+    input[type="range"]:active::-webkit-slider-thumb {
+      transform: scale(1.14);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+    }
+    input[type="range"]::-moz-range-track {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--border);
+    }
+    input[type="range"]::-moz-range-progress {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--col);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 13px;
+      height: 13px;
+      border: 2.5px solid var(--surface);
+      border-radius: 50%;
+      background: var(--col);
+      box-shadow: 0 1px 5px rgba(0, 0, 0, 0.24);
+    }
+    input[type="range"]:focus-visible { outline: 2px solid var(--col); outline-offset: 4px; border-radius: 999px; }
+    .check {
+      display: inline-flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 0.79rem;
+      line-height: 1.4;
+      color: var(--text);
+      cursor: pointer;
+      user-select: none;
+    }
+    .check input {
+      width: 16px;
+      height: 16px;
+      margin: 2px 0 0;
+      flex: 0 0 auto;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .mini-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+    .btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 650;
+      line-height: 1.2;
+      white-space: nowrap;
+      transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease, transform 0.08s ease;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--on-accent);
+    }
+    .btn-primary:hover { background: var(--btn-primary-hover); border-color: var(--btn-primary-hover); color: var(--on-accent); }
+    .btn-primary.is-playing { background: var(--amber); border-color: var(--amber); color: var(--on-amber); }
+    .btn-primary.is-playing:hover { background: var(--amber-hover); border-color: var(--amber-hover); color: var(--on-amber); }
+    .btn-sm { padding: 5px 10px; font-size: 0.76rem; border-radius: 8px; }
+    .btn-ghost { background: var(--surface); }
+
+    .presets-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--border);
+    }
+    .row-label { flex: 0 0 auto; padding-top: 6px; font-size: 0.78rem; font-weight: 650; color: var(--muted); }
+    .presets { display: flex; flex-wrap: wrap; gap: 7px; min-width: 0; }
+    .preset-btn {
+      appearance: none;
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.77rem;
+      font-weight: 600;
+      line-height: 1.25;
+      transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+    }
+    .preset-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .preset-btn.is-nyq:hover { border-color: var(--amber); color: var(--amber); background: var(--amber-soft); }
+    .preset-btn.is-alias:hover { border-color: var(--orange); color: var(--orange); background: var(--orange-soft); }
+
+    .time-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px 14px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--border);
+    }
+    .time-buttons { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+    .time-readout {
+      display: inline-block;
+      min-width: 24.5ch;
+      text-align: center;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+      transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+    }
+    .time-readout b { color: var(--amber); }
+    .time-hint { margin-left: auto; font-size: 0.75rem; color: var(--muted); }
+
+    /* ---------- Status banner ---------- */
+    .status-banner {
+      padding: 13px 16px;
+      border-radius: 14px;
+      border: 1px solid var(--border-accent);
+      border-left: 4px solid var(--accent);
+      background: var(--accent-soft);
+      font-size: 0.92rem;
+      line-height: 1.55;
+      color: var(--status-text);
+      transition: background-color 0.28s ease, border-color 0.28s ease, color 0.28s ease;
+    }
+    .status-banner.is-dc { border-color: var(--border-accent); border-left-color: var(--accent); background: var(--accent-soft); }
+    .status-banner.is-ok { border-color: var(--border-ok); border-left-color: var(--emerald); background: var(--emerald-soft); }
+    .status-banner.is-nyq { border-color: var(--border-nyq); border-left-color: var(--amber); background: var(--amber-soft); }
+    .status-banner.is-alias { border-color: var(--border-alias); border-left-color: var(--orange); background: var(--orange-soft); }
+    .status-banner.is-strong { border-color: var(--border-strong); border-left-color: var(--coral); background: var(--coral-soft); }
+    .status-note {
+      margin-top: 7px;
+      padding-top: 7px;
+      border-top: 1px dashed var(--divider);
+      font-size: 0.82rem;
+      color: var(--status-note);
+    }
+
+    /* ---------- Charts ---------- */
+    .charts-top {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 16px;
+      align-items: stretch;
+    }
+    .viz-card { display: flex; flex-direction: column; }
+    .viz-note { margin: -4px 0 10px; font-size: 0.79rem; line-height: 1.45; color: var(--muted); transition: color 0.3s ease; }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 14px;
+      margin: -2px 0 10px;
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+    .leg { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .sw-line { display: inline-block; width: 22px; height: 0; border-top: 2.5px solid var(--accent); border-radius: 2px; }
+    .sw-line.orange { border-top-color: var(--orange); border-top-style: dashed; }
+    .sw-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--dot); }
+    .canvas-wrap {
+      min-width: 0;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--canvas-bg);
+      overflow: hidden;
+      transition: background-color 0.3s ease, border-color 0.3s ease;
+    }
+    .canvas-wrap canvas {
+      display: block;
+      width: 100%;
+      height: 270px;
+    }
+    #spectrumCanvas { height: 300px; }
+
+    .spec-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px 16px;
+      margin-bottom: 10px;
+    }
+    .pair-info {
+      margin-bottom: 10px;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-2);
+      font-family: var(--mono);
+      font-size: 0.77rem;
+      line-height: 1.55;
+      color: var(--text-soft);
+      overflow-wrap: anywhere;
+      transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+    }
+    .pair-info .hint { font-family: var(--sans); color: var(--muted); }
+    .pair-info.is-active { background: var(--amber-soft); border-color: var(--border-amber); }
+    .pair-info .pair-line { display: block; }
+    .pair-info .pair-line + .pair-line {
+      margin-top: 4px;
+      padding-top: 4px;
+      border-top: 1px dashed var(--divider);
+    }
+    .pair-info em { font-style: normal; color: var(--amber-strong); font-weight: 700; }
+    .pair-info .bin-key { font-weight: 700; color: var(--heading); }
+
+    /* ---------- Cheatsheet ---------- */
+    .cheatsheet { padding: 0; overflow: hidden; }
+    .cheatsheet summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 15px 18px;
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: var(--heading);
+      cursor: pointer;
+      user-select: none;
+      transition: background-color 0.25s ease, color 0.3s ease;
+    }
+    .cheatsheet summary::-webkit-details-marker { display: none; }
+    .cheatsheet summary::before {
+      content: "▸";
+      flex: 0 0 auto;
+      color: var(--accent);
+      font-size: 0.95rem;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .cheatsheet[open] summary::before { transform: rotate(90deg); }
+    .cheatsheet summary:hover { background: var(--cheat-hover); }
+    .cheatsheet-body {
+      padding: 0 18px 18px 42px;
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+      transition: border-color 0.3s ease;
+    }
+    .cheatsheet[open] .cheatsheet-body {
+      animation: cheatsheetReveal 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes cheatsheetReveal {
+      from { opacity: 0; transform: translateY(-5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .cheatsheet-body ol { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 10px; }
+    .cheatsheet-body li { font-size: 0.89rem; line-height: 1.6; color: var(--text-soft); transition: color 0.3s ease; }
+    .cheatsheet-body strong { color: var(--heading); }
+    .formula {
+      display: inline-block;
+      padding: 0 5px;
+      border-radius: 5px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 0.86em;
+      color: var(--heading);
+      white-space: nowrap;
+      transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+    }
+
+    /* ---------- Responsive ---------- */
+    @media (min-width: 601px) and (max-width: 1280px) {
+      .topbar { flex-wrap: wrap; row-gap: 7px; }
+      .topbar-actions { order: 2; margin-left: auto; }
+      .top-nav {
+        order: 3;
+        flex: 1 0 100%;
+        display: flex;
+        justify-content: center;
+        margin-inline: 0;
+        padding: 3px 4px;
+      }
+      .top-nav-link {
+        flex: 1 1 auto;
+        justify-content: center;
+        padding: 6px 10px;
+        font-size: 0.75rem;
+      }
+    }
+    @media (min-width: 601px) and (max-width: 700px) {
+      .topbar { column-gap: 8px; }
+      .top-nav-link { padding: 6px 6px; font-size: 0.72rem; gap: 4px; }
+    }
+    @media (max-width: 600px) {
+      .topbar { flex-wrap: wrap; row-gap: 7px; }
+      .topbar-actions { order: 2; margin-left: auto; }
+      .top-nav {
+        order: 3;
+        flex: 1 0 100%;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 2px;
+        margin-inline: 0;
+        padding: 3px;
+      }
+      .top-nav-link { justify-content: center; padding: 6px 4px; font-size: 0.72rem; gap: 4px; }
+      .lab-nav { padding: 0 8px; }
+    }
+    @media (max-width: 420px) {
+      .top-nav { gap: 0; padding: 2px; }
+      .top-nav-link { padding: 6px 3px; font-size: 0.68rem; gap: 0; }
+      .top-nav-link svg { display: none; }
+      .brand-sub { display: none; }
+    }
+    @media (max-width: 960px) {
+      .charts-top { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 820px) {
+      .ctrl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .ctrl-block:first-child { grid-column: 1 / -1; }
+    }
+    @media (max-width: 640px) {
+      .page { padding: 14px 12px 28px; gap: 12px; }
+      .card { padding: 14px; border-radius: 14px; }
+      .ctrl-grid { grid-template-columns: 1fr; gap: 14px; }
+      .ctrl-block:first-child { grid-column: auto; }
+      .time-hint { margin-left: 0; flex-basis: 100%; }
+      .seg-radio label { white-space: normal; }
+      .presets-row { gap: 6px; }
+      .row-label { flex-basis: 100%; padding-top: 0; }
+      .status-banner { font-size: 0.88rem; padding: 12px 13px; }
+      .pair-info { font-size: 0.73rem; padding: 8px 10px; }
+      .cheatsheet-body { padding: 12px 14px 16px 28px; }
+    }
+    @media (max-width: 420px) {
+      .card-head h2 { font-size: 0.95rem; }
+      .btn { padding: 8px 10px; font-size: 0.77rem; }
+      .time-buttons { width: 100%; }
+      .time-buttons .btn { flex: 1 1 auto; }
+      .seg-btn { padding: 6px 10px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <script>
+    (function () {
+      try {
+        var savedTheme = localStorage.getItem('la_theme_v1');
+        if (savedTheme === 'dark' || savedTheme === 'light') {
+          document.body.setAttribute('data-theme', savedTheme);
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <header class="topbar">
+    <a class="brand" href="fourier.html" aria-label="Найквист — к лаборатории Фурье">
+      <div class="brand-mark" aria-hidden="true">N/2</div>
+      <div class="brand-text">
+        <div class="brand-title">Найквист</div>
+        <p class="brand-sub">Преобразование Фурье · алиасинг и зеркало ДПФ</p>
+      </div>
+    </a>
+
+    <nav class="top-nav" aria-label="Разделы сайта">
+      <a class="top-nav-link" href="index.html" title="Все опыты · линейная алгебра">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M2 14V2M2 14h12" />
+          <path d="M5 11l3.2-3.8 2.6 2.1L13.5 5" />
+        </svg>
+        Линейная алгебра
+      </a>
+      <a class="top-nav-link" href="index.html#apps" title="Практические приложения">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <rect x="2" y="3" width="12" height="10" rx="2" />
+          <circle cx="6" cy="6.5" r="1.1" />
+          <path d="M3 11l3.2-2.8 2.4 2 2-1.6L13 11" />
+        </svg>
+        Приложения
+      </a>
+      <a class="top-nav-link active" href="fourier.html" aria-current="page" title="Опыты Фурье">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M1.5 8c1.4-4 2.8-4 4.2 0s2.8 4 4.2 0 2.8-4 4.2 0" />
+        </svg>
+        Фурье
+      </a>
+      <a class="top-nav-link" href="sound.html" title="Звук и комплексные числа">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M2 9V7M5 12V4M8 13.5V2.5M11 11V5M14 9V7" />
+        </svg>
+        Звук
+      </a>
+      <a class="top-nav-link" href="tones.html" title="Тоны, полутоны, гармоники и тембр">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M1.5 8h1.2l1-3.2 2 6.4 2-8.4 2 7.2 1.4-4 1 2h2.4" />
+        </svg>
+        Тоны и тембр
+      </a>
+      <a class="top-nav-link" href="bridge.html" title="Мосты: как напряжение распределяется по конструкции">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M1.5 11c2.5-6 4.5-6 7 0s4.5 6 6 0M1.5 11h13M4 11V6M8 11V4M12 11V6" />
+        </svg>
+        Мосты
+      </a>
+    </nav>
+
+    <div class="topbar-actions">
+      <button id="theme-toggle" class="theme-btn" type="button" aria-label="Включить тёмную тему" title="Тёмная тема">
+        <span class="theme-icon-light" aria-hidden="true">☀️</span>
+        <span class="theme-icon-dark" aria-hidden="true">🌙</span>
+      </button>
+    </div>
+  </header>
+
+  <nav class="lab-nav" aria-label="Разделы лаборатории Фурье">
+    <div class="lab-nav-inner" id="labNavInner">
+      <a class="lab-nav-link" href="fourier.html"><span class="nav-num">01</span> Собрать</a>
+      <a class="lab-nav-link" href="fourier-analyze.html"><span class="nav-num">02</span> Частоты</a>
+      <a class="lab-nav-link" href="fourier-filter.html"><span class="nav-num">03</span> Очистить</a>
+      <a class="lab-nav-link" href="fourier-cheatsheet.html"><span class="nav-num">04</span> Формулы</a>
+      <a class="lab-nav-link" href="fourier-quiz.html"><span class="nav-num">05</span> Тест</a>
+      <a class="lab-nav-link" href="fourier-nkn.html"><span class="nav-num">06</span> N · n · k</a>
+      <a class="lab-nav-link is-active" href="fourier-nyquist.html" aria-current="page"><span class="nav-num">07</span> Найквист</a>
+      <a class="lab-nav-link" href="fourier-constructor.html"><span class="nav-num">08</span> Конструктор ДПФ</a>
+    </div>
+  </nav>
+
+  <div class="page">
+    <header class="page-head">
+      <p class="eyebrow">ЦОС · Дискретное преобразование Фурье</p>
+      <h1>Частота Найквиста, алиасинг и зеркало спектра ДПФ</h1>
+      <p class="lead">Окно наблюдения — ровно 1 секунда, поэтому число отсчётов <b>N</b> равно частоте дискретизации <b>f<sub>s</sub> = N</b> Гц, а бин <b>k</b> соответствует частоте <b>k</b> Гц. Меняйте частоту и смотрите, что происходит с замерами, векторами +f / −f и спектром.</p>
+    </header>
+
+    <section class="card" aria-labelledby="controlsTitle">
+      <div class="card-head">
+        <h2 id="controlsTitle">Параметры сигнала</h2>
+        <span class="head-note" id="windowInfo">T = 1.0 с · N = 16 · fs = 16 Гц</span>
+      </div>
+
+      <div class="ctrl-grid">
+        <div class="ctrl-block">
+          <div class="ctrl-label"><span>Число отсчётов <span class="sym blue">N</span></span></div>
+          <div class="seg" id="nSeg" role="group" aria-label="Число отсчётов N">
+            <button type="button" class="seg-btn" data-n="8" aria-pressed="false">N = 8</button>
+            <button type="button" class="seg-btn" data-n="12" aria-pressed="false">N = 12</button>
+            <button type="button" class="seg-btn is-active" data-n="16" aria-pressed="true">N = 16</button>
+            <button type="button" class="seg-btn" data-n="24" aria-pressed="false">N = 24</button>
+          </div>
+          <div class="ctrl-hint" id="sampleInfo">fs = 16 Гц · шаг между замерами 1/N = 0.0625 с</div>
+        </div>
+
+        <div class="ctrl-block">
+          <div class="ctrl-label-row">
+            <label for="freqSlider">Частота <span class="sym blue">f</span></label>
+            <span class="val-pill" id="freqValue">3 Гц</span>
+          </div>
+          <input type="range" id="freqSlider" min="0" max="24" step="0.25" value="3" aria-label="Частота входной волны f, Гц">
+          <div class="ctrl-hint">Предел Найквиста: <strong id="nyqInfo">f_Nyq = N/2 = 8 Гц</strong></div>
+          <label class="check">
+            <input type="checkbox" id="integerSnap">
+            <span>Привязка к целым частотам (шаг 1 Гц)</span>
+          </label>
+        </div>
+
+        <div class="ctrl-block">
+          <div class="ctrl-label-row">
+            <label for="phaseSlider">Начальная фаза <span class="sym purple">φ</span></label>
+            <span class="val-pill purple" id="phaseValue">0°</span>
+          </div>
+          <input type="range" id="phaseSlider" min="-180" max="180" step="15" value="0" aria-label="Начальная фаза сигнала, градусы">
+          <div class="mini-actions">
+            <button type="button" class="btn btn-ghost btn-sm" id="btnCos">Cos (0°)</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btnSin">Sin (-90°)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="presets-row">
+        <span class="row-label">Пресеты:</span>
+        <div class="presets" role="group" aria-label="Готовые сценарии">
+          <button type="button" class="preset-btn" data-preset="norm">Норма (f = 3 Гц)</button>
+          <button type="button" class="preset-btn is-nyq" data-preset="nyqCos">Найквист: Косинус (f = N/2)</button>
+          <button type="button" class="preset-btn is-nyq" data-preset="nyqSin">Найквист: Синус (f = N/2, исчез!)</button>
+          <button type="button" class="preset-btn is-alias" data-preset="alias">Алиасинг (f = N - 3)</button>
+          <button type="button" class="preset-btn is-alias" data-preset="fs">Кратно fs (f = N, как 0 Гц)</button>
+        </div>
+      </div>
+
+      <div class="time-bar">
+        <div class="time-buttons">
+          <button type="button" class="btn btn-primary" id="btnPlay" aria-pressed="false">▶ Старт</button>
+          <button type="button" class="btn btn-ghost" id="btnPrevSample">◀ Сэмпл -1</button>
+          <button type="button" class="btn btn-ghost" id="btnNextSample">Сэмпл +1 ▶</button>
+        </div>
+        <div class="time-readout" id="timeReadout">t = 0.000 с</div>
+        <div class="time-hint">1 секунда сигнала проигрывается за 8 секунд</div>
+      </div>
+    </section>
+
+    <div class="status-banner is-ok" id="statusBanner" role="status" aria-live="polite">
+      <div id="statusText"></div>
+      <div class="status-note" id="statusNote" hidden></div>
+    </div>
+
+    <div class="charts-top">
+      <section class="card viz-card" aria-labelledby="timeTitle">
+        <div class="card-head">
+          <h2 id="timeTitle">1. Временная область: сигнал и замеры</h2>
+        </div>
+        <div class="legend" aria-label="Легенда графика времени">
+          <span class="leg"><i class="sw-line"></i>Истинный сигнал</span>
+          <span class="leg"><i class="sw-dot"></i><span id="legendSamples">Замеры (16 шт.)</span></span>
+          <span class="leg" id="legendAlias" hidden><i class="sw-line orange"></i>Иллюзия (алиас)</span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="timeCanvas" aria-label="Временная область: истинная волна, замеры, алиас и курсор времени"></canvas>
+        </div>
+      </section>
+
+      <section class="card viz-card" aria-labelledby="vectorTitle">
+        <div class="card-head">
+          <h2 id="vectorTitle">2. Комплексная плоскость: векторы +f и −f</h2>
+        </div>
+        <p class="viz-note">Косинус — это сумма двух стрелок половинной длины, вращающихся навстречу друг другу. Мнимые части гасятся, а сумма ездит по горизонтальной оси.</p>
+        <div class="canvas-wrap">
+          <canvas id="vectorCanvas" aria-label="Комплексная плоскость: векторы +f и -f, их сумма на действительной оси"></canvas>
+        </div>
+      </section>
+    </div>
+
+    <section class="card viz-card" aria-labelledby="specTitle">
+      <div class="card-head">
+        <h2 id="specTitle">3. Спектр ДПФ: почему важна только половина частот</h2>
+      </div>
+
+      <div class="spec-toolbar">
+        <div class="seg seg-radio" role="radiogroup" aria-label="Вид спектра">
+          <input type="radio" name="specView" id="viewStandard" value="standard" checked>
+          <label for="viewStandard">Стандартный ДПФ (0 .. N-1)</label>
+          <input type="radio" name="specView" id="viewCentered" value="centered">
+          <label for="viewCentered">Центрированный fftshift (-Nyq .. 0 .. +Nyq)</label>
+        </div>
+        <label class="check">
+          <input type="checkbox" id="rfftOnly">
+          <span>Режим rfft: отбросить правую половину (k &gt; N/2)</span>
+        </label>
+      </div>
+
+      <div class="pair-info" id="pairInfo" aria-live="polite"></div>
+      <div class="canvas-wrap">
+        <canvas id="spectrumCanvas" aria-label="Спектр ДПФ: столбцы амплитуд, полезная половина, зеркальная копия и линия Найквиста"></canvas>
+      </div>
+    </section>
+
+    <details class="card cheatsheet">
+      <summary>Как читать эти графики? (Короткая памятка)</summary>
+      <div class="cheatsheet-body">
+        <ol>
+          <li><strong>Откуда отрицательные частоты?</strong> Реальная волна косинуса <span class="formula">cos(ωt) = 0.5·exp(+iωt) + 0.5·exp(−iωt)</span> — это сумма двух стрелок, вращающихся навстречу друг другу (смотрите график в центре). Поэтому у каждой частоты появляется пара: <b>+f</b> и <b>−f</b>.</li>
+          <li><strong>Где прячутся отрицательные частоты в ДПФ?</strong> Массив ДПФ имеет индексы от <b>0</b> до <b>N−1</b>. Первая половина (<b>0 .. N/2</b>) — это положительные частоты, а вторая половина (<b>N/2+1 .. N−1</b>) — это отрицательные частоты, перенесённые в конец массива. Переключите тумблер в <b>fftshift</b>, чтобы поставить их слева от нуля.</li>
+          <li><strong>Почему нужна только половина спектра?</strong> Потому что у любого реального сигнала правая половина ДПФ всегда равна комплексно-сопряжённой левой: <span class="formula">X[N−k] = conj(X[k])</span> (высота пиков одинакова, мнимая часть отличается только знаком). Значит, вторую половину можно смело выбросить (<b>rfft</b>) и сэкономить ~50% памяти без потери информации.</li>
+        </ol>
+      </div>
+    </details>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    // ================= Состояние =================
+    const S = {
+      N: 16,
+      f: 3,
+      phiDeg: 0,
+      tAnim: 0,
+      isPlaying: false,
+      spectrumCentered: false,
+      rfftOnly: false,
+      integerSnap: false,
+      hoverBin: -1
+    };
+
+    const N_VALUES = [8, 12, 16, 24];
+    const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
+    const SANS_FALLBACK = FONT;
+    const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+    const THEME_KEY = 'la_theme_v1';
+
+    // Палитры графиков согласованы с главной страницей и страницей «N · n · k»
+    const PALETTES = {
+      light: {
+        bg: '#ffffff',
+        accent: '#2563eb',
+        accentDark: '#1e3a8a',
+        purple: '#7c3aed',
+        barPurple: '#a855f7',
+        orange: '#ea580c',
+        amber: '#d97706',
+        emerald: '#059669',
+        red: '#dc2626',
+        coral: '#e11d48',
+        text: '#18181b',
+        slate: '#334155',
+        muted: '#64748b',
+        grid: '#eceef1',
+        axis: '#94a3b8',
+        border: '#e4e2dc',
+        surface2: '#f8f7f4',
+        stem: 'rgba(30, 58, 138, 0.36)',
+        sampleDot: '#1e3a8a',
+        sampleDotStroke: '#ffffff',
+        cursorLine: 'rgba(100, 116, 139, 0.65)',
+        badgeBg: 'rgba(236, 253, 245, 0.97)',
+        badgeBorder: 'rgba(5, 150, 105, 0.45)',
+        badgeText: '#047857',
+        vectorDiscFill: '#fbfcfe',
+        vectorDiscStroke: '#cbd5e1',
+        guide: '#94a3b8',
+        hitDot: 'rgba(100, 116, 139, 0.75)',
+        hitDotStroke: 'rgba(255, 255, 255, 0.9)',
+        labelHalo: 'rgba(255, 255, 255, 0.95)',
+        sumHalo: 'rgba(234, 88, 12, 0.16)',
+        zoneBlueBg: 'rgba(14, 165, 233, 0.07)',
+        zonePurpleBg: 'rgba(168, 85, 247, 0.075)',
+        zoneBlueText: '#1d4ed8',
+        zonePurpleText: '#7e22ce',
+        discardCross: 'rgba(126, 34, 206, 0.62)',
+        noteBg: 'rgba(255, 255, 255, 0.82)',
+        centerGuide: 'rgba(100, 116, 139, 0.35)',
+        hoverBand: 'rgba(245, 158, 11, 0.09)',
+        hoverFrame: '#d97706'
+      },
+      dark: {
+        bg: '#09090b',
+        accent: '#60a5fa',
+        accentDark: '#93c5fd',
+        purple: '#a78bfa',
+        barPurple: '#c084fc',
+        orange: '#fb923c',
+        amber: '#fbbf24',
+        emerald: '#34d399',
+        red: '#fb7185',
+        coral: '#fb7185',
+        text: '#f4f4f5',
+        slate: '#d4d4d8',
+        muted: '#a1a1aa',
+        grid: 'rgba(161, 161, 170, 0.10)',
+        axis: 'rgba(161, 161, 170, 0.42)',
+        border: '#27272a',
+        surface2: '#18181c',
+        stem: 'rgba(147, 197, 253, 0.32)',
+        sampleDot: '#93c5fd',
+        sampleDotStroke: '#09090b',
+        cursorLine: 'rgba(161, 161, 170, 0.62)',
+        badgeBg: 'rgba(6, 78, 59, 0.72)',
+        badgeBorder: 'rgba(52, 211, 153, 0.48)',
+        badgeText: '#a7f3d0',
+        vectorDiscFill: '#0e0e12',
+        vectorDiscStroke: '#3f3f46',
+        guide: 'rgba(161, 161, 170, 0.55)',
+        hitDot: 'rgba(161, 161, 170, 0.78)',
+        hitDotStroke: 'rgba(9, 9, 11, 0.9)',
+        labelHalo: 'rgba(9, 9, 11, 0.92)',
+        sumHalo: 'rgba(251, 146, 60, 0.20)',
+        zoneBlueBg: 'rgba(96, 165, 250, 0.10)',
+        zonePurpleBg: 'rgba(192, 132, 252, 0.10)',
+        zoneBlueText: '#93c5fd',
+        zonePurpleText: '#d8b4fe',
+        discardCross: 'rgba(216, 180, 254, 0.72)',
+        noteBg: 'rgba(9, 9, 11, 0.82)',
+        centerGuide: 'rgba(161, 161, 170, 0.38)',
+        hoverBand: 'rgba(251, 191, 36, 0.11)',
+        hoverFrame: '#fbbf24'
+      }
+    };
+    let C = PALETTES.light;
+
+    const $ = (id) => document.getElementById(id);
+
+    const timeCanvas = $('timeCanvas');
+    const vectorCanvas = $('vectorCanvas');
+    const spectrumCanvas = $('spectrumCanvas');
+
+    const nSeg = $('nSeg');
+    const freqSlider = $('freqSlider');
+    const freqValue = $('freqValue');
+    const nyqInfo = $('nyqInfo');
+    const integerSnap = $('integerSnap');
+    const phaseSlider = $('phaseSlider');
+    const phaseValue = $('phaseValue');
+    const btnCos = $('btnCos');
+    const btnSin = $('btnSin');
+    const btnPlay = $('btnPlay');
+    const btnPrevSample = $('btnPrevSample');
+    const btnNextSample = $('btnNextSample');
+    const timeReadout = $('timeReadout');
+    const legendAlias = $('legendAlias');
+    const legendSamples = $('legendSamples');
+    const statusBanner = $('statusBanner');
+    const statusText = $('statusText');
+    const statusNote = $('statusNote');
+    const viewStandard = $('viewStandard');
+    const viewCentered = $('viewCentered');
+    const rfftOnly = $('rfftOnly');
+    const pairInfo = $('pairInfo');
+    const windowInfo = $('windowInfo');
+    const sampleInfo = $('sampleInfo');
+    const themeToggle = $('theme-toggle');
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+
+    let calc = null;
+
+    // ================= Форматирование =================
+    function fmtNum(v, digits = 2) {
+      const r = Math.abs(v) < 0.5 * Math.pow(10, -digits) ? 0 : v;
+      let s = r.toFixed(digits);
+      if (digits === 0) return s;
+      return s;
+    }
+    function fmtHz(v) {
+      const r = Math.round(v * 100) / 100;
+      return Number.isInteger(r) ? String(r) : String(r);
+    }
+    function fmtDeg(v) {
+      return (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + '°';
+    }
+    function fmt4(v) {
+      return (Math.abs(v) < 0.00005 ? 0 : v).toFixed(4);
+    }
+
+    // ================= Математика (формулы по ТЗ) =================
+    function computeAll() {
+      const N = S.N;
+      const fs = N;
+      const fNyq = fs / 2;
+      const phiRad = (S.phiDeg * Math.PI) / 180;
+
+      // 1. Дискретные отсчёты
+      const samples = [];
+      for (let n = 0; n < N; n++) {
+        const tn = n / N;
+        samples.push(Math.cos(2 * Math.PI * S.f * tn + phiRad));
+      }
+
+      // 2. «Иллюзия» (алиас)
+      let fAlias = S.f;
+      let phiAlias = phiRad;
+      let isAliased = false;
+      if (S.f > fNyq + 1e-9) {
+        isAliased = true;
+        const m = Math.round(S.f / fs);
+        const fSigned = S.f - m * fs;
+        fAlias = Math.abs(fSigned);
+        phiAlias = fSigned >= 0 ? phiRad : -phiRad;
+      }
+
+      // 3. Прямое ДПФ
+      const re = new Array(N).fill(0);
+      const im = new Array(N).fill(0);
+      const mag = new Array(N).fill(0);
+      for (let k = 0; k < N; k++) {
+        let r = 0, m = 0;
+        for (let n = 0; n < N; n++) {
+          const angle = (2 * Math.PI * k * n) / N;
+          r += samples[n] * Math.cos(angle);
+          m -= samples[n] * Math.sin(angle);
+        }
+        re[k] = r;
+        im[k] = m;
+        mag[k] = Math.hypot(r, m) / N;
+      }
+
+      // 4. Восстановление только из левой половины (0 .. N/2)
+      const samplesRec = [];
+      let maxRecError = 0;
+      for (let n = 0; n < N; n++) {
+        let sum = re[0];
+        for (let k = 1; k < N / 2; k++) {
+          const angle = (2 * Math.PI * k * n) / N;
+          sum += 2 * (re[k] * Math.cos(angle) - im[k] * Math.sin(angle));
+        }
+        sum += re[N / 2] * Math.cos(Math.PI * n);
+        const val = sum / N;
+        samplesRec.push(val);
+        maxRecError = Math.max(maxRecError, Math.abs(val - samples[n]));
+      }
+
+      calc = {
+        N, fs, fNyq, phiRad,
+        samples, fAlias, phiAlias, isAliased,
+        re, im, mag, samplesRec, maxRecError
+      };
+      return calc;
+    }
+
+    // ================= Плашка объяснения =================
+    function updateStatus() {
+      const c = calc;
+      const f = S.f;
+      const fNyq = c.fNyq;
+      const fs = c.fs;
+      let cls = 'is-ok';
+      let text = '';
+
+      if (f <= 1e-9) {
+        cls = 'is-dc';
+        text = 'Постоянный сигнал (0 Гц): оба вектора (+f и -f) стоят неподвижно. Вся энергия сосредоточена в нулевом бине ДПФ.';
+      } else if (Math.abs(f - fNyq) < 1e-6) {
+        cls = 'is-nyq';
+        text = 'Ровно частота Найквиста (f = fs / 2)! На 1 период приходится ровно 2 замера. Положительный и отрицательный пики встретились в бине N/2 и слились в один. Попробуйте нажать "Sin (-90°)" — все замеры попадут в нули и волна полностью исчезнет!';
+      } else if (f < fNyq) {
+        cls = 'is-ok';
+        text = 'Ниже границы Найквиста (f < fNyq): частота передаётся без искажений. В спектре видны две одинаковые половинки высотой 0.5: положительная (+f) в левой половине и её зеркальная отрицательная копия (-f) в правой половине на индексе N-k.';
+      } else if (f < fs - 1e-9) {
+        cls = 'is-alias';
+        text = 'АЛИАСИНГ (f > fNyq)! Между замерами проходит больше пол-оборота, поэтому векторы +f и -f меняются ролями. Пунктирная оранжевая волна (f_alias = ' + fmtHz(c.fAlias) + ' Гц) проходит через ТЕ ЖЕ самые точки! В спектре основной пик ушёл правее границы Найквиста, а его зеркало залезло в левую половину.';
+      } else {
+        cls = 'is-strong';
+        text = 'Сильный алиасинг (f ≥ fs): волна успевает сделать целый оборот (или больше) между замерами. Сигнал f = fs на точках неотличим от 0 Гц (прямой линии).';
+      }
+
+      statusBanner.className = 'status-banner ' + cls;
+      statusText.textContent = text;
+
+      if (!S.integerSnap && !Number.isInteger(f)) {
+        statusNote.hidden = false;
+        statusNote.textContent = 'Подсказка: так как частота дробная, она не попадает ровно в целые бины ДПФ — возникает "растекание спектра" (spectral leakage) между соседними столбцами.';
+      } else {
+        statusNote.hidden = true;
+        statusNote.textContent = '';
+      }
+    }
+
+    // ================= Спектр: порядок и подписи =================
+    function getSpecOrder() {
+      const N = S.N;
+      const arr = [];
+      if (!S.spectrumCentered) {
+        for (let i = 0; i < N; i++) arr.push(i);
+      } else {
+        const half = N / 2;
+        for (let i = half; i < N; i++) arr.push(i);
+        for (let i = 0; i < half; i++) arr.push(i);
+      }
+      return arr;
+    }
+
+    function binAxisLabel(k) {
+      const N = S.N;
+      if (S.spectrumCentered) {
+        if (k === N / 2) return '±' + (N / 2);
+        if (k > N / 2) return String(k - N);
+        if (k === 0) return '0';
+        return '+' + k;
+      }
+      if (k > N / 2) return k + ' (' + (k - N) + ')';
+      return String(k);
+    }
+
+    function binFreqText(k) {
+      const N = S.N;
+      if (k === N / 2) return '±' + (N / 2) + ' Гц';
+      if (k > N / 2) return (k - N) + ' Гц';
+      if (k === 0) return '0 Гц';
+      return '+' + k + ' Гц';
+    }
+
+    function updatePairInfo() {
+      if (S.hoverBin < 0 || !calc) {
+        pairInfo.classList.remove('is-active');
+        pairInfo.innerHTML = '<span class="hint">Наведите курсор на столбец спектра — покажу пару k и зеркальный N−k.</span>';
+        return;
+      }
+      const N = calc.N;
+      const k = S.hoverBin;
+      const p = (N - k) % N;
+      const fmtBin = (bin) =>
+        '|X|/N = ' + fmt4(calc.mag[bin]) +
+        ', Re = ' + fmt4(calc.re[bin]) +
+        ', Im = ' + fmt4(calc.im[bin]);
+
+      pairInfo.classList.add('is-active');
+      pairInfo.innerHTML =
+        '<span class="pair-line"><span class="bin-key">Бин k=' + k + ' (' + binFreqText(k) + '):</span> ' + fmtBin(k) + '</span>' +
+        '<span class="pair-line"><span class="bin-key">Зеркальный бин ' + p + ' (' + binFreqText(p) + '):</span> ' + fmtBin(p) + ' <em>(Im имеет противоположный знак!)</em></span>';
+    }
+
+    // ================= Обновление интерфейса =================
+    function setSliderFill(input) {
+      const min = Number(input.min);
+      const max = Number(input.max);
+      const val = Number(input.value);
+      const pct = max > min ? ((val - min) / (max - min)) * 100 : 0;
+      input.style.setProperty('--pct', pct.toFixed(2) + '%');
+    }
+
+    let lastReadoutHtml = '';
+    function updateTimeReadout() {
+      const N = S.N;
+      const curSample = Math.min(N - 1, Math.floor(S.tAnim * N + 1e-9));
+      const html = 't = ' + S.tAnim.toFixed(3) + ' с · <b>отсчёт ' + curSample + '</b>';
+      if (html !== lastReadoutHtml) {
+        timeReadout.innerHTML = html;
+        lastReadoutHtml = html;
+      }
+    }
+
+    function updateControls() {
+      const N = S.N;
+      const maxF = 1.5 * N;
+
+      // N-кнопки
+      nSeg.querySelectorAll('.seg-btn').forEach((b) => {
+        const on = Number(b.dataset.n) === N;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+
+      // Частота
+      freqSlider.max = String(maxF);
+      freqSlider.step = S.integerSnap ? '1' : '0.25';
+      freqSlider.value = String(S.f);
+      setSliderFill(freqSlider);
+      freqValue.textContent = fmtHz(S.f) + ' Гц';
+      nyqInfo.textContent = 'f_Nyq = N/2 = ' + (N / 2) + ' Гц';
+      integerSnap.checked = S.integerSnap;
+
+      // Фаза
+      phaseSlider.value = String(S.phiDeg);
+      setSliderFill(phaseSlider);
+      phaseValue.textContent = fmtDeg(S.phiDeg);
+
+      // Инфо
+      windowInfo.textContent = 'T = 1.0 с · N = ' + N + ' · fs = ' + N + ' Гц';
+      sampleInfo.textContent = 'fs = ' + N + ' Гц · шаг между замерами 1/N = ' + (1 / N).toFixed(4) + ' с';
+      legendSamples.textContent = 'Замеры (' + N + ' шт.)';
+      legendAlias.hidden = !(calc && calc.isAliased);
+
+      // Время
+      updateTimeReadout();
+      btnPlay.innerHTML = S.isPlaying ? '⏸ Пауза' : '▶ Старт';
+      btnPlay.classList.toggle('is-playing', S.isPlaying);
+      btnPlay.setAttribute('aria-pressed', S.isPlaying ? 'true' : 'false');
+    }
+
+    // Несколько input-событий слайдера за один кадр дают одну перерисовку
+    let frameDrawRaf = 0;
+    function cancelScheduledDraw() {
+      if (frameDrawRaf) {
+        cancelAnimationFrame(frameDrawRaf);
+        frameDrawRaf = 0;
+      }
+    }
+    function drawAllNow() {
+      cancelScheduledDraw();
+      drawTime();
+      drawVector();
+      drawSpectrum();
+    }
+    function scheduleDrawAll() {
+      if (frameDrawRaf) return;
+      frameDrawRaf = requestAnimationFrame(() => {
+        frameDrawRaf = 0;
+        drawTime();
+        drawVector();
+        drawSpectrum();
+      });
+    }
+
+    function updateAll(opts) {
+      computeAll();
+      updateControls();
+      updateStatus();
+      updatePairInfo();
+      if (opts && opts.deferDraw) scheduleDrawAll();
+      else drawAllNow();
+    }
+
+    // ================= Обработчики =================
+    nSeg.querySelectorAll('.seg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextN = Number(btn.dataset.n);
+        if (!N_VALUES.includes(nextN) || nextN === S.N) return;
+        S.N = nextN;
+        S.f = Math.min(S.f, 1.5 * S.N);
+        if (S.integerSnap) S.f = Math.round(S.f);
+        S.hoverBin = -1;
+        updateAll();
+      });
+    });
+
+    freqSlider.addEventListener('input', () => {
+      let v = parseFloat(freqSlider.value);
+      if (Number.isNaN(v)) v = 0;
+      if (S.integerSnap) v = Math.round(v);
+      S.f = Math.max(0, Math.min(1.5 * S.N, v));
+      updateAll({ deferDraw: true });
+    });
+
+    integerSnap.addEventListener('change', () => {
+      S.integerSnap = integerSnap.checked;
+      if (S.integerSnap) S.f = Math.round(S.f);
+      updateAll();
+    });
+
+    phaseSlider.addEventListener('input', () => {
+      S.phiDeg = Math.round(parseFloat(phaseSlider.value) || 0);
+      updateAll({ deferDraw: true });
+    });
+
+    btnCos.addEventListener('click', () => {
+      S.phiDeg = 0;
+      updateAll();
+    });
+    btnSin.addEventListener('click', () => {
+      S.phiDeg = -90;
+      updateAll();
+    });
+
+    const presets = {
+      norm: () => ({ f: Math.min(3, S.N / 2 - 1), phi: 0 }),
+      nyqCos: () => ({ f: S.N / 2, phi: 0 }),
+      nyqSin: () => ({ f: S.N / 2, phi: -90 }),
+      alias: () => ({ f: S.N - 3, phi: 0 }),
+      fs: () => ({ f: S.N, phi: 0 })
+    };
+    document.querySelectorAll('.preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const p = presets[btn.dataset.preset];
+        if (!p) return;
+        const res = p();
+        S.f = res.f;
+        S.phiDeg = res.phi;
+        updateAll();
+      });
+    });
+
+    viewStandard.addEventListener('change', () => {
+      if (viewStandard.checked) {
+        S.spectrumCentered = false;
+        updatePairInfo();
+        drawSpectrum();
+      }
+    });
+    viewCentered.addEventListener('change', () => {
+      if (viewCentered.checked) {
+        S.spectrumCentered = true;
+        updatePairInfo();
+        drawSpectrum();
+      }
+    });
+
+    rfftOnly.addEventListener('change', () => {
+      S.rfftOnly = rfftOnly.checked;
+      drawTime();
+      drawSpectrum();
+    });
+
+    // ================= Анимация и перемотка =================
+    let lastTs = null;
+    let animRaf = 0;
+
+    function stopAnimationLoop() {
+      if (animRaf) {
+        cancelAnimationFrame(animRaf);
+        animRaf = 0;
+      }
+      lastTs = null;
+    }
+
+    function animationFrame(ts) {
+      animRaf = 0;
+      if (!S.isPlaying) {
+        lastTs = null;
+        return;
+      }
+      if (lastTs === null) lastTs = ts;
+      const dt = Math.min(0.1, Math.max(0, (ts - lastTs) / 1000));
+      lastTs = ts;
+      S.tAnim = (S.tAnim + dt / 8) % 1;
+      updateTimeReadout();
+      drawTime();
+      drawVector();
+      animRaf = requestAnimationFrame(animationFrame);
+    }
+
+    function startAnimationLoop() {
+      if (animRaf) return;
+      lastTs = null;
+      animRaf = requestAnimationFrame(animationFrame);
+    }
+
+    btnPlay.addEventListener('click', () => {
+      S.isPlaying = !S.isPlaying;
+      if (S.isPlaying) startAnimationLoop();
+      else stopAnimationLoop();
+      updateControls();
+      drawTime();
+      drawVector();
+    });
+
+    function pauseAnimation() {
+      if (S.isPlaying) {
+        S.isPlaying = false;
+        stopAnimationLoop();
+      }
+    }
+
+    function stepSample(dir) {
+      pauseAnimation();
+      const N = S.N;
+      const x = S.tAnim * N;
+      const nearest = Math.round(x);
+      let idx;
+      if (Math.abs(x - nearest) < 1e-6) idx = nearest + dir;
+      else idx = dir > 0 ? Math.ceil(x) : Math.floor(x);
+      idx = ((idx % N) + N) % N;
+      S.tAnim = idx / N;
+      updateControls();
+      drawTime();
+      drawVector();
+    }
+
+    btnPrevSample.addEventListener('click', () => stepSample(-1));
+    btnNextSample.addEventListener('click', () => stepSample(1));
+
+    // ================= Canvas helpers =================
+    const canvasBacking = new WeakMap();
+    function setupCanvas(canvas) {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const width = rect.width;
+      const height = rect.height;
+      const bw = Math.max(1, Math.round(width * dpr));
+      const bh = Math.max(1, Math.round(height * dpr));
+      const prev = canvasBacking.get(canvas);
+      // Меняем размер буфера только если он реально изменился:
+      // иначе каждое движение ползунка пересоздаёт canvas и появляется дрожание.
+      if (!prev || prev.bw !== bw || prev.bh !== bh || prev.dpr !== dpr) {
+        canvas.width = bw;
+        canvas.height = bh;
+        canvasBacking.set(canvas, { bw: bw, bh: bh, dpr: dpr });
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, width: width, height: height };
+    }
+
+    function roundRectPath(ctx, x, y, w, h, r) {
+      const rr = Math.max(0, Math.min(r, w / 2, h / 2));
+      ctx.beginPath();
+      ctx.moveTo(x + rr, y);
+      ctx.lineTo(x + w - rr, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+      ctx.lineTo(x + w, y + h - rr);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+      ctx.lineTo(x + rr, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+      ctx.lineTo(x, y + rr);
+      ctx.quadraticCurveTo(x, y, x + rr, y);
+      ctx.closePath();
+    }
+
+    function drawArrow(ctx, x1, y1, x2, y2, color, width, head) {
+      const ang = Math.atan2(y2 - y1, x2 - x1);
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = width;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - head * Math.cos(ang - 0.42), y2 - head * Math.sin(ang - 0.42));
+      ctx.lineTo(x2 - head * Math.cos(ang + 0.42), y2 - head * Math.sin(ang + 0.42));
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function wrapCanvasText(ctx, text, maxWidth) {
+      const words = text.split(' ');
+      const lines = [];
+      let line = '';
+      for (const word of words) {
+        const test = line ? line + ' ' + word : word;
+        if (ctx.measureText(test).width <= maxWidth || !line) {
+          line = test;
+        } else {
+          lines.push(line);
+          line = word;
+        }
+      }
+      if (line) lines.push(line);
+      return lines;
+    }
+
+    // ================= График 1: время =================
+    function drawTime() {
+      if (!calc) return;
+      const { ctx, width: w, height: h } = setupCanvas(timeCanvas);
+      ctx.fillStyle = C.bg;
+      ctx.fillRect(0, 0, w, h);
+
+      const padL = w < 380 ? 34 : 42;
+      const padR = 14;
+      const padT = 24;
+      const padB = 34;
+      const plot = {
+        x: padL,
+        y: padT,
+        w: Math.max(10, w - padL - padR),
+        h: Math.max(10, h - padT - padB)
+      };
+      const yMin = -1.3;
+      const yMax = 1.3;
+      const yOf = (v) => plot.y + ((yMax - v) / (yMax - yMin)) * plot.h;
+      const xOf = (t) => plot.x + t * plot.w;
+      const yZero = yOf(0);
+
+      // Сетка
+      ctx.font = '10px ' + MONO;
+      ctx.fillStyle = C.muted;
+      ctx.strokeStyle = C.grid;
+      ctx.lineWidth = 1;
+      ctx.textBaseline = 'middle';
+
+      const yTicks = [-1, -0.5, 0, 0.5, 1];
+      for (const v of yTicks) {
+        const y = yOf(v);
+        ctx.beginPath();
+        ctx.moveTo(plot.x, y);
+        ctx.lineTo(plot.x + plot.w, y);
+        ctx.stroke();
+        ctx.textAlign = 'right';
+        ctx.fillText(v === 0 ? '0' : String(v).replace('-', '−'), plot.x - 5, y);
+      }
+      const xTicks = [0, 0.25, 0.5, 0.75, 1];
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      for (const t of xTicks) {
+        const x = xOf(t);
+        ctx.beginPath();
+        ctx.moveTo(x, plot.y);
+        ctx.lineTo(x, plot.y + plot.h);
+        ctx.stroke();
+        ctx.fillText(t === 0 ? '0' : t === 1 ? '1.0' : String(t), x, plot.y + plot.h + 6);
+      }
+      // Нулевая линия
+      ctx.strokeStyle = C.axis;
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(plot.x, yZero);
+      ctx.lineTo(plot.x + plot.w, yZero);
+      ctx.stroke();
+      // Подпись оси X
+      ctx.fillStyle = C.muted;
+      ctx.font = '10px ' + SANS_FALLBACK;
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText('время t, с', plot.x + plot.w, h - 1);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(plot.x, plot.y, plot.w, plot.h);
+      ctx.clip();
+
+      // Истинная непрерывная волна
+      const steps = Math.max(360, Math.round(plot.w * 1.4));
+      ctx.beginPath();
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const v = Math.cos(2 * Math.PI * S.f * t + calc.phiRad);
+        const px = xOf(t);
+        const py = yOf(v);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.strokeStyle = C.accent;
+      ctx.lineWidth = 2;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      // Волна-двойник (алиас)
+      if (calc.isAliased) {
+        ctx.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const v = Math.cos(2 * Math.PI * calc.fAlias * t + calc.phiAlias);
+          const px = xOf(t);
+          const py = yOf(v);
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.strokeStyle = C.orange;
+        ctx.lineWidth = 2.4;
+        ctx.setLineDash([7, 5]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      ctx.restore();
+
+      // Штрихи от замеров к нулю и сами замеры
+      for (let n = 0; n < calc.N; n++) {
+        const px = xOf(n / calc.N);
+        const py = yOf(calc.samples[n]);
+        ctx.beginPath();
+        ctx.moveTo(px, yZero);
+        ctx.lineTo(px, py);
+        ctx.strokeStyle = C.stem;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+      for (let n = 0; n < calc.N; n++) {
+        const px = xOf(n / calc.N);
+        const py = yOf(calc.samples[n]);
+        ctx.beginPath();
+        ctx.arc(px, py, 3.6, 0, Math.PI * 2);
+        ctx.fillStyle = C.sampleDot;
+        ctx.fill();
+        ctx.strokeStyle = C.sampleDotStroke;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      }
+
+      // Восстановление rfft: зелёные кольца
+      if (S.rfftOnly) {
+        for (let n = 0; n < calc.N; n++) {
+          const px = xOf(n / calc.N);
+          const py = yOf(calc.samplesRec[n]);
+          ctx.beginPath();
+          ctx.arc(px, py, 7, 0, Math.PI * 2);
+          ctx.strokeStyle = C.emerald;
+          ctx.lineWidth = 2.1;
+          ctx.stroke();
+        }
+      }
+
+      // Курсор текущего времени и подсвеченная точка на истинной волне
+      const curX = xOf(S.tAnim);
+      ctx.beginPath();
+      ctx.moveTo(curX, plot.y);
+      ctx.lineTo(curX, plot.y + plot.h);
+      ctx.strokeStyle = C.cursorLine;
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      const curVal = Math.cos(2 * Math.PI * S.f * S.tAnim + calc.phiRad);
+      const curY = yOf(curVal);
+      ctx.beginPath();
+      ctx.arc(curX, curY, 5.8, 0, Math.PI * 2);
+      ctx.fillStyle = C.amber;
+      ctx.fill();
+      ctx.strokeStyle = C.sampleDotStroke;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Бейдж режима rfft
+      if (S.rfftOnly) {
+        const badgeText = 'Восстановлено из 0..N/2 | Ошибка: ' + fmt4(calc.maxRecError);
+        let fs = w < 400 ? 8 : 10.5;
+        ctx.font = '700 ' + fs + 'px ' + MONO;
+        while (fs > 7 && ctx.measureText(badgeText).width > w - 16) {
+          fs -= 0.5;
+          ctx.font = '700 ' + fs + 'px ' + MONO;
+        }
+        const tw = ctx.measureText(badgeText).width;
+        const bw = tw + 16;
+        const bh = fs + 10;
+        const bx = w - bw - 6;
+        const by = 4;
+        roundRectPath(ctx, bx, by, bw, bh, 6);
+        ctx.fillStyle = C.badgeBg;
+        ctx.fill();
+        ctx.strokeStyle = C.badgeBorder;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = C.badgeText;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(badgeText, bx + 8, by + bh / 2 + 0.5);
+      }
+    }
+
+    // ================= График 2: комплексная плоскость =================
+    function drawVector() {
+      if (!calc) return;
+      const { ctx, width: w, height: h } = setupCanvas(vectorCanvas);
+      ctx.fillStyle = C.bg;
+      ctx.fillRect(0, 0, w, h);
+
+      const cx = w / 2;
+      const cy = h / 2 + 3;
+      const R = Math.max(50, Math.min(92, h * 0.33, w * 0.22));
+
+      // Окружности
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, Math.PI * 2);
+      ctx.fillStyle = C.vectorDiscFill;
+      ctx.fill();
+      ctx.strokeStyle = C.vectorDiscStroke;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, R * 0.5, 0, Math.PI * 2);
+      ctx.strokeStyle = C.vectorDiscStroke;
+      ctx.lineWidth = 1.3;
+      ctx.setLineDash([4, 4]);
+      ctx.stroke();
+      ctx.restore();
+
+      // Оси
+      drawArrow(ctx, cx - R - 20, cy, cx + R + 20, cy, C.axis, 1.3, 7);
+      drawArrow(ctx, cx, cy + R + 16, cx, cy - R - 16, C.axis, 1.3, 7);
+
+      // Подписи осей
+      ctx.fillStyle = C.muted;
+      ctx.font = (w < 360 ? '600 10.5px ' : '600 11.5px ') + SANS_FALLBACK;
+      ctx.textBaseline = 'middle';
+
+      // Im — над вертикальной осью
+      ctx.textAlign = 'center';
+      ctx.fillText('Im (Мнимая)', cx, Math.max(12, cy - R - 25));
+
+      // Re — у правого конца горизонтальной оси, если есть место; иначе под графиком
+      const reLabel = 'Re (Действительная)';
+      const reX = cx + R + 27;
+      if (reX + ctx.measureText(reLabel).width <= w - 3) {
+        ctx.textAlign = 'left';
+        ctx.fillText(reLabel, reX, cy);
+      } else {
+        ctx.textAlign = 'center';
+        ctx.fillText('→ ' + reLabel, cx, h - 12);
+      }
+
+      // Серые точки попаданий вектора +f в моменты замеров
+      for (let n = 0; n < calc.N; n++) {
+        const ang = (2 * Math.PI * S.f * n) / calc.N + calc.phiRad;
+        const px = cx + 0.5 * R * Math.cos(ang);
+        const py = cy - 0.5 * R * Math.sin(ang);
+        ctx.beginPath();
+        ctx.arc(px, py, 2.4, 0, Math.PI * 2);
+        ctx.fillStyle = C.hitDot;
+        ctx.fill();
+        ctx.strokeStyle = C.hitDotStroke;
+        ctx.lineWidth = 0.7;
+        ctx.stroke();
+      }
+
+      // Текущие углы и точки
+      const theta = 2 * Math.PI * S.f * S.tAnim + calc.phiRad;
+      const cosT = Math.cos(theta);
+      const sinT = Math.sin(theta);
+      const half = 0.5 * R;
+      const p1x = cx + half * cosT;
+      const p1y = cy - half * sinT;
+      const p2x = cx + half * cosT;
+      const p2y = cy + half * sinT;
+      const sx = cx + R * cosT;
+      const sy = cy;
+
+      // Пунктирный параллелограмм к сумме
+      ctx.save();
+      ctx.strokeStyle = C.guide;
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.moveTo(p1x, p1y);
+      ctx.lineTo(sx, sy);
+      ctx.lineTo(p2x, p2y);
+      ctx.stroke();
+      ctx.restore();
+
+      // Векторы +f и -f
+      drawArrow(ctx, cx, cy, p1x, p1y, C.accent, 3, 9);
+      drawArrow(ctx, cx, cy, p2x, p2y, C.purple, 3, 9);
+
+      // Подписи векторов с белой обводкой
+      const labelR = 0.5 * R + Math.min(18, R * 0.16);
+      const labelShift = R < 65 ? 5 : 6;
+      const lx1 = cx + labelR * cosT;
+      const ly1 = cy - labelR * sinT - labelShift;
+      const lx2 = cx + labelR * cosT;
+      const ly2 = cy + labelR * sinT + labelShift;
+      ctx.font = '700 12px ' + SANS_FALLBACK;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = C.labelHalo;
+      ctx.strokeText('+f', lx1, ly1);
+      ctx.fillStyle = C.accent;
+      ctx.fillText('+f', lx1, ly1);
+      ctx.strokeText('-f', lx2, ly2);
+      ctx.fillStyle = C.purple;
+      ctx.fillText('-f', lx2, ly2);
+
+      // Сумма на действительной оси
+      ctx.beginPath();
+      ctx.arc(sx, sy, 9, 0, Math.PI * 2);
+      ctx.fillStyle = C.sumHalo;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(sx, sy, 5.4, 0, Math.PI * 2);
+      ctx.fillStyle = C.orange;
+      ctx.fill();
+      ctx.strokeStyle = C.sampleDotStroke;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    // ================= График 3: спектр ДПФ =================
+    let specGeom = null;
+
+    function drawSpectrum() {
+      if (!calc) return;
+      const { ctx, width: w, height: h } = setupCanvas(spectrumCanvas);
+      ctx.fillStyle = C.bg;
+      ctx.fillRect(0, 0, w, h);
+
+      const N = S.N;
+      const order = getSpecOrder();
+      const left = w < 380 ? 34 : 44;
+      const right = 12;
+      const top = 52;
+
+      // Определяем, помещаются ли подписи бинов горизонтально
+      const probePlotW = Math.max(10, w - left - right);
+      const probeStep = probePlotW / N;
+      const labelFs = probeStep < 22 ? 8 : 9.5;
+      ctx.font = labelFs + 'px ' + MONO;
+      let maxLabelW = 0;
+      for (let i = 0; i < N; i++) {
+        const text = binAxisLabel(order[i]);
+        maxLabelW = Math.max(maxLabelW, ctx.measureText(text).width);
+      }
+      const rotateLabels = maxLabelW > probeStep * 0.9;
+      const bottom = rotateLabels ? 52 : 34;
+
+      const plot = {
+        x: left,
+        y: top,
+        w: probePlotW,
+        h: Math.max(10, h - top - bottom)
+      };
+      const baseline = plot.y + plot.h;
+      const step = plot.w / N;
+      const barW = Math.max(4, Math.min(28, step * 0.62));
+      const yMax = 1.1;
+      const yOf = (v) => plot.y + ((yMax - v) / yMax) * plot.h;
+
+      const half = N / 2;
+      const halfX = plot.x + (half + 0.5) * step; // граница зон в стандартном виде
+      const centerX = plot.x + plot.w / 2; // граница зон в fftshift
+
+      // Фон зон
+      if (!S.spectrumCentered) {
+        ctx.fillStyle = C.zoneBlueBg;
+        ctx.fillRect(plot.x, plot.y, halfX - plot.x, plot.h);
+        ctx.fillStyle = C.zonePurpleBg;
+        ctx.fillRect(halfX, plot.y, plot.x + plot.w - halfX, plot.h);
+      } else {
+        ctx.fillStyle = C.zonePurpleBg;
+        ctx.fillRect(plot.x, plot.y, plot.w / 2, plot.h);
+        ctx.fillStyle = C.zoneBlueBg;
+        ctx.fillRect(centerX, plot.y, plot.w / 2, plot.h);
+      }
+
+      // Горизонтальная сетка и подписи Y
+      ctx.font = '9.5px ' + MONO;
+      ctx.fillStyle = C.muted;
+      ctx.strokeStyle = C.grid;
+      ctx.lineWidth = 1;
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      const yTicks = [0, 0.25, 0.5, 0.75, 1.0];
+      for (const v of yTicks) {
+        const y = yOf(v);
+        ctx.beginPath();
+        ctx.moveTo(plot.x, y);
+        ctx.lineTo(plot.x + plot.w, y);
+        ctx.stroke();
+        ctx.fillText(v === 1 ? '1.0' : String(v), plot.x - 6, y);
+      }
+
+      // Заголовок оси Y
+      ctx.fillStyle = C.muted;
+      ctx.font = '600 9.5px ' + MONO;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('|X|/N', 5, 15);
+
+      // Подписи зон
+      const zoneTop = plot.y + 14;
+      if (!S.spectrumCentered) {
+        const zfs = plot.w < 380 ? 8 : plot.w < 620 ? 9.5 : 11;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const leftCx = (plot.x + halfX) / 2;
+        const rightCx = (halfX + plot.x + plot.w) / 2;
+
+        ctx.font = '700 ' + zfs + 'px ' + SANS_FALLBACK;
+        ctx.fillStyle = C.zoneBlueText;
+        ctx.fillText('ПОЛЕЗНАЯ ПОЛОВИНА', leftCx, zoneTop);
+        ctx.font = '600 ' + (zfs - 1) + 'px ' + SANS_FALLBACK;
+        ctx.fillText('(0 .. Найквист)', leftCx, zoneTop + zfs + 4);
+
+        ctx.font = '700 ' + zfs + 'px ' + SANS_FALLBACK;
+        ctx.fillStyle = C.zonePurpleText;
+        ctx.fillText('ЗЕРКАЛЬНАЯ КОПИЯ', rightCx, zoneTop);
+        ctx.font = '600 ' + (zfs - 1) + 'px ' + SANS_FALLBACK;
+        ctx.fillText('(отрицательные частоты)', rightCx, zoneTop + zfs + 4);
+      } else {
+        const zfs = plot.w < 380 ? 8 : plot.w < 620 ? 9.5 : 11;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const leftCx = plot.x + plot.w * 0.25;
+        const rightCx = plot.x + plot.w * 0.75;
+        const maxZoneW = plot.w / 2 - 10;
+
+        ctx.font = '700 ' + zfs + 'px ' + SANS_FALLBACK;
+        const splitZoneTitle = ctx.measureText('ОТРИЦАТЕЛЬНЫЕ ЧАСТОТЫ').width > maxZoneW ||
+          ctx.measureText('ПОЛОЖИТЕЛЬНЫЕ ЧАСТОТЫ').width > maxZoneW;
+
+        if (splitZoneTitle) {
+          ctx.fillStyle = C.zonePurpleText;
+          ctx.fillText('ОТРИЦАТЕЛЬНЫЕ', leftCx, zoneTop);
+          ctx.font = '600 ' + (zfs - 1) + 'px ' + SANS_FALLBACK;
+          ctx.fillText('ЧАСТОТЫ (< 0 Гц)', leftCx, zoneTop + zfs + 3);
+
+          ctx.font = '700 ' + zfs + 'px ' + SANS_FALLBACK;
+          ctx.fillStyle = C.zoneBlueText;
+          ctx.fillText('ПОЛОЖИТЕЛЬНЫЕ', rightCx, zoneTop);
+          ctx.font = '600 ' + (zfs - 1) + 'px ' + SANS_FALLBACK;
+          ctx.fillText('ЧАСТОТЫ (> 0 Гц)', rightCx, zoneTop + zfs + 3);
+        } else {
+          ctx.fillStyle = C.zonePurpleText;
+          ctx.fillText('ОТРИЦАТЕЛЬНЫЕ ЧАСТОТЫ', leftCx, zoneTop);
+          ctx.font = '600 ' + (zfs - 1) + 'px ' + SANS_FALLBACK;
+          ctx.fillText('левая сторона (< 0 Гц)', leftCx, zoneTop + zfs + 4);
+
+          ctx.font = '700 ' + zfs + 'px ' + SANS_FALLBACK;
+          ctx.fillStyle = C.zoneBlueText;
+          ctx.fillText('ПОЛОЖИТЕЛЬНЫЕ ЧАСТОТЫ', rightCx, zoneTop);
+          ctx.font = '600 ' + (zfs - 1) + 'px ' + SANS_FALLBACK;
+          ctx.fillText('правая сторона (> 0 Гц)', rightCx, zoneTop + zfs + 4);
+        }
+      }
+
+      // Столбцы
+      const posOfK = new Map();
+      for (let i = 0; i < N; i++) posOfK.set(order[i], i);
+
+      for (let i = 0; i < N; i++) {
+        const k = order[i];
+        const xc = plot.x + (i + 0.5) * step;
+        const value = Math.max(0, Math.min(yMax, calc.mag[k]));
+        const barH = (value / yMax) * plot.h;
+        const yTop = baseline - barH;
+
+        let color = C.accent;
+        if (k === N / 2) color = C.amber;
+        else if (k > N / 2) color = C.barPurple;
+        else if (S.spectrumCentered && k === 0) color = C.accent;
+
+        const discarded = S.rfftOnly && k > N / 2;
+        ctx.save();
+        if (discarded) ctx.globalAlpha = 0.28;
+        ctx.fillStyle = color;
+        if (barH > 0.4) {
+          roundRectPath(ctx, xc - barW / 2, yTop, barW, barH, Math.min(3, barW / 2));
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // Перечёркивание отброшенных столбцов
+        if (discarded) {
+          const effH = Math.max(barH, 22);
+          const effTop = baseline - effH;
+          ctx.save();
+          ctx.strokeStyle = C.discardCross;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(xc - barW / 2, effTop);
+          ctx.lineTo(xc + barW / 2, baseline);
+          ctx.moveTo(xc + barW / 2, effTop);
+          ctx.lineTo(xc - barW / 2, baseline);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // Пометка rfft
+      if (S.rfftOnly) {
+        const nfs = plot.w < 380 ? 8 : plot.w < 620 ? 9.5 : 10.5;
+        ctx.font = '700 ' + nfs + 'px ' + SANS_FALLBACK;
+        const note = 'Отброшено (вычисляется из левой половины)';
+        const lines = wrapCanvasText(ctx, note, (S.spectrumCentered ? plot.w / 2 : (plot.x + plot.w - halfX)) - 12);
+        const noteCx = S.spectrumCentered
+          ? plot.x + plot.w * 0.25
+          : (halfX + plot.x + plot.w) / 2;
+        let noteY = zoneTop + 34;
+        for (const line of lines) {
+          const tw = ctx.measureText(line).width;
+          ctx.fillStyle = C.noteBg;
+          roundRectPath(ctx, noteCx - tw / 2 - 4, noteY - nfs / 2 - 2, tw + 8, nfs + 4, 4);
+          ctx.fill();
+          ctx.fillStyle = C.zonePurpleText;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(line, noteCx, noteY);
+          noteY += nfs + 4;
+        }
+      }
+
+      // Линия Найквиста (стандартный вид)
+      if (!S.spectrumCentered) {
+        const nyqX = plot.x + (half + 0.5) * step;
+        ctx.save();
+        ctx.strokeStyle = C.red;
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(nyqX, plot.y);
+        ctx.lineTo(nyqX, baseline);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = C.red;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = '700 ' + (w < 380 ? 9.5 : 10.5) + 'px ' + SANS_FALLBACK;
+        ctx.fillText('Найквист', nyqX, 14);
+        ctx.font = '600 ' + (w < 380 ? 8.5 : 9.5) + 'px ' + MONO;
+        ctx.fillText('(N/2 = ' + (N / 2) + ' Гц)', nyqX, 27);
+      } else {
+        // Граница между отрицательными и положительными частотами
+        ctx.save();
+        ctx.strokeStyle = C.centerGuide;
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 4]);
+        ctx.beginPath();
+        ctx.moveTo(centerX, plot.y);
+        ctx.lineTo(centerX, baseline);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Подсветка пары k и (N-k)%N
+      if (S.hoverBin >= 0 && S.hoverBin < N) {
+        const k = S.hoverBin;
+        const partner = (N - k) % N;
+        const bins = partner === k ? [k] : [k, partner];
+        for (const b of bins) {
+          const idx = posOfK.get(b);
+          if (idx === undefined) continue;
+          const xc = plot.x + (idx + 0.5) * step;
+          const val = Math.max(0, Math.min(yMax, calc.mag[b]));
+          const barH = (val / yMax) * plot.h;
+          const effH = Math.max(barH, 22);
+          const fw = Math.max(barW + 8, step * 0.72);
+          const fx = xc - fw / 2;
+          const fy = baseline - effH - 2;
+          ctx.save();
+          // Мягкая подсветка всего столбца (ниже подписей зон)
+          ctx.fillStyle = C.hoverBand;
+          ctx.fillRect(xc - step * 0.45, plot.y + 32, step * 0.9, plot.h - 32);
+          // Яркая рамка вокруг самого столбца
+          roundRectPath(ctx, fx, fy, fw, effH + 3, 5);
+          ctx.strokeStyle = C.hoverFrame;
+          ctx.lineWidth = 2.2;
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // Ось X и подписи бинов
+      ctx.strokeStyle = C.axis;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(plot.x, baseline);
+      ctx.lineTo(plot.x + plot.w, baseline);
+      ctx.stroke();
+
+      ctx.fillStyle = C.slate;
+      ctx.font = labelFs + 'px ' + MONO;
+      for (let i = 0; i < N; i++) {
+        const k = order[i];
+        const xc = plot.x + (i + 0.5) * step;
+        const label = binAxisLabel(k);
+
+        ctx.strokeStyle = C.axis;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(xc, baseline);
+        ctx.lineTo(xc, baseline + 4);
+        ctx.stroke();
+
+        if (!rotateLabels) {
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'top';
+          ctx.fillText(label, xc, baseline + 8);
+        } else {
+          ctx.save();
+          ctx.translate(xc, baseline + 9);
+          ctx.rotate(-Math.PI / 3);
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(label, 0, 0);
+          ctx.restore();
+        }
+      }
+
+      specGeom = {
+        left: plot.x,
+        top: plot.y,
+        plotW: plot.w,
+        plotH: plot.h,
+        step: step,
+        order: order,
+        N: N
+      };
+    }
+
+    // ================= Hover по спектру =================
+    function binAtPointer(evt) {
+      if (!specGeom) return -1;
+      const rect = spectrumCanvas.getBoundingClientRect();
+      const x = evt.clientX - rect.left;
+      const y = evt.clientY - rect.top;
+      const g = specGeom;
+      if (x < g.left || x > g.left + g.plotW) return -1;
+      if (y < g.top - 4 || y > g.top + g.plotH + 8) return -1;
+      let idx = Math.floor((x - g.left) / g.step);
+      idx = Math.max(0, Math.min(g.N - 1, idx));
+      return g.order[idx];
+    }
+
+    function setHoverBin(k) {
+      if (S.hoverBin === k) return;
+      S.hoverBin = k;
+      updatePairInfo();
+      drawSpectrum();
+    }
+
+    spectrumCanvas.addEventListener('pointermove', (evt) => {
+      if (evt.pointerType === 'touch') return;
+      setHoverBin(binAtPointer(evt));
+    });
+    spectrumCanvas.addEventListener('pointerleave', () => setHoverBin(-1));
+    spectrumCanvas.addEventListener('pointerdown', (evt) => {
+      if (evt.pointerType === 'mouse') {
+        const k = binAtPointer(evt);
+        if (k >= 0) setHoverBin(k);
+      }
+    });
+
+    // ================= Тема =================
+    function syncThemeUI(theme) {
+      document.body.setAttribute('data-theme', theme);
+      if (themeMeta) {
+        themeMeta.setAttribute('content', theme === 'dark' ? '#09090b' : '#f4f3ef');
+      }
+      if (themeToggle) {
+        const nextIsDark = theme !== 'dark';
+        themeToggle.setAttribute('aria-label', nextIsDark ? 'Включить тёмную тему' : 'Включить светлую тему');
+        themeToggle.title = nextIsDark ? 'Тёмная тема' : 'Светлая тема';
+      }
+      C = PALETTES[theme === 'dark' ? 'dark' : 'light'];
+    }
+
+    function applyTheme(theme, persist) {
+      const next = theme === 'dark' ? 'dark' : 'light';
+      syncThemeUI(next);
+      if (persist) {
+        try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+      }
+      updateAll();
+    }
+
+    function initTheme() {
+      let saved = null;
+      try { saved = localStorage.getItem(THEME_KEY); } catch (e) {}
+      const initial = (saved === 'dark' || saved === 'light') ? saved : 'light';
+      syncThemeUI(initial);
+      if (themeToggle) {
+        themeToggle.addEventListener('click', () => {
+          const cur = document.body.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+          applyTheme(cur === 'dark' ? 'light' : 'dark', true);
+        });
+      }
+      window.addEventListener('storage', (e) => {
+        if (e.key !== THEME_KEY) return;
+        if (e.newValue !== 'dark' && e.newValue !== 'light') return;
+        applyTheme(e.newValue, false);
+      });
+    }
+
+    // ================= Размер окна =================
+    function centerActiveNav() {
+      const nav = $('labNavInner');
+      if (!nav) return;
+      const active = nav.querySelector('.lab-nav-link.is-active');
+      if (!active) return;
+      const navRect = nav.getBoundingClientRect();
+      const activeRect = active.getBoundingClientRect();
+      const delta = (activeRect.left + activeRect.width / 2) - (navRect.left + navRect.width / 2);
+      nav.scrollLeft = Math.max(0, nav.scrollLeft + delta);
+    }
+
+    let resizeRaf = 0;
+    function scheduleResizeRedraw() {
+      if (resizeRaf) return;
+      resizeRaf = requestAnimationFrame(() => {
+        resizeRaf = 0;
+        drawTime();
+        drawVector();
+        drawSpectrum();
+        centerActiveNav();
+      });
+    }
+    window.addEventListener('resize', scheduleResizeRedraw);
+    window.addEventListener('orientationchange', scheduleResizeRedraw);
+    if (typeof ResizeObserver !== 'undefined') {
+      const canvasObserver = new ResizeObserver(scheduleResizeRedraw);
+      [timeCanvas, vectorCanvas, spectrumCanvas].forEach((canvas) => canvasObserver.observe(canvas));
+    }
+
+    // ================= Старт =================
+    initTheme();
+    updateAll();
+    requestAnimationFrame(centerActiveNav);
+  })();
+  </script>
+</body>
+</html>

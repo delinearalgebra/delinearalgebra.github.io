@@ -2035,6 +2035,177 @@
       }
     }
 
+    /* ---------- Общая навигация сайта (тёмная тема страницы) ---------- */
+    .site-topbar {
+      position: relative;
+      z-index: 30;
+      padding: 7px 12px;
+      background: rgba(11, 14, 18, 0.72);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .site-topbar-inner {
+      width: 100%;
+      max-width: 1040px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+
+    .site-top-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-width: 0;
+      padding: 6px 12px;
+      border-radius: 9px;
+      color: var(--muted);
+      font-size: 0.74rem;
+      font-weight: 650;
+      line-height: 1.25;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .site-top-link svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      opacity: 0.85;
+    }
+
+    .site-top-link:hover {
+      color: var(--text);
+    }
+
+    .site-top-link.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+    }
+
+    .site-top-link:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 1px;
+    }
+
+    /* ---------- Навигация по разделу «Звук» ---------- */
+    .sound-room {
+      width: 100%;
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 6px 10px 18px;
+    }
+
+    .room-nav {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .room-link {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+      padding: 12px 2px 0;
+      border-top: 1px solid var(--border-strong);
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .room-link span {
+      font-size: 0.6rem;
+      font-weight: 750;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .room-link strong {
+      font-size: 0.86rem;
+      font-weight: 750;
+      letter-spacing: -0.01em;
+      line-height: 1.3;
+      transition: color 0.15s ease;
+    }
+
+    .room-link:hover strong {
+      color: var(--cyan);
+    }
+
+    @media (max-width: 700px) {
+      .site-topbar {
+        padding: 6px 10px;
+      }
+
+      .site-topbar-inner {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 2px;
+      }
+
+      .site-top-link {
+        padding: 6px 4px;
+        font-size: 0.7rem;
+        gap: 4px;
+      }
+
+      .room-nav {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px 14px;
+      }
+    }
+
+    @media (max-width: 420px) {
+      .site-topbar-inner {
+        gap: 0;
+        padding: 2px;
+      }
+
+      .site-top-link {
+        padding: 6px 3px;
+        font-size: 0.66rem;
+        gap: 0;
+      }
+
+      .site-top-link svg {
+        display: none;
+      }
+
+      .sound-room {
+        padding: 4px 10px 16px;
+      }
+
+      .room-nav {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+      }
+    }
+
+    @media (min-width: 701px) and (max-width: 760px) {
+      .site-top-link {
+        padding: 6px 8px;
+        font-size: 0.7rem;
+        gap: 4px;
+      }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *,
       *::before,
@@ -2047,6 +2218,50 @@
   </style>
 </head>
 <body>
+  <nav class="site-topbar" aria-label="Разделы сайта">
+    <div class="site-topbar-inner">
+      <a class="site-top-link" href="index.html" title="Все опыты · линейная алгебра">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M2 14V2M2 14h12" />
+          <path d="M5 11l3.2-3.8 2.6 2.1L13.5 5" />
+        </svg>
+        Линейная алгебра
+      </a>
+      <a class="site-top-link" href="index.html#apps" title="Практические приложения">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <rect x="2" y="3" width="12" height="10" rx="2" />
+          <circle cx="6" cy="6.5" r="1.1" />
+          <path d="M3 11l3.2-2.8 2.4 2 2-1.6L13 11" />
+        </svg>
+        Приложения
+      </a>
+      <a class="site-top-link" href="fourier.html" title="Опыты Фурье">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M1.5 8c1.4-4 2.8-4 4.2 0s2.8 4 4.2 0 2.8-4 4.2 0" />
+        </svg>
+        Фурье
+      </a>
+      <a class="site-top-link" href="sound.html" title="Звук и комплексные числа">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M2 9V7M5 12V4M8 13.5V2.5M11 11V5M14 9V7" />
+        </svg>
+        Звук
+      </a>
+      <a class="site-top-link active" href="tones.html" aria-current="page" title="Тоны, полутоны, гармоники и тембр">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M1.5 8h1.2l1-3.2 2 6.4 2-8.4 2 7.2 1.4-4 1 2h2.4" />
+        </svg>
+        Тоны и тембр
+      </a>
+      <a class="site-top-link" href="bridge.html" title="Мосты: как напряжение распределяется по конструкции">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M1.5 11c2.5-6 4.5-6 7 0s4.5 6 6 0M1.5 11h13M4 11V6M8 11V4M12 11V6" />
+        </svg>
+        Мосты
+      </a>
+    </div>
+  </nav>
+
   <header class="app-header">
     <a class="brand" href="index.html" aria-label="Тоны и тембр — на главную страницу сайта">
       <span class="brand-mark" aria-hidden="true">
@@ -2386,6 +2601,27 @@
       </div>
     </section>
   </main>
+
+  <div class="sound-room">
+    <nav class="room-nav" aria-label="Другие страницы раздела звук">
+      <a class="room-link" href="sound.html">
+        <span>← Назад · основы</span>
+        <strong>Стрелка и волна</strong>
+      </a>
+      <a class="room-link" href="wheel.html">
+        <span>Интерактив · чистая интуиция</span>
+        <strong>Колесо и тень →</strong>
+      </a>
+      <a class="room-link" href="experiments.html">
+        <span>Семь опытов · физика колебаний</span>
+        <strong>Опыты со звуком →</strong>
+      </a>
+      <a class="room-link" href="air.html">
+        <span>Основы · динамик и молекулы</span>
+        <strong>Динамик и воздух →</strong>
+      </a>
+    </nav>
+  </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 

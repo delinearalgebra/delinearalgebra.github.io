@@ -852,47 +852,53 @@
       .ctrl-step { grid-column: 1 / -1; }
     }
 
-    @media (min-width: 601px) and (max-width: 1130px) {
+    @media (min-width: 601px) and (max-width: 1280px) {
       .topbar { flex-wrap: wrap; row-gap: 7px; }
-      .topbar-actions { margin-left: 0; }
-      .top-nav { flex: 0 0 auto; margin-inline: auto; padding: 3px 5px; }
-      .top-nav-link { flex: 0 0 auto; justify-content: center; padding: 6px 14px; font-size: 0.75rem; }
+      .topbar-actions { order: 2; margin-left: auto; }
+      .top-nav {
+        order: 3;
+        flex: 1 0 100%;
+        display: flex;
+        justify-content: center;
+        margin-inline: 0;
+        padding: 3px 4px;
+      }
+      .top-nav-link {
+        flex: 1 1 auto;
+        justify-content: center;
+        padding: 6px 10px;
+        font-size: 0.75rem;
+      }
     }
 
     @media (min-width: 601px) and (max-width: 700px) {
       .topbar { column-gap: 8px; }
-      .top-nav-link { padding: 6px 9px; font-size: 0.74rem; }
+      .top-nav-link { padding: 6px 6px; font-size: 0.72rem; gap: 4px; }
     }
 
     @media (max-width: 600px) {
       .topbar { flex-wrap: wrap; row-gap: 7px; padding: 8px 12px; }
       .topbar-actions { order: 2; margin-left: auto; }
-      .top-nav { order: 3; flex: 0 0 auto; margin-inline: auto; padding: 3px 4px; }
-      .top-nav-link { justify-content: center; padding: 6px 12px; font-size: 0.74rem; }
+      .top-nav {
+        order: 3;
+        flex: 1 0 100%;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 2px;
+        margin-inline: 0;
+        padding: 3px;
+      }
+      .top-nav-link { justify-content: center; padding: 6px 4px; font-size: 0.72rem; gap: 4px; }
       .brand-sub { display: none; }
       .brand-mark { width: 32px; height: 32px; font-size: 0.62rem; }
       .brand-text h1 { font-size: 0.92rem; }
       .lab-nav { padding: 0 8px; }
-      .lab-nav-inner {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 0 2px;
-        overflow: visible;
-      }
-      .lab-nav-link {
-        justify-content: center;
-        padding: 8px 4px;
-        font-size: 0.71rem;
-        gap: 4px;
-        min-width: 0;
-      }
-      .nav-num { font-size: 0.62rem; }
     }
 
     @media (max-width: 420px) {
       .top-nav { gap: 0; padding: 2px; }
-      .top-nav-link { padding: 6px 8px; font-size: 0.7rem; gap: 4px; }
-      .top-nav-link svg { width: 13px; height: 13px; }
+      .top-nav-link { padding: 6px 3px; font-size: 0.68rem; gap: 0; }
+      .top-nav-link svg { display: none; }
     }
 
     @media (max-width: 760px) {
@@ -989,11 +995,37 @@
         </svg>
         Линейная алгебра
       </a>
+      <a class="top-nav-link" href="index.html#apps" title="Практические приложения">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <rect x="2" y="3" width="12" height="10" rx="2" />
+          <circle cx="6" cy="6.5" r="1.1" />
+          <path d="M3 11l3.2-2.8 2.4 2 2-1.6L13 11" />
+        </svg>
+        Приложения
+      </a>
       <a class="top-nav-link active" href="fourier.html" aria-current="page" title="Опыты Фурье">
         <svg viewBox="0 0 16 16" aria-hidden="true">
           <path d="M1.5 8c1.4-4 2.8-4 4.2 0s2.8 4 4.2 0 2.8-4 4.2 0" />
         </svg>
         Фурье
+      </a>
+      <a class="top-nav-link" href="sound.html" title="Звук и комплексные числа">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M2 9V7M5 12V4M8 13.5V2.5M11 11V5M14 9V7" />
+        </svg>
+        Звук
+      </a>
+      <a class="top-nav-link" href="tones.html" title="Тоны, полутоны, гармоники и тембр">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M1.5 8h1.2l1-3.2 2 6.4 2-8.4 2 7.2 1.4-4 1 2h2.4" />
+        </svg>
+        Тоны и тембр
+      </a>
+      <a class="top-nav-link" href="bridge.html" title="Мосты: как напряжение распределяется по конструкции">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M1.5 11c2.5-6 4.5-6 7 0s4.5 6 6 0M1.5 11h13M4 11V6M8 11V4M12 11V6" />
+        </svg>
+        Мосты
       </a>
     </nav>
 
@@ -1013,13 +1045,15 @@
   </header>
 
   <nav class="lab-nav" aria-label="Разделы лаборатории Фурье">
-    <div class="lab-nav-inner">
+    <div class="lab-nav-inner" id="labNavInner">
       <a class="lab-nav-link" href="fourier.html"><span class="nav-num">01</span> Собрать</a>
       <a class="lab-nav-link" href="fourier-analyze.html"><span class="nav-num">02</span> Частоты</a>
       <a class="lab-nav-link" href="fourier-filter.html"><span class="nav-num">03</span> Очистить</a>
       <a class="lab-nav-link" href="fourier-cheatsheet.html"><span class="nav-num">04</span> Формулы</a>
       <a class="lab-nav-link" href="fourier-quiz.html"><span class="nav-num">05</span> Тест</a>
       <a class="lab-nav-link is-active" href="fourier-nkn.html" aria-current="page"><span class="nav-num">06</span> N · n · k</a>
+      <a class="lab-nav-link" href="fourier-nyquist.html"><span class="nav-num">07</span> Найквист</a>
+      <a class="lab-nav-link" href="fourier-constructor.html"><span class="nav-num">08</span> Конструктор ДПФ</a>
     </div>
   </nav>
 
@@ -2169,6 +2203,19 @@
     // ---------- Инициализация ----------
     initTheme();
     updateAll();
+
+    function centerActiveNav() {
+      var nav = $('labNavInner');
+      if (!nav) return;
+      var active = nav.querySelector('.lab-nav-link.is-active');
+      if (!active) return;
+      var nr = nav.getBoundingClientRect();
+      var ar = active.getBoundingClientRect();
+      var delta = (ar.left + ar.width / 2) - (nr.left + nr.width / 2);
+      nav.scrollLeft = Math.max(0, nav.scrollLeft + delta);
+    }
+    requestAnimationFrame(centerActiveNav);
+    window.addEventListener('resize', function () { requestAnimationFrame(centerActiveNav); });
   })();
   </script>
 </body>

@@ -1,0 +1,2006 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Конструктор ДПФ: собери сигнал из N волн</title>
+  <meta name="description" content="Интерактивный конструктор дискретного преобразования Фурье: соберите сигнал из N базовых волн, подбирая веса вручную или автоматически, и посмотрите, почему лишние волны не нужны.">
+  <meta name="theme-color" content="#f4f3ef">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563eb'/%3E%3Cpath d='M8 34c6-20 12-20 18 0s12 20 18 0 8-14 12-8' fill='none' stroke='white' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg: #f4f3ef;
+      --surface: #ffffff;
+      --surface-2: #f8f7f4;
+      --border: #e4e2dc;
+      --border-strong: #d6d3cc;
+      --text: #18181b;
+      --heading: #0f172a;
+      --text-soft: #334155;
+      --muted: #71717a;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.10);
+      --target: #f97316;
+      --target-deep: #c2410c;
+      --target-soft: rgba(249, 115, 22, 0.12);
+      --target-border: rgba(249, 115, 22, 0.34);
+      --wave: #6366f1;
+      --wave-deep: #4338ca;
+      --wave-soft: rgba(99, 102, 241, 0.11);
+      --wave-border: rgba(99, 102, 241, 0.34);
+      --wave-btn: #4f46e5;
+      --wave-btn-hover: #4338ca;
+      --sum: #2563eb;
+      --sum-deep: #1d4ed8;
+      --sum-soft: rgba(37, 99, 235, 0.10);
+      --success: #16a34a;
+      --success-bg: #f0fdf4;
+      --success-border: #86efac;
+      --success-text: #166534;
+      --on-success: #ffffff;
+      --alias: #ef4444;
+      --alias-deep: #b91c1c;
+      --alias-soft: rgba(239, 68, 68, 0.08);
+      --alias-border: #fecaca;
+      --warning-bg: #fffbeb;
+      --warning-border: #fde68a;
+      --warning-text: #92400e;
+      --warning-icon: #d97706;
+      --on-warning: #ffffff;
+      --track: #e5e3de;
+      --grid-line: #e9e7e2;
+      --zero-line: #c7c3bb;
+      --tick: #78716c;
+      --plot-bg: #fcfbf9;
+      --shadow: 0 1px 2px rgba(24, 24, 27, 0.04), 0 8px 24px rgba(24, 24, 27, 0.04);
+      --shadow-sm: 0 1px 2px rgba(24, 24, 27, 0.06);
+      --radius: 16px;
+      --radius-sm: 12px;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      color-scheme: light;
+    }
+
+    body[data-theme='dark'] {
+      --bg: #09090b;
+      --surface: #111114;
+      --surface-2: #18181c;
+      --border: #27272a;
+      --border-strong: #3f3f46;
+      --text: #f4f4f5;
+      --heading: #f8fafc;
+      --text-soft: #d4d4d8;
+      --muted: #a1a1aa;
+      --accent: #60a5fa;
+      --accent-soft: rgba(96, 165, 250, 0.14);
+      --target: #fb923c;
+      --target-deep: #fdba74;
+      --target-soft: rgba(251, 146, 60, 0.14);
+      --target-border: rgba(251, 146, 60, 0.36);
+      --wave: #818cf8;
+      --wave-deep: #a5b4fc;
+      --wave-soft: rgba(129, 140, 248, 0.15);
+      --wave-border: rgba(129, 140, 248, 0.36);
+      --wave-btn: #4f46e5;
+      --wave-btn-hover: #6366f1;
+      --sum: #60a5fa;
+      --sum-deep: #93c5fd;
+      --sum-soft: rgba(96, 165, 250, 0.15);
+      --success: #34d399;
+      --success-bg: rgba(52, 211, 153, 0.12);
+      --success-border: rgba(52, 211, 153, 0.35);
+      --success-text: #a7f3d0;
+      --on-success: #052e16;
+      --alias: #f87171;
+      --alias-deep: #fecaca;
+      --alias-soft: rgba(248, 113, 113, 0.11);
+      --alias-border: rgba(248, 113, 113, 0.35);
+      --warning-bg: rgba(251, 191, 36, 0.11);
+      --warning-border: rgba(251, 191, 36, 0.32);
+      --warning-text: #fde68a;
+      --warning-icon: #fbbf24;
+      --on-warning: #09090b;
+      --track: #2b2b31;
+      --grid-line: #232328;
+      --zero-line: #52525b;
+      --tick: #a1a1aa;
+      --plot-bg: #141418;
+      --shadow: 0 2px 10px rgba(0, 0, 0, 0.42);
+      --shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.4);
+      color-scheme: dark;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html {
+      -webkit-text-size-adjust: 100%;
+      scroll-behavior: smooth;
+      scrollbar-gutter: stable;
+      overflow-x: clip;
+    }
+    html, body { max-width: 100%; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 15px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+    button, input, select { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    a { color: inherit; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+    .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+    /* ---------- Верхняя панель ---------- */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      min-width: 0;
+      padding: 9px 14px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: relative;
+      z-index: 30;
+      transition: background-color 0.3s ease, border-color 0.3s ease;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      text-decoration: none;
+    }
+    .brand-mark {
+      flex-shrink: 0;
+      width: 42px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      color: #ffffff;
+      font-family: var(--mono);
+      font-weight: 800;
+      font-size: 0.66rem;
+      display: grid;
+      place-items: center;
+      letter-spacing: -0.02em;
+    }
+    body[data-theme='dark'] .brand-mark { background: linear-gradient(135deg, #1d4ed8, #6d28d9); }
+    .brand-text { min-width: 0; }
+    .brand-title {
+      font-size: 0.98rem;
+      font-weight: 750;
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+      color: var(--heading);
+      white-space: nowrap;
+    }
+    .brand-sub {
+      margin: 2px 0 0;
+      font-size: 0.72rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 330px;
+    }
+    .top-nav {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      margin-inline: auto;
+      flex-shrink: 0;
+    }
+    .top-nav-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.76rem;
+      font-weight: 650;
+      padding: 6px 13px;
+      border-radius: 9px;
+      white-space: nowrap;
+      text-decoration: none;
+      transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .top-nav-link svg {
+      width: 15px;
+      height: 15px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      opacity: 0.85;
+      flex-shrink: 0;
+    }
+    .top-nav-link:hover { color: var(--text); }
+    .top-nav-link.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: var(--shadow-sm);
+    }
+    body[data-theme='dark'] .top-nav-link.active { background: #232327; color: #ffffff; }
+    .topbar-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .status-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 650;
+      background: var(--sum-soft);
+      color: var(--sum-deep);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      max-width: 220px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      font-size: 0.95rem;
+      transition: border-color 0.18s ease, background-color 0.3s ease;
+    }
+    .icon-btn:hover { border-color: var(--accent); }
+    body[data-theme='light'] .theme-icon-dark,
+    body[data-theme='dark'] .theme-icon-light { display: none; }
+
+    /* ---------- Навигация лаборатории Фурье ---------- */
+    .lab-nav {
+      position: sticky;
+      top: 0;
+      z-index: 25;
+      padding: 0 14px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      transition: background-color 0.3s ease, border-color 0.3s ease;
+    }
+    .lab-nav-inner {
+      max-width: 1032px;
+      margin: 0 auto;
+      display: flex;
+      gap: 2px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .lab-nav-inner::-webkit-scrollbar { display: none; }
+    .lab-nav-link {
+      flex: 1 0 auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 10px 10px;
+      border-bottom: 2px solid transparent;
+      text-decoration: none;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+    .lab-nav-link:hover { color: var(--text); }
+    .lab-nav-link.is-active { color: var(--accent); border-bottom-color: var(--accent); }
+    .nav-num {
+      font-family: var(--mono);
+      font-size: 0.67rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .lab-nav-link.is-active .nav-num { color: var(--accent); }
+    /* ---------- Каркас страницы ---------- */
+    .wrap {
+      width: 100%;
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 18px 16px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .page-head { padding: 4px 4px 0; }
+    .eyebrow {
+      margin: 0 0 6px;
+      font-size: 0.72rem;
+      font-weight: 750;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+    .page-head h1 {
+      margin: 0;
+      font-size: clamp(1.45rem, 3vw, 2.05rem);
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+      color: var(--heading);
+      text-wrap: balance;
+    }
+    .lead {
+      margin: 10px 0 0;
+      max-width: 900px;
+      color: var(--muted);
+      font-size: 0.93rem;
+      line-height: 1.6;
+    }
+    .lead b { color: var(--text-soft); }
+
+    .card {
+      min-width: 0;
+      padding: 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    /* ---------- Переключатель режима ---------- */
+    .mode-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 18px;
+    }
+    .mode-copy { min-width: 0; }
+    .mode-kicker {
+      display: block;
+      margin-bottom: 3px;
+      font-size: 0.69rem;
+      font-weight: 750;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    #modeHint { margin: 0; font-size: 0.86rem; line-height: 1.45; color: var(--text-soft); }
+    .mode-switch {
+      flex: 0 0 auto;
+      display: flex;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 13px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .mode-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 13px;
+      border-radius: 9px;
+      font-size: 0.83rem;
+      font-weight: 650;
+      line-height: 1.25;
+      text-align: left;
+      white-space: nowrap;
+      transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .mode-btn:hover { color: var(--text); }
+    .mode-btn.is-active {
+      background: var(--surface);
+      color: var(--heading);
+      border-color: var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+    .mode-sub { font-size: 0.71rem; font-weight: 500; color: var(--muted); }
+    .mode-btn.is-active .mode-sub { color: var(--wave-deep); font-weight: 650; }
+
+    /* ---------- Блоки ---------- */
+    .block-card { display: flex; flex-direction: column; gap: 14px; }
+    .block-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px 16px;
+      flex-wrap: wrap;
+    }
+    .block-title-group { display: flex; align-items: flex-start; gap: 11px; min-width: 0; }
+    .block-num {
+      flex: 0 0 auto;
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-family: var(--mono);
+      font-weight: 800;
+      font-size: 0.86rem;
+      border: 1px solid transparent;
+    }
+    .block-num.is-target { background: var(--target-soft); color: var(--target-deep); border-color: var(--target-border); }
+    .block-num.is-wave { background: var(--wave-soft); color: var(--wave-deep); border-color: var(--wave-border); }
+    .block-num.is-sum { background: var(--sum-soft); color: var(--sum-deep); border-color: rgba(37, 99, 235, 0.26); }
+    body[data-theme='dark'] .block-num.is-sum { border-color: rgba(96, 165, 250, 0.3); }
+    .block-head h2 {
+      margin: 0;
+      font-size: 1.03rem;
+      font-weight: 750;
+      line-height: 1.3;
+      letter-spacing: -0.01em;
+      color: var(--heading);
+    }
+    .block-sub { margin: 4px 0 0; font-size: 0.8rem; line-height: 1.45; color: var(--muted); max-width: 660px; }
+    .block-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 9px 13px;
+      font-size: 0.81rem;
+      font-weight: 650;
+      line-height: 1.2;
+      white-space: nowrap;
+      user-select: none;
+      transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, transform 0.12s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn:active { transform: translateY(0) scale(0.985); }
+    .btn-ghost { background: var(--surface-2); border-color: var(--border); color: var(--text-soft); }
+    .btn-ghost:hover { background: var(--surface); border-color: var(--border-strong); }
+    .btn-target { background: var(--target-soft); border-color: var(--target-border); color: var(--target-deep); }
+    .btn-target:hover { border-color: var(--target); }
+    .btn-primary-wave {
+      background: var(--wave-btn);
+      border-color: var(--wave-btn);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.22);
+    }
+    .btn-primary-wave:hover { background: var(--wave-btn-hover); border-color: var(--wave-btn-hover); }
+    /* ---------- Целевые точки ---------- */
+    .target-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .target-grid.is-n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .target-tile {
+      min-width: 0;
+      padding: 11px 12px 10px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface-2);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: border-color 0.18s ease, background-color 0.3s ease;
+    }
+    .target-tile:hover { border-color: var(--target-border); }
+    .target-tile-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .target-tile label {
+      font-size: 0.8rem;
+      font-weight: 650;
+      color: var(--text-soft);
+      white-space: nowrap;
+    }
+    .target-tile label code {
+      font-family: var(--mono);
+      font-size: 0.84em;
+      font-weight: 700;
+      color: var(--target-deep);
+    }
+    .num-input {
+      flex: 0 0 auto;
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--surface);
+      color: var(--heading);
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.3s ease;
+    }
+    .num-input:hover { border-color: var(--border-strong); }
+    .num-target { width: 72px; }
+    .num-weight { width: 88px; }
+    .num-target:focus {
+      outline: none;
+      border-color: var(--target);
+      box-shadow: 0 0 0 3px var(--target-soft);
+    }
+    .num-weight:focus {
+      outline: none;
+      border-color: var(--wave);
+      box-shadow: 0 0 0 3px var(--wave-soft);
+    }
+
+    /* ---------- Ползунки ---------- */
+    input[type='range'].range {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 24px;
+      margin: 0;
+      padding: 0;
+      background: transparent;
+      cursor: pointer;
+      --pct: 50%;
+      --fill: var(--wave);
+      --fill-soft: var(--wave-soft);
+    }
+    input[type='range'].range::-webkit-slider-runnable-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(to right, var(--fill) 0%, var(--fill) var(--pct), var(--track) var(--pct), var(--track) 100%);
+    }
+    input[type='range'].range::-moz-range-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--track);
+    }
+    input[type='range'].range::-moz-range-progress {
+      height: 8px;
+      border-radius: 999px;
+      background: var(--fill);
+    }
+    input[type='range'].range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      margin-top: -6px;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 3px solid var(--fill);
+      box-shadow: 0 1px 4px rgba(24, 24, 27, 0.18);
+      transition: transform 0.15s ease, box-shadow 0.18s ease;
+    }
+    input[type='range'].range::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 3px solid var(--fill);
+      box-shadow: 0 1px 4px rgba(24, 24, 27, 0.18);
+    }
+    input[type='range'].range:hover::-webkit-slider-thumb,
+    input[type='range'].range:active::-webkit-slider-thumb {
+      transform: scale(1.12);
+      box-shadow: 0 2px 6px rgba(24, 24, 27, 0.22), 0 0 0 5px var(--fill-soft);
+    }
+    input[type='range'].range:focus-visible { outline: none; }
+    input[type='range'].range:focus-visible::-webkit-slider-thumb {
+      box-shadow: 0 0 0 5px var(--fill-soft), 0 0 0 7px var(--fill);
+    }
+    input[type='range'].range:focus-visible::-moz-range-thumb {
+      box-shadow: 0 0 0 5px var(--fill-soft), 0 0 0 7px var(--fill);
+    }
+    input[type='range'].range.range-target { --fill: var(--target); --fill-soft: var(--target-soft); }
+    input[type='range'].range.range-wave { --fill: var(--wave); --fill-soft: var(--wave-soft); }
+    /* ---------- Карточки волн ---------- */
+    .wave-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      align-items: start;
+    }
+    .wave-card {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      padding: 14px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--surface-2);
+      transition: border-color 0.2s ease, background-color 0.3s ease;
+    }
+    .wave-card:hover { border-color: var(--wave-border); }
+    .wave-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .wave-title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .wave-index {
+      font-size: 0.68rem;
+      font-weight: 750;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--wave-deep);
+    }
+    .wave-title h3 {
+      margin: 0;
+      font-size: 0.96rem;
+      font-weight: 750;
+      line-height: 1.25;
+      color: var(--heading);
+    }
+    .pattern-pill {
+      flex: 0 0 auto;
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      font-weight: 650;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--wave-deep);
+      white-space: nowrap;
+    }
+    .wave-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.77rem; color: var(--muted); }
+    .wave-meta code {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--text-soft);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+    .wave-slider-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 2px;
+    }
+    .wave-slider-row label { font-size: 0.8rem; font-weight: 650; color: var(--text-soft); white-space: nowrap; }
+    .wave-slider-row label .mono { color: var(--wave-deep); }
+    .wave-plot {
+      width: 100%;
+      min-width: 0;
+      border-radius: 10px;
+      background: var(--plot-bg);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      line-height: 0;
+    }
+    .wave-plot svg { display: block; width: 100%; height: auto; }
+    .wave-legend {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: -2px;
+      font-size: 0.71rem;
+      color: var(--muted);
+    }
+    .legend-line { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+    .legend-line i {
+      display: inline-block;
+      width: 18px;
+      height: 0;
+      border-top: 2px dashed var(--wave);
+      opacity: 0.8;
+    }
+    .legend-line.is-bars i {
+      width: 6px;
+      height: 12px;
+      border: none;
+      border-radius: 3px;
+      background: var(--wave);
+      opacity: 0.35;
+    }
+    .legend-line.is-alias i { border-top-color: var(--alias); opacity: 1; }
+    .wave-contrib { font-size: 0.82rem; font-weight: 600; color: var(--text-soft); }
+    .wave-contrib .mono { font-weight: 750; color: var(--wave-deep); font-size: 0.92em; }
+    .alias-note {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-top: 2px;
+      padding: 10px 12px;
+      border: 1px solid var(--alias-border);
+      border-radius: 11px;
+      background: var(--alias-soft);
+      color: var(--alias-deep);
+      font-size: 0.8rem;
+      line-height: 1.5;
+    }
+    .alias-note p { margin: 0; }
+    .alias-note strong { font-weight: 750; }
+    .alias-formulas { display: flex; flex-wrap: wrap; gap: 6px 8px; }
+    .alias-formulas code {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--surface);
+      border: 1px solid var(--alias-border);
+      color: var(--alias-deep);
+      white-space: nowrap;
+    }
+    .dft-details { padding-top: 12px; border-top: 1px dashed var(--border-strong); }
+    .dft-details summary {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      list-style: none;
+      user-select: none;
+      font-size: 0.79rem;
+      font-weight: 650;
+      color: var(--muted);
+    }
+    .dft-details summary::-webkit-details-marker { display: none; }
+    .dft-details summary::before {
+      content: '+';
+      width: 18px;
+      height: 18px;
+      border-radius: 6px;
+      display: inline-grid;
+      place-items: center;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      line-height: 1;
+      color: var(--wave-deep);
+    }
+    .dft-details[open] summary::before { content: '−'; }
+    .dft-details summary:hover { color: var(--text); }
+    .dft-formula-list { display: flex; flex-wrap: wrap; gap: 7px 9px; margin-top: 10px; }
+    .dft-formula-list code {
+      font-family: var(--mono);
+      font-size: 0.77rem;
+      padding: 5px 9px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-soft);
+      white-space: nowrap;
+    }
+    /* ---------- Результат ---------- */
+    .chart-legend {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding-top: 4px;
+      font-size: 0.77rem;
+      font-weight: 600;
+      color: var(--text-soft);
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .leg-ring {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2.5px solid var(--target);
+    }
+    .leg-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      margin: 0 2px;
+      border-radius: 50%;
+      background: var(--sum);
+      box-shadow: 0 0 0 3px var(--sum-soft);
+    }
+    .main-plot {
+      width: 100%;
+      min-width: 0;
+      border-radius: 13px;
+      background: var(--plot-bg);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      line-height: 0;
+    }
+    .main-plot svg { display: block; width: 100%; height: auto; }
+    .formula-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+      padding: 11px 13px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface-2);
+    }
+    .formula-label {
+      font-size: 0.67rem;
+      font-weight: 750;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .formula-line {
+      display: block;
+      font-family: var(--mono);
+      font-size: clamp(0.78rem, 1.5vw, 0.88rem);
+      line-height: 1.7;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+    }
+    .formula-line .f-wave { color: var(--wave-deep); font-weight: 650; white-space: nowrap; }
+    .formula-line .f-sum { color: var(--sum-deep); font-weight: 750; white-space: nowrap; }
+    .formula-line .f-target { color: var(--target-deep); font-weight: 650; white-space: nowrap; }
+    .formula-line .f-op { color: var(--muted); }
+    .status-banner {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 11px 13px;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      font-size: 0.86rem;
+      font-weight: 650;
+      line-height: 1.45;
+      transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+    }
+    .status-banner::before {
+      content: '';
+      flex: 0 0 auto;
+      width: 21px;
+      height: 21px;
+      margin-top: 1px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 0.76rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+    .status-banner.is-success { background: var(--success-bg); border-color: var(--success-border); color: var(--success-text); }
+    .status-banner.is-success::before { content: '✓'; background: var(--success); color: var(--on-success); }
+    .status-banner.is-pending { background: var(--warning-bg); border-color: var(--warning-border); color: var(--warning-text); }
+    .status-banner.is-pending::before { content: '!'; background: var(--warning-icon); color: var(--on-warning); }
+    .alias-toggle {
+      padding: 11px 13px;
+      border: 1px dashed var(--border-strong);
+      border-radius: 12px;
+      background: var(--surface-2);
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+    .alias-toggle.is-active { border-style: solid; border-color: var(--alias-border); background: var(--alias-soft); }
+    .check-alias { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+    .check-alias input[type='checkbox'] {
+      flex: 0 0 auto;
+      width: 19px;
+      height: 19px;
+      margin: 1px 0 0;
+      accent-color: var(--alias);
+      cursor: pointer;
+    }
+    .check-text { display: flex; flex-direction: column; gap: 2px; }
+    .check-text strong { font-size: 0.83rem; font-weight: 700; color: var(--text); }
+    .alias-toggle.is-active .check-text strong { color: var(--alias-deep); }
+    .check-text small { font-size: 0.75rem; line-height: 1.4; color: var(--muted); }
+    /* ---------- SVG-графики ---------- */
+    .g-grid { stroke: var(--grid-line); stroke-width: 1; }
+    .g-zero { stroke: var(--zero-line); stroke-width: 1.6; }
+    .g-axis { stroke: var(--zero-line); stroke-width: 1.1; }
+    .g-vguide { stroke: var(--grid-line); stroke-width: 1; stroke-dasharray: 2 5; }
+    .g-tick { fill: var(--tick); font-family: var(--mono); font-weight: 600; }
+    .g-axis-title { fill: var(--muted); font-family: var(--sans); font-weight: 650; }
+    .wave-bar { stroke: var(--wave); opacity: 0.25; }
+    .wave-curve { fill: none; stroke: var(--wave); stroke-width: 1.8; stroke-dasharray: 4 4; stroke-linecap: round; opacity: 0.82; }
+    .wave-dot { fill: var(--wave); stroke: var(--surface); stroke-width: 1.6; }
+    .wave-point-label { fill: var(--text); font-family: var(--mono); font-weight: 750; }
+    .alias-curve { fill: none; stroke: var(--alias); stroke-width: 2.2; stroke-dasharray: 6 4; stroke-linecap: round; }
+    .alias-ring { fill: none; stroke: var(--alias); stroke-width: 1.5; opacity: 0.9; }
+    .g-sum-bar { stroke: var(--sum); opacity: 0.27; }
+    .g-sum-dot { fill: var(--sum); stroke: var(--surface); stroke-width: 1.8; }
+    .g-target-ring { fill: none; stroke: var(--target); }
+    .g-point-label { font-family: var(--mono); font-weight: 750; paint-order: stroke; stroke: var(--plot-bg); stroke-width: 3.5px; stroke-linejoin: round; }
+    .g-target-label { fill: var(--target-deep); }
+    .g-sum-label { fill: var(--sum-deep); }
+
+    /* ---------- Адаптивность ---------- */
+    @media (min-width: 601px) and (max-width: 1280px) {
+      .topbar { flex-wrap: wrap; row-gap: 7px; }
+      .topbar-actions { order: 2; margin-left: auto; }
+      .top-nav {
+        order: 3;
+        flex: 1 0 100%;
+        display: flex;
+        justify-content: center;
+        margin-inline: 0;
+        padding: 3px 4px;
+      }
+      .top-nav-link {
+        flex: 1 1 auto;
+        justify-content: center;
+        padding: 6px 10px;
+        font-size: 0.75rem;
+      }
+    }
+    @media (min-width: 601px) and (max-width: 700px) {
+      .topbar { column-gap: 8px; }
+      .top-nav-link { padding: 6px 6px; font-size: 0.72rem; gap: 4px; }
+    }
+    @media (max-width: 600px) {
+      .topbar { flex-wrap: wrap; row-gap: 7px; }
+      .topbar-actions { order: 2; margin-left: auto; }
+      .top-nav {
+        order: 3;
+        flex: 1 0 100%;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 2px;
+        margin-inline: 0;
+        padding: 3px;
+      }
+      .top-nav-link { justify-content: center; padding: 6px 4px; font-size: 0.72rem; gap: 4px; }
+    }
+    @media (max-width: 420px) {
+      .top-nav { gap: 0; padding: 2px; }
+      .top-nav-link { padding: 6px 3px; font-size: 0.68rem; gap: 0; }
+      .top-nav-link svg { display: none; }
+    }
+    @media (max-width: 820px) {
+      .target-grid.is-n4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 760px) {
+      .mode-bar { flex-direction: column; align-items: stretch; gap: 12px; padding: 14px; }
+      .mode-switch { width: 100%; }
+      .mode-btn { flex: 1 1 0; min-width: 0; white-space: normal; }
+      .block-actions { width: 100%; }
+      .block-actions .btn { flex: 1 1 auto; }
+    }
+    @media (max-width: 700px) {
+      .wave-grid { grid-template-columns: minmax(0, 1fr); }
+      .card { padding: 15px; }
+      .wrap { padding: 14px 12px 40px; gap: 13px; }
+      .block-head h2 { font-size: 0.98rem; }
+    }
+    @media (max-width: 560px) {
+      .status-pill { display: none; }
+      .brand-sub { max-width: 190px; }
+      .lab-nav { padding: 0 6px; }
+      .lab-nav-link { flex: 0 0 auto; padding: 10px 9px; font-size: 0.75rem; }
+    }
+    @media (max-width: 520px) {
+      .target-grid, .target-grid.is-n4 { grid-template-columns: minmax(0, 1fr); }
+      .lab-nav-link { padding: 10px 8px; font-size: 0.73rem; }
+      .block-title-group { gap: 9px; }
+      .block-num { width: 27px; height: 27px; border-radius: 9px; font-size: 0.8rem; }
+      .block-actions { flex-direction: column; align-items: stretch; }
+      .block-actions .btn { width: 100%; padding: 10px 12px; }
+      .formula-line { font-size: 0.77rem; }
+      .status-banner { font-size: 0.82rem; }
+    }
+    @media (max-width: 400px) {
+      .brand-sub { display: none; }
+      .brand { gap: 8px; }
+      .topbar { padding: 8px 10px; }
+      .card { padding: 13px; }
+      .wrap { padding: 12px 10px 36px; }
+      .mode-switch { flex-direction: column; }
+      .mode-btn { width: 100%; flex-direction: row; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+      }
+    }
+  </style>
+</head>
+<body data-theme="light">
+  <script>
+    (function () {
+      try {
+        var savedTheme = localStorage.getItem('la_theme_v1');
+        if (savedTheme === 'dark' || savedTheme === 'light') {
+          document.body.setAttribute('data-theme', savedTheme);
+        }
+      } catch (e) {}
+    })();
+  </script>
+
+  <header class="topbar">
+    <a class="brand" href="fourier.html" aria-label="Конструктор ДПФ — к лаборатории Фурье">
+      <div class="brand-mark" aria-hidden="true">ДПФ</div>
+      <div class="brand-text">
+        <div class="brand-title">Конструктор ДПФ</div>
+        <p class="brand-sub">Преобразование Фурье · N точек = N волн</p>
+      </div>
+    </a>
+
+    <nav class="top-nav" aria-label="Разделы сайта">
+      <a class="top-nav-link" href="index.html" title="Все опыты · линейная алгебра">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M2 14V2M2 14h12" />
+          <path d="M5 11l3.2-3.8 2.6 2.1L13.5 5" />
+        </svg>
+        Линейная алгебра
+      </a>
+      <a class="top-nav-link" href="index.html#apps" title="Практические приложения">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <rect x="2" y="3" width="12" height="10" rx="2" />
+          <circle cx="6" cy="6.5" r="1.1" />
+          <path d="M3 11l3.2-2.8 2.4 2 2-1.6L13 11" />
+        </svg>
+        Приложения
+      </a>
+      <a class="top-nav-link active" href="fourier.html" aria-current="page" title="Опыты Фурье">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M1.5 8c1.4-4 2.8-4 4.2 0s2.8 4 4.2 0 2.8-4 4.2 0" />
+        </svg>
+        Фурье
+      </a>
+      <a class="top-nav-link" href="sound.html" title="Звук и комплексные числа">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M2 9V7M5 12V4M8 13.5V2.5M11 11V5M14 9V7" />
+        </svg>
+        Звук
+      </a>
+      <a class="top-nav-link" href="tones.html" title="Тоны, полутоны, гармоники и тембр">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M1.5 8h1.2l1-3.2 2 6.4 2-8.4 2 7.2 1.4-4 1 2h2.4" />
+        </svg>
+        Тоны и тембр
+      </a>
+      <a class="top-nav-link" href="bridge.html" title="Мосты: как напряжение распределяется по конструкции">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M1.5 11c2.5-6 4.5-6 7 0s4.5 6 6 0M1.5 11h13M4 11V6M8 11V4M12 11V6" />
+        </svg>
+        Мосты
+      </a>
+    </nav>
+
+    <div class="topbar-actions">
+      <div class="status-pill" id="topStatus" title="Текущий режим и максимальная ошибка">N = 2 · ошибка = 0</div>
+      <button id="theme-toggle" class="icon-btn" type="button" aria-label="Включить тёмную тему" title="Тёмная тема">
+        <span class="theme-icon-light" aria-hidden="true">☀️</span>
+        <span class="theme-icon-dark" aria-hidden="true">🌙</span>
+      </button>
+    </div>
+  </header>
+
+  <nav class="lab-nav" aria-label="Разделы лаборатории Фурье">
+    <div class="lab-nav-inner" id="labNavInner">
+      <a class="lab-nav-link" href="fourier.html"><span class="nav-num">01</span> Собрать</a>
+      <a class="lab-nav-link" href="fourier-analyze.html"><span class="nav-num">02</span> Частоты</a>
+      <a class="lab-nav-link" href="fourier-filter.html"><span class="nav-num">03</span> Очистить</a>
+      <a class="lab-nav-link" href="fourier-cheatsheet.html"><span class="nav-num">04</span> Формулы</a>
+      <a class="lab-nav-link" href="fourier-quiz.html"><span class="nav-num">05</span> Тест</a>
+      <a class="lab-nav-link" href="fourier-nkn.html"><span class="nav-num">06</span> N · n · k</a>
+      <a class="lab-nav-link" href="fourier-nyquist.html"><span class="nav-num">07</span> Найквист</a>
+      <a class="lab-nav-link is-active" href="fourier-constructor.html" aria-current="page"><span class="nav-num">08</span> Конструктор ДПФ</a>
+    </div>
+  </nav>
+
+  <main class="wrap">
+    <header class="page-head">
+      <p class="eyebrow">ЦОС · Дискретное преобразование Фурье</p>
+      <h1>Собери сигнал из N базовых волн</h1>
+      <p class="lead">Любой дискретный сигнал из <b>N</b> точек раскладывается ровно на <b>N</b> базовых волн — без потерь и без остатка. Меняйте цель и веса волн вручную или нажмите «Собрать автоматически (ДПФ)», чтобы увидеть точное разложение.</p>
+    </header>
+
+    <section class="card mode-bar" aria-label="Режим работы">
+      <div class="mode-copy">
+        <span class="mode-kicker">Режим работы</span>
+        <p id="modeHint">2 точки, 2 базовые волны: ровная линия и зигзаг. Пример [7, 3] сразу собран весами w₀ = 5 и w₁ = 2.</p>
+      </div>
+      <div class="mode-switch" role="group" aria-label="Выберите режим">
+        <button type="button" class="mode-btn is-active" data-mode="2" aria-pressed="true">2 точки <span class="mode-sub">(Пример [7, 3])</span></button>
+        <button type="button" class="mode-btn" data-mode="4" aria-pressed="false">4 точки <span class="mode-sub">(Волны со сдвигом)</span></button>
+      </div>
+    </section>
+
+    <section class="card block-card" aria-labelledby="targetTitle">
+      <div class="block-head">
+        <div class="block-title-group">
+          <span class="block-num is-target" aria-hidden="true">1</span>
+          <div>
+            <h2 id="targetTitle">Цель (Исходные точки сигнала)</h2>
+            <p class="block-sub">Значения от −10 до +10 с шагом 0.5. «Случайный сигнал» меняет только цель — веса остаются, чтобы вы могли подобрать их вручную.</p>
+          </div>
+        </div>
+        <div class="block-actions" role="group" aria-label="Пресеты цели">
+          <button type="button" class="btn btn-target" id="btnPreset">Пример [7, 3]</button>
+          <button type="button" class="btn btn-ghost" id="btnRandom">Случайный сигнал</button>
+        </div>
+      </div>
+      <div class="target-grid" id="targetGrid" aria-label="Целевые значения точек сигнала"></div>
+    </section>
+    <section class="card block-card" aria-labelledby="wavesTitle">
+      <div class="block-head">
+        <div class="block-title-group">
+          <span class="block-num is-wave" aria-hidden="true">2</span>
+          <div>
+            <h2 id="wavesTitle">Конструктор из волн (Ползунки ДПФ)</h2>
+            <p class="block-sub">Каждая карточка — одна базовая волна. Меняйте вес <span class="mono">w</span> — сумма в блоке 3 пересчитается мгновенно.</p>
+          </div>
+        </div>
+        <div class="block-actions" role="group" aria-label="Действия с весами">
+          <button type="button" class="btn btn-primary-wave" id="btnAuto">Собрать автоматически (ДПФ)</button>
+          <button type="button" class="btn btn-ghost" id="btnZero">Сбросить веса в 0</button>
+        </div>
+      </div>
+      <div class="wave-grid" id="waveGrid"></div>
+      <details class="dft-details" id="dftDetails">
+        <summary id="dftSummary">Формулы авто-подбора (ДПФ) для N = 2</summary>
+        <div class="dft-formula-list" id="dftFormulas"></div>
+      </details>
+    </section>
+
+    <section class="card block-card result-card" aria-labelledby="resultTitle">
+      <div class="block-head">
+        <div class="block-title-group">
+          <span class="block-num is-sum" aria-hidden="true">3</span>
+          <div>
+            <h2 id="resultTitle">Результат сборки (Сумма деталей)</h2>
+            <p class="block-sub">Синяя точка внутри оранжевого кружка — значит, сумма волн попала точно в цель.</p>
+          </div>
+        </div>
+        <div class="chart-legend" aria-label="Обозначения на главном графике">
+          <span class="legend-item"><i class="leg-ring" aria-hidden="true"></i>Цель</span>
+          <span class="legend-item"><i class="leg-dot" aria-hidden="true"></i>Сумма волн</span>
+        </div>
+      </div>
+      <div class="main-plot" id="mainPlot" role="img" aria-label="График суммы волн и целевых точек"></div>
+      <div class="formula-panel">
+        <span class="formula-label">Формула сложения</span>
+        <code class="formula-line" id="sumFormula"></code>
+      </div>
+      <div class="status-banner is-success" id="statusBanner" role="status" aria-live="polite">
+        <span id="statusText">Идеально совпало! Ошибка = 0. Сигнал собран без потерь</span>
+      </div>
+      <div class="alias-toggle" id="aliasToggleRow">
+        <label class="check-alias" for="aliasToggle">
+          <input type="checkbox" id="aliasToggle">
+          <span class="check-text">
+            <strong>Показать эффект колеса (лишняя сверхбыстрая волна)</strong>
+            <small id="aliasToggleHint">Красный пунктир y_alias(x) = w₁·cos(3πx) появится на карточке «Волна 2» выше.</small>
+          </span>
+        </label>
+      </div>
+    </section>
+  </main>
+  <script>
+  (function () {
+    'use strict';
+
+    const THEME_KEY = 'la_theme_v1';
+
+    // ================= Математика и описание волн =================
+    const WEIGHT_SYMBOLS = ['w₀', 'w₁', 'w₂', 'w₃'];
+
+    const WAVES = {
+      2: [
+        {
+          name: 'Ровная линия',
+          pattern: [1, 1],
+          curve: function (x) { return 1; },
+          curveLabel: '1',
+          formula: 'y(x) = w₀ · 1'
+        },
+        {
+          name: 'Зигзаг',
+          pattern: [1, -1],
+          curve: function (x) { return Math.cos(Math.PI * x); },
+          alias: function (x) { return Math.cos(3 * Math.PI * x); },
+          curveLabel: 'cos(πx)',
+          aliasLabel: 'cos(3πx)',
+          formula: 'y(x) = w₁ · cos(πx)'
+        }
+      ],
+      4: [
+        {
+          name: 'Ровная линия',
+          pattern: [1, 1, 1, 1],
+          curve: function (x) { return 1; },
+          curveLabel: '1',
+          formula: 'y(x) = w₀ · 1'
+        },
+        {
+          name: 'Волна (косинус)',
+          pattern: [1, 0, -1, 0],
+          curve: function (x) { return Math.cos((Math.PI / 2) * x); },
+          alias: function (x) { return Math.cos((5 * Math.PI / 2) * x); },
+          curveLabel: 'cos((π/2)·x)',
+          aliasLabel: 'cos((5π/2)·x)',
+          formula: 'y(x) = w₁ · cos((π/2)·x)'
+        },
+        {
+          name: 'Волна со сдвигом (синус)',
+          pattern: [0, 1, 0, -1],
+          curve: function (x) { return Math.sin((Math.PI / 2) * x); },
+          formula: 'y(x) = w₂ · sin((π/2)·x)'
+        },
+        {
+          name: 'Быстрый зигзаг',
+          pattern: [1, -1, 1, -1],
+          curve: function (x) { return Math.cos(Math.PI * x); },
+          formula: 'y(x) = w₃ · cos(πx)'
+        }
+      ]
+    };
+
+    const DEFAULT_TARGETS = {
+      2: [7, 3],
+      4: [6, 2, -2, 4]
+    };
+
+    const MODE_HINTS = {
+      2: '2 точки, 2 базовые волны: ровная линия и зигзаг. Пример [7, 3] сразу собран весами w₀ = 5 и w₁ = 2.',
+      4: '4 точки, 4 базовые волны: ровная линия, косинус, синус со сдвигом и быстрый зигзаг. Стартовые веса сразу вычислены по ДПФ: w₀ = 2.5, w₁ = 4, w₂ = -1, w₃ = -0.5.'
+    };
+
+    const FORMULAS = {
+      2: [
+        'w₀ = (t₀ + t₁) / 2',
+        'w₁ = (t₀ − t₁) / 2'
+      ],
+      4: [
+        'w₀ = (t₀ + t₁ + t₂ + t₃) / 4',
+        'w₁ = (t₀ − t₂) / 2',
+        'w₂ = (t₁ − t₃) / 2',
+        'w₃ = (t₀ − t₁ + t₂ − t₃) / 4'
+      ]
+    };
+
+    function clamp(v, min, max) {
+      return Math.min(max, Math.max(min, v));
+    }
+
+    function fmt(v) {
+      const n = Math.round(Number(v) * 1000) / 1000;
+      if (!isFinite(n) || Math.abs(n) < 1e-9) return '0';
+      return String(Object.is(n, -0) ? 0 : n);
+    }
+
+    function fmtArray(arr) {
+      return '[' + arr.map(fmt).join(', ') + ']';
+    }
+
+    function snapTargetValue(v) {
+      if (!isFinite(v)) return 0;
+      return clamp(Math.round(v * 2) / 2, -10, 10);
+    }
+
+    function normWeightValue(v) {
+      if (!isFinite(v)) return 0;
+      return clamp(Math.round(v * 1000) / 1000, -10, 10);
+    }
+
+    // Точные формулы авто-подбора (ДПФ) из условия
+    function computeDFT(n, t) {
+      if (n === 2) {
+        const t0 = t[0], t1 = t[1];
+        return [(t0 + t1) / 2, (t0 - t1) / 2];
+      }
+      const t0 = t[0], t1 = t[1], t2 = t[2], t3 = t[3];
+      return [
+        (t0 + t1 + t2 + t3) / 4,
+        (t0 - t2) / 2,
+        (t1 - t3) / 2,
+        (t0 - t1 + t2 - t3) / 4
+      ];
+    }
+
+    // ================= Состояние =================
+    let N = 2;
+    let target = DEFAULT_TARGETS[2].slice();
+    let weights = computeDFT(2, target);
+    let showAlias = false;
+
+    function getContribs() {
+      return WAVES[N].map(function (wave, i) {
+        return wave.pattern.map(function (p) { return weights[i] * p; });
+      });
+    }
+
+    function getSum(contribs) {
+      return target.map(function (_, j) {
+        let acc = 0;
+        for (let i = 0; i < contribs.length; i++) acc += contribs[i][j];
+        return acc;
+      });
+    }
+
+    function recalc() {
+      const contribs = getContribs();
+      const sum = getSum(contribs);
+      let error = 0;
+      for (let j = 0; j < N; j++) {
+        error = Math.max(error, Math.abs(sum[j] - target[j]));
+      }
+      return { contribs: contribs, sum: sum, error: error, ok: error < 0.01 };
+    }
+
+    // ================= Ссылки на DOM =================
+    const $ = function (id) { return document.getElementById(id); };
+    const els = {
+      themeToggle: $('theme-toggle'),
+      themeMeta: document.querySelector('meta[name="theme-color"]'),
+      topStatus: $('topStatus'),
+      modeHint: $('modeHint'),
+      modeBtns: Array.prototype.slice.call(document.querySelectorAll('.mode-btn')),
+      targetGrid: $('targetGrid'),
+      waveGrid: $('waveGrid'),
+      btnPreset: $('btnPreset'),
+      btnRandom: $('btnRandom'),
+      btnAuto: $('btnAuto'),
+      btnZero: $('btnZero'),
+      mainPlot: $('mainPlot'),
+      sumFormula: $('sumFormula'),
+      statusBanner: $('statusBanner'),
+      statusText: $('statusText'),
+      aliasToggleRow: $('aliasToggleRow'),
+      aliasToggle: $('aliasToggle'),
+      aliasToggleHint: $('aliasToggleHint'),
+      dftSummary: $('dftSummary'),
+      dftFormulas: $('dftFormulas'),
+      labNavInner: $('labNavInner')
+    };
+    // ================= Контролы: цель и веса =================
+    function setRangeFill(el, value, min, max) {
+      if (!el) return;
+      const pct = clamp((value - min) / (max - min), 0, 1) * 100;
+      el.style.setProperty('--pct', pct.toFixed(2) + '%');
+    }
+
+    function buildTargetGrid() {
+      els.targetGrid.classList.toggle('is-n4', N === 4);
+      const html = target.map(function (v, i) {
+        return (
+          '<div class="target-tile">' +
+            '<div class="target-tile-head">' +
+              '<label for="targetRange-' + i + '">Точка <code>x = ' + i + '</code></label>' +
+              '<input class="num-input num-target" id="targetNum-' + i + '" data-target-num="' + i + '" type="number" min="-10" max="10" step="0.5" value="' + fmt(v) + '" inputmode="decimal" aria-label="Целевое значение точки ' + i + '">' +
+            '</div>' +
+            '<input class="range range-target" id="targetRange-' + i + '" data-target-range="' + i + '" type="range" min="-10" max="10" step="0.5" value="' + v + '" aria-label="Цель, точка ' + i + '">' +
+          '</div>'
+        );
+      }).join('');
+      els.targetGrid.innerHTML = html;
+      syncTargetFills();
+    }
+
+    function buildWaveControls() {
+      const waves = WAVES[N];
+      const html = waves.map(function (wave, i) {
+        const w = weights[i];
+        const aliasBlock = i === 1
+          ? '<div class="alias-note" id="aliasNote"' + (showAlias ? '' : ' hidden') + '></div>'
+          : '';
+        return (
+          '<article class="wave-card" data-wave-card="' + i + '">' +
+            '<div class="wave-head">' +
+              '<div class="wave-title">' +
+                '<span class="wave-index">Волна ' + (i + 1) + '</span>' +
+                '<h3>' + wave.name + '</h3>' +
+              '</div>' +
+              '<span class="pattern-pill" title="Базовый шаблон">' + fmtArray(wave.pattern) + '</span>' +
+            '</div>' +
+            '<div class="wave-meta"><code>' + wave.formula + '</code></div>' +
+            '<div class="wave-slider-row">' +
+              '<label for="weightRange-' + i + '">Вес <span class="mono">' + WEIGHT_SYMBOLS[i] + '</span></label>' +
+              '<input class="num-input num-weight" id="weightNum-' + i + '" data-weight-num="' + i + '" type="number" min="-10" max="10" step="0.25" value="' + fmt(w) + '" inputmode="decimal" aria-label="Вес волны ' + (i + 1) + ' — ' + wave.name + '">' +
+            '</div>' +
+            '<input class="range range-wave" id="weightRange-' + i + '" data-weight-range="' + i + '" type="range" min="-10" max="10" step="0.25" value="' + w + '" aria-label="Вес волны ' + (i + 1) + ' — ' + wave.name + '">' +
+            '<div class="wave-plot" id="wavePlot-' + i + '" role="img" aria-label="График волны ' + (i + 1) + ': ' + wave.name + '"></div>' +
+            '<div class="wave-legend" id="waveLegend-' + i + '" aria-hidden="true"></div>' +
+            '<div class="wave-contrib" id="waveContrib-' + i + '"></div>' +
+            aliasBlock +
+          '</article>'
+        );
+      }).join('');
+      els.waveGrid.innerHTML = html;
+      syncWeightFills();
+    }
+
+    function syncTargetFills() {
+      const ranges = els.targetGrid.querySelectorAll('[data-target-range]');
+      ranges.forEach(function (el) {
+        const i = Number(el.dataset.targetRange);
+        setRangeFill(el, target[i], -10, 10);
+      });
+    }
+
+    function syncWeightFills() {
+      const ranges = els.waveGrid.querySelectorAll('[data-weight-range]');
+      ranges.forEach(function (el) {
+        const i = Number(el.dataset.weightRange);
+        setRangeFill(el, weights[i], -10, 10);
+      });
+    }
+
+    function syncAllTargetControls() {
+      const ranges = els.targetGrid.querySelectorAll('[data-target-range]');
+      ranges.forEach(function (el) {
+        const i = Number(el.dataset.targetRange);
+        el.value = String(target[i]);
+        setRangeFill(el, target[i], -10, 10);
+      });
+      const nums = els.targetGrid.querySelectorAll('[data-target-num]');
+      nums.forEach(function (el) {
+        const i = Number(el.dataset.targetNum);
+        el.value = fmt(target[i]);
+      });
+    }
+
+    function syncAllWeightControls() {
+      const ranges = els.waveGrid.querySelectorAll('[data-weight-range]');
+      ranges.forEach(function (el) {
+        const i = Number(el.dataset.weightRange);
+        el.value = String(weights[i]);
+        setRangeFill(el, weights[i], -10, 10);
+      });
+      const nums = els.waveGrid.querySelectorAll('[data-weight-num]');
+      nums.forEach(function (el) {
+        const i = Number(el.dataset.weightNum);
+        el.value = fmt(weights[i]);
+      });
+    }
+
+    function syncOneWeightControl(i, syncNumber) {
+      const range = $('weightRange-' + i);
+      const num = $('weightNum-' + i);
+      if (range) {
+        range.value = String(weights[i]);
+        setRangeFill(range, weights[i], -10, 10);
+      }
+      if (syncNumber && num) num.value = fmt(weights[i]);
+    }
+
+    function syncOneTargetControl(i, syncNumber) {
+      const range = $('targetRange-' + i);
+      const num = $('targetNum-' + i);
+      if (range) {
+        range.value = String(target[i]);
+        setRangeFill(range, target[i], -10, 10);
+      }
+      if (syncNumber && num) num.value = fmt(target[i]);
+    }
+    // ================= SVG: мини-графики волн =================
+    function buildWaveLegend(i) {
+      const isAlias = i === 1 && showAlias;
+      let html =
+        '<span class="legend-line"><i></i>непрерывная волна</span>' +
+        '<span class="legend-line is-bars"><i></i>значения в точках</span>';
+      if (isAlias) html += '<span class="legend-line is-alias"><i></i>волна-двойник</span>';
+      return html;
+    }
+
+    function updateAliasNote() {
+      const note = $('aliasNote');
+      if (!note) return;
+      const wave = WAVES[N][1];
+      const w = weights[1];
+      note.innerHTML =
+        '<p><strong>Эффект колеса.</strong> Эта волна быстрее в несколько раз, но на наших редких точках даёт абсолютно те же значения. Поэтому лишние волны не нужны!</p>' +
+        '<div class="alias-formulas">' +
+          '<code>y(x) = ' + fmt(w) + ' · ' + wave.curveLabel + '</code>' +
+          '<code>y_alias(x) = ' + fmt(w) + ' · ' + wave.aliasLabel + '</code>' +
+        '</div>';
+      note.hidden = !showAlias;
+    }
+
+    function buildWaveSvg(i) {
+      const host = $('wavePlot-' + i);
+      if (!host) return '';
+      const wave = WAVES[N][i];
+      const w = weights[i];
+      const vals = wave.pattern.map(function (p) { return w * p; });
+      const W = Math.max(226, Math.round(host.clientWidth || 300));
+      const narrow = W < 268;
+      const H = 192;
+      const ml = narrow ? 26 : 28;
+      const mr = 10;
+      const mt = 16;
+      const mb = 36;
+      const pw = W - ml - mr;
+      const ph = H - mt - mb;
+      const plotR = ml + pw;
+      const plotB = mt + ph;
+      const xMin = -0.25;
+      const xMax = N - 0.75;
+      const X = function (x) { return ml + (x - xMin) / (xMax - xMin) * pw; };
+      const Y = function (v) { return mt + ((12 - v) / 24) * ph; };
+      const y0 = Y(0);
+      const labelFs = narrow ? 10.8 : 11.5;
+      const tickFs = narrow ? 9.5 : 10;
+      const out = [];
+      out.push('<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" aria-hidden="true" focusable="false">');
+
+      // Горизонтальная сетка и подписи ±12, 0
+      [12, 6, 0, -6, -12].forEach(function (v) {
+        const y = Y(v);
+        if (v === 0) return;
+        out.push('<line x1="' + ml + '" y1="' + y.toFixed(2) + '" x2="' + plotR + '" y2="' + y.toFixed(2) + '" class="g-grid"/>');
+        if (Math.abs(v) === 12) {
+          out.push('<text x="' + (ml - 6).toFixed(1) + '" y="' + (y + 3.4).toFixed(2) + '" text-anchor="end" class="g-tick" font-size="' + tickFs + '">' + v + '</text>');
+        }
+      });
+      out.push('<text x="' + (ml - 6).toFixed(1) + '" y="' + (y0 + 3.4).toFixed(2) + '" text-anchor="end" class="g-tick" font-size="' + tickFs + '">0</text>');
+
+      // Тонкая пунктирная непрерывная кривая: x от -0.2 до N - 0.8
+      const xStart = -0.2;
+      const xEnd = N - 0.8;
+      const curvePts = [];
+      const steps = 160;
+      for (let s = 0; s <= steps; s++) {
+        const x = xStart + (xEnd - xStart) * s / steps;
+        curvePts.push((s === 0 ? 'M' : 'L') + X(x).toFixed(2) + ' ' + Y(w * wave.curve(x)).toFixed(2));
+      }
+      out.push('<path d="' + curvePts.join(' ') + '" class="wave-curve"/>');
+
+      // Столбики от оси нуля
+      wave.pattern.forEach(function (p, j) {
+        const val = vals[j];
+        if (Math.abs(val) < 1e-9) return;
+        const x = X(j);
+        const y = Y(val);
+        out.push('<line x1="' + x.toFixed(2) + '" y1="' + y0.toFixed(2) + '" x2="' + x.toFixed(2) + '" y2="' + y.toFixed(2) + '" class="wave-bar" stroke-width="' + (N === 2 ? 9 : 8) + '" stroke-linecap="round"/>');
+      });
+
+      // Нулевая ось посередине
+      out.push('<line x1="' + ml + '" y1="' + y0.toFixed(2) + '" x2="' + plotR + '" y2="' + y0.toFixed(2) + '" class="g-zero"/>');
+
+      // Волна-двойник (эффект колеса) на карточке волны №2
+      const aliasOn = i === 1 && showAlias && typeof wave.alias === 'function';
+      if (aliasOn) {
+        const aliasPts = [];
+        const aSteps = 260;
+        for (let s = 0; s <= aSteps; s++) {
+          const x = xStart + (xEnd - xStart) * s / aSteps;
+          aliasPts.push((s === 0 ? 'M' : 'L') + X(x).toFixed(2) + ' ' + Y(w * wave.alias(x)).toFixed(2));
+        }
+        out.push('<path d="' + aliasPts.join(' ') + '" class="alias-curve"/>');
+      }
+
+      // Точки и красные кольца-двойники
+      wave.pattern.forEach(function (p, j) {
+        const x = X(j);
+        const y = Y(vals[j]);
+        out.push('<circle cx="' + x.toFixed(2) + '" cy="' + y.toFixed(2) + '" r="4.4" class="wave-dot"/>');
+        if (aliasOn) out.push('<circle cx="' + x.toFixed(2) + '" cy="' + y.toFixed(2) + '" r="6.6" class="alias-ring"/>');
+      });
+
+      // Подписи значений рядом с точками
+      wave.pattern.forEach(function (p, j) {
+        const x = X(j);
+        const y = Y(vals[j]);
+        const above = vals[j] >= 0;
+        const offsetUp = aliasOn ? 11.5 : 10;
+        const offsetDown = aliasOn ? 19 : 17;
+        const ly = above ? y - offsetUp : y + offsetDown;
+        out.push('<text x="' + x.toFixed(2) + '" y="' + ly.toFixed(2) + '" text-anchor="middle" class="wave-point-label" font-size="' + labelFs + '">' + fmt(vals[j]) + '</text>');
+      });
+
+      // Подписи оси x
+      for (let j = 0; j < N; j++) {
+        out.push('<text x="' + X(j).toFixed(2) + '" y="' + (plotB + 20).toFixed(2) + '" text-anchor="middle" class="g-tick" font-size="' + (tickFs + 0.5) + '">' + j + '</text>');
+      }
+      out.push('<text x="' + plotR.toFixed(2) + '" y="' + (plotB + 20).toFixed(2) + '" text-anchor="end" class="g-axis-title" font-size="' + (tickFs + 0.5) + '">x</text>');
+      out.push('</svg>');
+      return out.join('');
+    }
+    // ================= SVG: главный график =================
+    function computeMainYMax(sum) {
+      let actual = 0;
+      target.forEach(function (v) { actual = Math.max(actual, Math.abs(v)); });
+      sum.forEach(function (v) { actual = Math.max(actual, Math.abs(v)); });
+      if (actual <= 12 / 1.06) return 12;
+      const candidates = [16, 20, 24, 30, 40, 48, 60, 80, 100, 120];
+      for (let i = 0; i < candidates.length; i++) {
+        if (candidates[i] >= actual * 1.06) return candidates[i];
+      }
+      return Math.ceil(actual * 1.06 / 20) * 20;
+    }
+
+    function buildMainSvg(sum) {
+      const W = Math.max(246, Math.round(els.mainPlot.clientWidth || 600));
+      const narrow = W < 430;
+      const H = narrow ? 266 : 288;
+      const ml = narrow ? 30 : 46;
+      const mr = narrow ? 12 : 24;
+      const mt = 34;
+      const mb = narrow ? 46 : 50;
+      const plotW = W - ml - mr;
+      const plotH = H - mt - mb;
+      const plotX = ml;
+      const plotY = mt;
+      const plotR = ml + plotW;
+      const plotB = mt + plotH;
+      const yMax = computeMainYMax(sum);
+      const Y = function (v) { return plotY + ((yMax - v) / (2 * yMax)) * plotH; };
+      const xs = target.map(function (_, i) { return plotX + ((i + 0.5) / N) * plotW; });
+      const ringR = narrow ? 10.5 : 12.5;
+      const ringSW = narrow ? 2.8 : 3.3;
+      const dotR = narrow ? 5.2 : 6.2;
+      const labelFs = narrow ? 11.2 : 13;
+      const tickFs = narrow ? 10 : 11.5;
+      const axisFs = narrow ? 10 : 11;
+      const out = [];
+      out.push('<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" aria-hidden="true" focusable="false">');
+
+      // Вертикальные направляющие к точкам
+      xs.forEach(function (x) {
+        out.push('<line x1="' + x.toFixed(2) + '" y1="' + plotY + '" x2="' + x.toFixed(2) + '" y2="' + plotB + '" class="g-vguide"/>');
+      });
+
+      // Горизонтальная сетка, нулевая ось и подписи y
+      const ticks = [yMax, yMax / 2, 0, -yMax / 2, -yMax];
+      ticks.forEach(function (v) {
+        const y = Y(v);
+        out.push('<line x1="' + plotX + '" y1="' + y.toFixed(2) + '" x2="' + plotR + '" y2="' + y.toFixed(2) + '" class="' + (v === 0 ? 'g-zero' : 'g-grid') + '"/>');
+        out.push('<text x="' + (plotX - 8) + '" y="' + (y + tickFs * 0.35).toFixed(2) + '" text-anchor="end" class="g-tick" font-size="' + tickFs + '">' + fmt(v) + '</text>');
+      });
+      out.push('<line x1="' + plotX + '" y1="' + plotY + '" x2="' + plotX + '" y2="' + plotB + '" class="g-axis"/>');
+      out.push('<text x="' + (plotX - 4) + '" y="' + (plotY - 15) + '" text-anchor="start" class="g-axis-title" font-size="' + axisFs + '">y — значение</text>');
+
+      // Подписи и заголовок оси x
+      for (let j = 0; j < N; j++) {
+        out.push('<text x="' + xs[j].toFixed(2) + '" y="' + (plotB + 18) + '" text-anchor="middle" class="g-tick" font-size="' + (tickFs - 0.5) + '">x = ' + j + '</text>');
+      }
+      out.push('<text x="' + (plotX + plotW / 2).toFixed(2) + '" y="' + (plotB + 36) + '" text-anchor="middle" class="g-axis-title" font-size="' + axisFs + '">x — номер точки</text>');
+
+      // Синие столбцы (сумма волн)
+      target.forEach(function (_, j) {
+        const val = sum[j];
+        if (Math.abs(val) < 1e-9) return;
+        out.push('<line x1="' + xs[j].toFixed(2) + '" y1="' + Y(0).toFixed(2) + '" x2="' + xs[j].toFixed(2) + '" y2="' + Y(val).toFixed(2) + '" class="g-sum-bar" stroke-width="' + (narrow ? 8 : 10) + '" stroke-linecap="round"/>');
+      });
+
+      // Синие точки суммы
+      target.forEach(function (_, j) {
+        out.push('<circle cx="' + xs[j].toFixed(2) + '" cy="' + Y(sum[j]).toFixed(2) + '" r="' + dotR + '" class="g-sum-dot"/>');
+      });
+
+      // Полые оранжевые кружки цели
+      target.forEach(function (v, j) {
+        out.push('<circle cx="' + xs[j].toFixed(2) + '" cy="' + Y(v).toFixed(2) + '" r="' + ringR + '" class="g-target-ring" stroke-width="' + ringSW + '"/>');
+      });
+
+      // Подписи значений: цель — над кружком, сумма — рядом с синей точкой
+      target.forEach(function (tv, j) {
+        const x = xs[j];
+        const yT = Y(tv);
+        out.push('<text x="' + x.toFixed(2) + '" y="' + (yT - ringR - (narrow ? 6.5 : 7.5)).toFixed(2) + '" text-anchor="middle" class="g-point-label g-target-label" font-size="' + labelFs + '">' + fmt(tv) + '</text>');
+
+        const sv = sum[j];
+        const sText = fmt(sv);
+        if (sText === fmt(tv)) return;
+        const yS = Y(sv);
+        const textW = sText.length * labelFs * 0.61;
+        const gap = narrow ? 4 : 5;
+        const rightLimit = (j < N - 1 ? xs[j + 1] - ringR : plotR) - 2;
+        const leftLimit = (j > 0 ? xs[j - 1] + ringR : plotX) + 2;
+        const fitsRight = x + dotR + gap + textW <= rightLimit;
+        const fitsLeft = x - dotR - gap - textW >= leftLimit;
+        if (fitsRight || fitsLeft) {
+          const toRight = fitsRight;
+          const lx = toRight ? x + dotR + gap : x - dotR - gap;
+          out.push('<text x="' + lx.toFixed(2) + '" y="' + (yS + labelFs * 0.34).toFixed(2) + '" text-anchor="' + (toRight ? 'start' : 'end') + '" class="g-point-label g-sum-label" font-size="' + labelFs + '">' + sText + '</text>');
+        } else {
+          // Узкий экран и длинное число: ставим подпись снаружи от кольца цели
+          const rawY = sv >= tv ? yS - dotR - 5 : yS + dotR + labelFs + 1;
+          const ly = clamp(rawY, 12, plotB - 2);
+          out.push('<text x="' + x.toFixed(2) + '" y="' + ly.toFixed(2) + '" text-anchor="middle" class="g-point-label g-sum-label" font-size="' + labelFs + '">' + sText + '</text>');
+        }
+      });
+
+      out.push('</svg>');
+      return out.join('');
+    }
+    // ================= Отрисовка =================
+    function renderWaveChart(i) {
+      const wave = WAVES[N][i];
+      const plot = $('wavePlot-' + i);
+      if (!plot) return;
+      plot.innerHTML = buildWaveSvg(i);
+      plot.setAttribute('aria-label', 'График волны ' + (i + 1) + ': ' + wave.name + ', вес ' + fmt(weights[i]));
+      const legend = $('waveLegend-' + i);
+      if (legend) legend.innerHTML = buildWaveLegend(i);
+      const contribEl = $('waveContrib-' + i);
+      if (contribEl) {
+        const arr = wave.pattern.map(function (p) { return weights[i] * p; });
+        contribEl.innerHTML = 'Вклад: <span class="mono">' + fmtArray(arr) + '</span>';
+      }
+      if (i === 1) updateAliasNote();
+    }
+
+    function renderAllWaveCharts() {
+      for (let i = 0; i < N; i++) renderWaveChart(i);
+    }
+
+    function renderMainChart() {
+      const res = recalc();
+      els.mainPlot.innerHTML = buildMainSvg(res.sum);
+      els.mainPlot.setAttribute('aria-label', 'График суммы волн ' + fmtArray(res.sum) + '. Цель: ' + fmtArray(target) + '.');
+    }
+
+    function updateFormulaAndStatus() {
+      const res = recalc();
+      const terms = res.contribs.map(function (c) {
+        return '<span class="f-wave">' + fmtArray(c) + '</span>';
+      }).join(' <span class="f-op">+</span> ');
+      els.sumFormula.innerHTML =
+        terms +
+        ' <span class="f-op">=</span> ' +
+        '<span class="f-sum">' + fmtArray(res.sum) + '</span> ' +
+        '<span class="f-target">(Цель: ' + fmtArray(target) + ')</span>';
+
+      if (res.ok) {
+        els.statusBanner.classList.add('is-success');
+        els.statusBanner.classList.remove('is-pending');
+        els.statusText.textContent = 'Идеально совпало! Ошибка = 0. Сигнал собран без потерь';
+      } else {
+        els.statusBanner.classList.remove('is-success');
+        els.statusBanner.classList.add('is-pending');
+        els.statusText.textContent =
+          'Пока не совпало. Максимальная ошибка = ' + fmt(res.error) +
+          '. Подкрутите ползунки весов или нажмите «Собрать автоматически (ДПФ)».';
+      }
+      els.topStatus.textContent = 'N = ' + N + ' · ошибка = ' + (res.ok ? '0' : fmt(res.error));
+    }
+
+    function renderAllCharts() {
+      renderAllWaveCharts();
+      renderMainChart();
+      updateFormulaAndStatus();
+    }
+
+    function updateModeUI() {
+      els.modeBtns.forEach(function (btn) {
+        const active = Number(btn.dataset.mode) === N;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+      els.modeHint.textContent = MODE_HINTS[N];
+      els.btnPreset.textContent = N === 2 ? 'Пример [7, 3]' : 'Стандартный';
+      els.btnPreset.title = N === 2
+        ? 'Вернуть пример [7, 3] и точное разложение'
+        : 'Вернуть стандартный пример [6, 2, -2, 4] и точное разложение';
+      els.dftSummary.textContent = 'Формулы авто-подбора (ДПФ) для N = ' + N;
+      els.dftFormulas.innerHTML = FORMULAS[N].map(function (f) { return '<code>' + f + '</code>'; }).join('');
+      els.aliasToggleHint.textContent = N === 2
+        ? 'Красный пунктир y_alias(x) = w₁·cos(3πx) появится на карточке «Волна 2» выше.'
+        : 'Красный пунктир y_alias(x) = w₁·cos((5π/2)·x) появится на карточке «Волна 2» выше.';
+      els.aliasToggleRow.classList.toggle('is-active', showAlias);
+      els.aliasToggle.checked = showAlias;
+    }
+
+    function updateAliasUI() {
+      els.aliasToggleRow.classList.toggle('is-active', showAlias);
+      els.aliasToggle.checked = showAlias;
+      renderWaveChart(1);
+    }
+    // ================= События: цель =================
+    els.targetGrid.addEventListener('input', function (evt) {
+      const t = evt.target;
+      if (!(t instanceof HTMLInputElement)) return;
+      if (t.matches('[data-target-range]')) {
+        const i = Number(t.dataset.targetRange);
+        target[i] = snapTargetValue(parseFloat(t.value));
+        syncOneTargetControl(i, true);
+        renderMainChart();
+        updateFormulaAndStatus();
+      } else if (t.matches('[data-target-num]')) {
+        const i = Number(t.dataset.targetNum);
+        const raw = t.value.trim();
+        if (raw === '' || raw === '-' || raw === '.' || raw === '-.') return;
+        const parsed = Number(raw);
+        if (!isFinite(parsed)) return;
+        target[i] = snapTargetValue(parsed);
+        syncOneTargetControl(i, false);
+        renderMainChart();
+        updateFormulaAndStatus();
+      }
+    });
+
+    els.targetGrid.addEventListener('change', function (evt) {
+      const t = evt.target;
+      if (!(t instanceof HTMLInputElement)) return;
+      if (t.matches('[data-target-num]')) {
+        const i = Number(t.dataset.targetNum);
+        const raw = t.value.trim();
+        const parsed = raw === '' ? 0 : Number(raw);
+        target[i] = snapTargetValue(isFinite(parsed) ? parsed : 0);
+        syncOneTargetControl(i, true);
+        renderMainChart();
+        updateFormulaAndStatus();
+      } else if (t.matches('[data-target-range]')) {
+        const i = Number(t.dataset.targetRange);
+        syncOneTargetControl(i, true);
+      }
+    });
+
+    // ================= События: веса волн =================
+    els.waveGrid.addEventListener('input', function (evt) {
+      const t = evt.target;
+      if (!(t instanceof HTMLInputElement)) return;
+      if (t.matches('[data-weight-range]')) {
+        const i = Number(t.dataset.weightRange);
+        weights[i] = normWeightValue(parseFloat(t.value));
+        syncOneWeightControl(i, true);
+        renderWaveChart(i);
+        renderMainChart();
+        updateFormulaAndStatus();
+      } else if (t.matches('[data-weight-num]')) {
+        const i = Number(t.dataset.weightNum);
+        const raw = t.value.trim();
+        if (raw === '' || raw === '-' || raw === '.' || raw === '-.') return;
+        const parsed = Number(raw);
+        if (!isFinite(parsed)) return;
+        weights[i] = normWeightValue(parsed);
+        syncOneWeightControl(i, false);
+        renderWaveChart(i);
+        renderMainChart();
+        updateFormulaAndStatus();
+      }
+    });
+
+    els.waveGrid.addEventListener('change', function (evt) {
+      const t = evt.target;
+      if (!(t instanceof HTMLInputElement)) return;
+      if (t.matches('[data-weight-num]')) {
+        const i = Number(t.dataset.weightNum);
+        const raw = t.value.trim();
+        const parsed = raw === '' ? 0 : Number(raw);
+        weights[i] = normWeightValue(isFinite(parsed) ? parsed : 0);
+        syncOneWeightControl(i, true);
+        renderWaveChart(i);
+        renderMainChart();
+        updateFormulaAndStatus();
+      } else if (t.matches('[data-weight-range]')) {
+        const i = Number(t.dataset.weightRange);
+        syncOneWeightControl(i, true);
+      }
+    });
+    // ================= Действия =================
+    function setMode(n) {
+      if (n !== 2 && n !== 4) return;
+      if (n === N) return;
+      N = n;
+      target = DEFAULT_TARGETS[N].slice();
+      weights = computeDFT(N, target);
+      updateModeUI();
+      buildTargetGrid();
+      buildWaveControls();
+      renderAllCharts();
+    }
+
+    function resetToPreset() {
+      target = DEFAULT_TARGETS[N].slice();
+      weights = computeDFT(N, target);
+      syncAllTargetControls();
+      syncAllWeightControls();
+      renderAllCharts();
+    }
+
+    function randomTarget() {
+      let next = target.slice();
+      for (let tries = 0; tries < 12; tries++) {
+        next = target.map(function () {
+          return snapTargetValue(Math.round((Math.random() * 20 - 10) * 2) / 2);
+        });
+        if (next.some(function (v, i) { return v !== target[i]; })) break;
+      }
+      target = next;
+      syncAllTargetControls();
+      renderMainChart();
+      updateFormulaAndStatus();
+    }
+
+    function autoSolve() {
+      weights = computeDFT(N, target);
+      syncAllWeightControls();
+      renderAllCharts();
+    }
+
+    function zeroWeights() {
+      weights = weights.map(function () { return 0; });
+      syncAllWeightControls();
+      renderAllCharts();
+    }
+
+    els.modeBtns.forEach(function (btn) {
+      btn.addEventListener('click', function () { setMode(Number(btn.dataset.mode)); });
+    });
+    els.btnPreset.addEventListener('click', resetToPreset);
+    els.btnRandom.addEventListener('click', randomTarget);
+    els.btnAuto.addEventListener('click', autoSolve);
+    els.btnZero.addEventListener('click', zeroWeights);
+    els.aliasToggle.addEventListener('change', function () {
+      showAlias = els.aliasToggle.checked;
+      updateAliasUI();
+    });
+
+    // ================= Размер окна =================
+    let resizeRaf = 0;
+    function scheduleChartsRedraw() {
+      if (resizeRaf) return;
+      resizeRaf = requestAnimationFrame(function () {
+        resizeRaf = 0;
+        renderMainChart();
+        renderAllWaveCharts();
+        centerActiveNav();
+      });
+    }
+    window.addEventListener('resize', scheduleChartsRedraw);
+    window.addEventListener('orientationchange', scheduleChartsRedraw);
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(scheduleChartsRedraw);
+      ro.observe(els.mainPlot);
+      ro.observe(els.waveGrid);
+    }
+
+    // ================= Тема =================
+    function applyTheme(theme, persist) {
+      const next = theme === 'dark' ? 'dark' : 'light';
+      document.body.setAttribute('data-theme', next);
+      if (els.themeMeta) els.themeMeta.setAttribute('content', next === 'dark' ? '#09090b' : '#f4f3ef');
+      if (els.themeToggle) {
+        els.themeToggle.setAttribute('aria-label', next === 'dark' ? 'Включить светлую тему' : 'Включить тёмную тему');
+        els.themeToggle.title = next === 'dark' ? 'Светлая тема' : 'Тёмная тема';
+      }
+      if (persist) {
+        try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+      }
+    }
+
+    function initTheme() {
+      let saved = null;
+      try { saved = localStorage.getItem(THEME_KEY); } catch (e) {}
+      applyTheme(saved === 'dark' ? 'dark' : 'light', false);
+      els.themeToggle.addEventListener('click', function () {
+        const cur = document.body.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+        applyTheme(cur === 'dark' ? 'light' : 'dark', true);
+      });
+      window.addEventListener('storage', function (e) {
+        if (e.key !== THEME_KEY) return;
+        if (e.newValue !== 'dark' && e.newValue !== 'light') return;
+        applyTheme(e.newValue, false);
+      });
+    }
+
+    function centerActiveNav() {
+      if (!els.labNavInner) return;
+      const active = els.labNavInner.querySelector('.lab-nav-link.is-active');
+      if (!active) return;
+      const navRect = els.labNavInner.getBoundingClientRect();
+      const aRect = active.getBoundingClientRect();
+      const delta = (aRect.left + aRect.width / 2) - (navRect.left + navRect.width / 2);
+      els.labNavInner.scrollLeft = Math.max(0, els.labNavInner.scrollLeft + delta);
+    }
+
+    // ================= Старт =================
+    initTheme();
+    updateModeUI();
+    buildTargetGrid();
+    buildWaveControls();
+    renderAllCharts();
+    requestAnimationFrame(centerActiveNav);
+  })();
+  </script>
+</body>
+</html>
