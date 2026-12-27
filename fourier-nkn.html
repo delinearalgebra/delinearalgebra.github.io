@@ -79,6 +79,7 @@
     .cN { color: var(--accent); }
     .cn { color: var(--amber); }
     .ck { color: var(--purple); }
+    .cx { color: var(--accent); }
     .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 
     /* ---------- Topbar (как на главной) ---------- */
@@ -216,6 +217,9 @@
       transition: border-color 0.15s ease;
     }
     .icon-btn:hover { border-color: var(--accent); }
+    body[data-theme='dark'] .brand-mark {
+      background: linear-gradient(135deg, #1d4ed8, #6d28d9);
+    }
     body[data-theme='light'] .theme-icon-dark,
     body[data-theme='dark'] .theme-icon-light { display: none; }
 
@@ -574,6 +578,8 @@
     .step-row input[type="range"] { flex: 1 1 auto; min-width: 0; }
     #btnPlay {
       flex: 0 0 auto;
+      min-width: 136px;
+      text-align: center;
       appearance: none;
       padding: 6px 11px;
       border: 1px solid var(--border);
@@ -644,16 +650,22 @@
     }
     .viz-note .cN,
     .viz-note .cn,
-    .viz-note .ck { font-family: var(--mono); font-weight: 700; }
+    .viz-note .ck,
+    .viz-note .cx,
+    .sig-label .cx { font-family: var(--mono); font-weight: 700; }
     .clock-card .canvas-box {
+      position: relative;
       flex: 1 1 auto;
       width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 2px;
+      min-height: 210px;
+      padding: 0;
     }
-    .clock-card #clockCanvas { width: 100%; height: auto; }
+    .clock-card #clockCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
     .canvas-box {
       min-width: 0;
       border: 1px solid var(--border);
@@ -673,12 +685,12 @@
     /* ---------- Signal & spectrum ---------- */
     .sig-row {
       display: grid;
-      grid-template-columns: auto repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       align-items: stretch;
       gap: 6px;
       margin-bottom: 11px;
     }
-    .sig-row .sig-label { align-self: center; }
+    .sig-row .sig-label { grid-column: 1 / -1; align-self: start; }
     .sig-label {
       margin-right: 2px;
       font-size: 0.78rem;
@@ -696,11 +708,11 @@
       border-radius: 999px;
       background: var(--surface-2);
       color: var(--text-muted);
-      font-size: 0.75rem;
+      font-size: 0.73rem;
       font-weight: 600;
       line-height: 1.2;
       text-align: center;
-      white-space: normal;
+      white-space: nowrap;
       cursor: pointer;
       transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
     }
@@ -725,6 +737,7 @@
       overflow-wrap: anywhere;
     }
     #dotResult .dot-meta {
+      display: inline-block;
       color: var(--text-muted);
       white-space: nowrap;
     }
@@ -841,43 +854,51 @@
 
     @media (min-width: 601px) and (max-width: 1130px) {
       .topbar { flex-wrap: wrap; row-gap: 7px; }
-      .topbar-actions { order: 2; margin-left: auto; }
-      .top-nav {
-        order: 3;
-        flex: 1 0 100%;
-        display: flex;
-        justify-content: space-between;
-        margin-inline: 0;
-      }
-      .top-nav-link { flex: 1 1 auto; justify-content: center; padding: 6px 8px; font-size: 0.74rem; }
+      .topbar-actions { margin-left: 0; }
+      .top-nav { flex: 0 0 auto; margin-inline: auto; padding: 3px 5px; }
+      .top-nav-link { flex: 0 0 auto; justify-content: center; padding: 6px 14px; font-size: 0.75rem; }
+    }
+
+    @media (min-width: 601px) and (max-width: 700px) {
+      .topbar { column-gap: 8px; }
+      .top-nav-link { padding: 6px 9px; font-size: 0.74rem; }
     }
 
     @media (max-width: 600px) {
       .topbar { flex-wrap: wrap; row-gap: 7px; padding: 8px 12px; }
       .topbar-actions { order: 2; margin-left: auto; }
-      .top-nav {
-        order: 3;
-        flex: 1 0 100%;
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        margin-inline: 0;
-      }
-      .top-nav-link { justify-content: center; padding: 6px 10px; }
+      .top-nav { order: 3; flex: 0 0 auto; margin-inline: auto; padding: 3px 4px; }
+      .top-nav-link { justify-content: center; padding: 6px 12px; font-size: 0.74rem; }
       .brand-sub { display: none; }
       .brand-mark { width: 32px; height: 32px; font-size: 0.62rem; }
       .brand-text h1 { font-size: 0.92rem; }
+      .lab-nav { padding: 0 8px; }
+      .lab-nav-inner {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0 2px;
+        overflow: visible;
+      }
+      .lab-nav-link {
+        justify-content: center;
+        padding: 8px 4px;
+        font-size: 0.71rem;
+        gap: 4px;
+        min-width: 0;
+      }
+      .nav-num { font-size: 0.62rem; }
     }
 
     @media (max-width: 420px) {
       .top-nav { gap: 0; padding: 2px; }
-      .top-nav-link { padding: 6px 4px; font-size: 0.7rem; gap: 4px; }
+      .top-nav-link { padding: 6px 8px; font-size: 0.7rem; gap: 4px; }
       .top-nav-link svg { width: 13px; height: 13px; }
     }
 
     @media (max-width: 760px) {
       .lab-nav { padding: 0 12px; }
       .lab-nav-inner { justify-content: flex-start; }
-      .lab-nav-link { flex: 0 0 auto; padding: 10px 11px; font-size: 0.76rem; }
+      .lab-nav-link { flex: 0 0 auto; padding: 10px 8px; font-size: 0.75rem; }
       .wrap { padding: 12px; gap: 12px; }
       .card { padding: 12px; }
       .controls { grid-template-columns: minmax(0, 1fr); gap: 11px; }
@@ -904,9 +925,17 @@
         justify-content: flex-start;
         line-height: 1.25;
         font-size: 0.78rem;
+        white-space: normal;
       }
       .viz-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-      .clock-card .canvas-box { max-width: 360px; margin: 0 auto; width: 100%; }
+      .clock-card .canvas-box {
+        flex: none;
+        aspect-ratio: 360 / 260;
+        min-height: 0;
+        max-width: 360px;
+        margin: 0 auto;
+        width: 100%;
+      }
       .mnemonics { grid-template-columns: 1fr; gap: 10px; }
       .mnem { gap: 10px; }
       .mnem-letter { width: 38px; height: 38px; font-size: 1.28rem; }
@@ -914,7 +943,7 @@
       .formula { white-space: normal; font-size: 0.86rem; line-height: 1.65; }
       .formula.is-katex { line-height: 1.2; }
       .formula.is-katex .katex { font-size: 1.02em; }
-      #btnPlay { min-height: 38px; padding: 6px 9px; font-size: 0.76rem; }
+      #btnPlay { min-width: 130px; min-height: 38px; padding: 6px 9px; font-size: 0.76rem; }
       .formula-details summary { padding: 10px 12px; }
       .formula-details .formula { margin: 11px 12px 12px; }
     }
@@ -924,13 +953,17 @@
       .viz-grid #specCanvas { aspect-ratio: 16 / 10; }
     }
 
+    @media (max-width: 420px) {
+      #timeCanvas { aspect-ratio: 16 / 12; }
+    }
+
     @media (max-width: 460px) {
       .card-title { align-items: flex-start; }
       .ctrl-head { align-items: flex-start; }
       .sig-row { gap: 6px; }
       .sig-btn { min-height: 42px; padding: 7px 8px; font-size: 0.77rem; }
       .mnem-letter { width: 36px; height: 36px; font-size: 1.2rem; }
-      #dotResult { font-size: 0.76rem; }
+      #dotResult { font-size: 0.76rem; line-height: 1.45; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -1048,9 +1081,9 @@
 
       <div class="main-column">
     <section class="card viz-card time-card" aria-label="Сигнал во времени">
-      <h2 class="card-title"><span class="step-badge">A</span><span>Сигнал во времени: <span class="cN tok">N</span> отсчётов <span class="cn tok">x[n]</span></span></h2>
+      <h2 class="card-title"><span class="step-badge">A</span><span>Сигнал во времени: <span class="cN tok">N</span> отсчётов <span class="cx tok">x[n]</span></span></h2>
       <div class="sig-row" role="group" aria-label="Выбор сигнала">
-        <span class="sig-label">Сигнал <span class="cn">x[n]</span>:</span>
+        <span class="sig-label">Сигнал <span class="cx">x[n]</span>:</span>
         <button type="button" class="sig-btn active" data-sig="wave2" aria-pressed="true">Волна: 2 периода</button>
         <button type="button" class="sig-btn" data-sig="mix13" aria-pressed="false">Смесь: 1 + 3 периода</button>
         <button type="button" class="sig-btn" data-sig="dc1" aria-pressed="false">Сдвиг + 1 период</button>
@@ -1059,12 +1092,12 @@
       <div class="canvas-box">
         <canvas id="timeCanvas" width="900" height="390" role="img" aria-label="График времени: дискретные отсчёты выбранного сигнала x[n] и пунктирная опорная волна детектора частоты k"></canvas>
       </div>
-      <p class="viz-note">Синие точки — измеренные значения <span class="cn">x[n]</span> (<span class="cN">N</span> штук); выбери «Случайные точки», чтобы увидеть скачки. Фиолетовые точки на пунктире — отсчёты детектора <span class="ck">cos(2π·k·n/N)</span> в те же моменты <span class="cn">n</span>: они перемножаются с <span class="cn">x[n]</span> в скалярном произведении (dot product). Меняя <span class="ck">k</span>, ты двигаешь только пунктир и его точки — сами отсчёты <span class="cn">x[n]</span> остаются на месте.</p>
+      <p class="viz-note">Синие точки — измеренные значения <span class="cx">x[n]</span> (<span class="cN">N</span> штук); выбери «Случайные точки», чтобы увидеть скачки. Фиолетовые точки на пунктире — отсчёты детектора <span class="ck">cos(2π·k·n/N)</span> в те же моменты <span class="cn">n</span>: они перемножаются с <span class="cx">x[n]</span> в скалярном произведении (dot product). Меняя <span class="ck">k</span>, ты двигаешь только пунктир и его точки — сами отсчёты <span class="cx">x[n]</span> остаются на месте.</p>
     </section>
 
       <div class="viz-grid">
         <section class="card viz-card clock-card" aria-label="Часы детектора">
-          <h2 class="card-title"><span class="step-badge">B</span><span>Часы детектора <span class="title-hint">(комплексная плоскость)</span></span></h2>
+          <h2 class="card-title"><span class="step-badge">B</span><span>Часы детектора <span class="title-hint">(cos и sin)</span></span></h2>
           <div class="canvas-box">
             <canvas id="clockCanvas" width="360" height="260" role="img" aria-label="Комплексная плоскость: стрелка детектора, след шагов и проекции cos и sin"></canvas>
           </div>
@@ -1128,7 +1161,7 @@
     var isPlaying = false;
     var timer = null;
 
-    var THEME_KEY = 'nkn_theme_v1';
+    var THEME_KEY = 'la_theme_v1';
 
     // ---------- Палитра графиков (согласована с src/canvas.js главной) ----------
     var PALETTES = {
@@ -1145,12 +1178,12 @@
         n: '#d97706',
         nSoft: 'rgba(217, 119, 6, 0.18)',
         k: '#7c3aed',
-        kSoft: 'rgba(124, 58, 237, 0.55)',
-        kFaint: 'rgba(124, 58, 237, 0.40)',
+        kSoft: 'rgba(124, 58, 237, 0.72)',
+        kFaint: 'rgba(124, 58, 237, 0.52)',
         cos: '#059669',
         sin: '#e11d48',
-        bar: 'rgba(24, 24, 27, 0.20)',
-        kBand: 'rgba(124, 58, 237, 0.075)',
+        bar: 'rgba(24, 24, 27, 0.38)',
+        kBand: 'rgba(124, 58, 237, 0.10)',
         track: 'rgba(24, 24, 27, 0.10)'
       },
       dark: {
@@ -1166,12 +1199,12 @@
         n: '#fbbf24',
         nSoft: 'rgba(251, 191, 36, 0.20)',
         k: '#a78bfa',
-        kSoft: 'rgba(167, 139, 250, 0.60)',
-        kFaint: 'rgba(167, 139, 250, 0.42)',
+        kSoft: 'rgba(167, 139, 250, 0.74)',
+        kFaint: 'rgba(167, 139, 250, 0.52)',
         cos: '#34d399',
         sin: '#fb7185',
-        bar: 'rgba(161, 161, 170, 0.34)',
-        kBand: 'rgba(167, 139, 250, 0.12)',
+        bar: 'rgba(161, 161, 170, 0.46)',
+        kBand: 'rgba(167, 139, 250, 0.17)',
         track: 'rgba(161, 161, 170, 0.16)'
       }
     };
@@ -1540,7 +1573,7 @@
       ctx.textAlign = 'right';
       ctx.fillStyle = P.n;
       ctx.font = '700 ' + (narrow ? '11px ' : '12px ') + MONO;
-      ctx.fillText('n/N = ' + Math.round((stepN / totalN) * 100) + '%', padL + W, Hc - 10);
+      ctx.fillText('n/N = ' + ((stepN / totalN) * 100).toFixed(1) + '%', padL + W, Hc - 10);
     }
 
     function roundedRect(ctx, x, y, w, h, r) {
@@ -1561,9 +1594,9 @@
       var size = fitCanvas(clockCanvas, ctx);
       var Wc = size.w;
       var Hc = size.h;
-      var R = Math.min(Wc * 0.34, Hc * 0.34);
+      var R = Math.min(Wc * 0.34, Hc * 0.32);
       var cx = Wc / 2;
-      var cy = Hc * 0.47;
+      var cy = Hc * 0.46;
       var ext = Math.max(10, R * 0.16);
       var arrowLen = Math.max(5, R * 0.09);
       var arrowHalf = Math.max(2.5, R * 0.045);
@@ -1623,39 +1656,21 @@
       ctx.fillStyle = P.cos;
       ctx.textAlign = 'right';
       ctx.textBaseline = 'bottom';
-      ctx.fillText('Cos (+1)', cx + R + ext, cy - 7);
+      ctx.fillText('cos (+1)', cx + R + ext, cy - 8);
       ctx.fillStyle = P.sin;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
-      ctx.fillText('−i·Sin', cx + 7, cy + R + 4);
+      ctx.fillText('−i·sin', cx + 8, cy + R + ext + 4);
 
-      // след из точек и соединительная линия
-      var trail = [];
-      for (var i = 0; i <= stepN; i++) {
+      // след предыдущих шагов точками (без хорд, чтобы не было «паутины»)
+      var trailR = Math.max(2.1, R * 0.028);
+      for (var i = 0; i < stepN; i++) {
         var theta = 2 * Math.PI * freqK * (i / totalN);
-        trail.push({
-          x: cx + R * Math.cos(theta),
-          y: cy + R * Math.sin(theta)
-        });
-      }
-      if (trail.length > 1) {
-        ctx.strokeStyle = P.kFaint;
-        ctx.lineWidth = 1.4;
+        var trx = cx + R * Math.cos(theta);
+        var trY = cy + R * Math.sin(theta);
+        ctx.fillStyle = P.kSoft;
         ctx.beginPath();
-        for (var j = 0; j < trail.length; j++) {
-          if (j === 0) ctx.moveTo(trail[j].x, trail[j].y);
-          else ctx.lineTo(trail[j].x, trail[j].y);
-        }
-        ctx.stroke();
-      }
-      var trailR = Math.max(2.2, R * 0.031);
-      var trailLastR = Math.max(3.4, R * 0.053);
-      for (var ti = 0; ti < trail.length; ti++) {
-        var tr = trail[ti];
-        var isLast = ti === trail.length - 1;
-        ctx.fillStyle = isLast ? P.n : P.kSoft;
-        ctx.beginPath();
-        ctx.arc(tr.x, tr.y, isLast ? trailLastR : trailR, 0, Math.PI * 2);
+        ctx.arc(trx, trY, trailR, 0, Math.PI * 2);
         ctx.fill();
       }
 
@@ -1858,15 +1873,15 @@
       var valY = Math.max(padT - 6, ySel - 4);
       ctx.fillText(dft[freqK].mag.toFixed(1), selCenter, valY);
 
-      // вертикальная пунктирная линия ровно на границе m = N/2
-      var nx = padL + (totalN / 2) * slot;
+      // вертикальная пунктирная линия через частоту Найквиста k = N/2
+      var nx = padL + (totalN / 2 + 0.5) * slot;
       ctx.save();
       ctx.strokeStyle = P.N;
       ctx.lineWidth = 1.6;
       ctx.setLineDash([5, 5]);
       ctx.beginPath();
       ctx.moveTo(nx, padT - 14);
-      ctx.lineTo(nx, baseY + 12);
+      ctx.lineTo(nx, baseY);
       ctx.stroke();
       ctx.restore();
 
@@ -1934,15 +1949,27 @@
       if (k === 0) {
         html = 'k = 0: 0 колебаний. Стрелка стоит на месте. Детектор просто суммирует значения (находит среднее).';
       } else if (k < N / 2) {
-        html = 'В окно из ' + N + ' точек укладывается ровно ' + k + ' полных колебаний. ' +
-          'Стрелка за каждый шаг n проворачивается на ' + (360 * k / N).toFixed(1) + '°.';
+        var mod10 = k % 10, mod100 = k % 100;
+        var word = (mod10 === 1 && mod100 !== 11)
+          ? 'полное колебание'
+          : ((mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14))
+            ? 'полных колебания'
+            : 'полных колебаний');
+        html = 'В окно из ' + N + ' точек ' + (k === 1 ? 'укладывается' : 'укладываются') +
+          ' ровно ' + k + ' ' + word + '. ' +
+          'Стрелка за каждый шаг n поворачивается на ' + (360 * k / N).toFixed(1) + '°.';
       } else if (k === N / 2) {
         html = 'Предел Найквиста (k = N/2)! Стрелка прыгает на 180° на каждом шаге (туда-сюда). ' +
           'Это самая быстрая волна, которую могут показать ' + N + ' точек.';
       } else {
+        var alias = N - k;
+        var aMod10 = alias % 10, aMod100 = alias % 100;
+        var aWord = (aMod10 === 1 && aMod100 !== 11)
+          ? 'оборот'
+          : ((aMod10 >= 2 && aMod10 <= 4 && (aMod100 < 12 || aMod100 > 14)) ? 'оборота' : 'оборотов');
         html = 'Внимание: k > N/2! Эффект колеса (алиасинг): стрелка за шаг прыгает на ' +
           (360 * k / N).toFixed(1) + '°, что визуально выглядит как движение НАЗАД со скоростью −' +
-          (N - k) + ' оборотов (зеркальная копия k = ' + (N - k) + ').';
+          alias + ' ' + aWord + ' (зеркальная копия k = ' + alias + ').';
       }
       explainerBox.textContent = html;
     }
@@ -1952,7 +1979,7 @@
       dotResult.innerHTML =
         'Отклик детектора <span class="ck">k=' + freqK + '</span> на выбранный сигнал: ' +
         '<b class="ck">|X[' + freqK + ']| = ' + fmtNum(d.mag, 2) + '</b> ' +
-        '<span class="dot-meta">(Cos: ' + fmtNum(d.re, 2) + ', Sin: ' + fmtNum(d.im, 2) + ')</span>';
+        '<span class="dot-meta">(cos: ' + fmtNum(d.re, 2) + ', sin: ' + fmtNum(d.im, 2) + ')</span>';
     }
 
     // ---------- Главная функция обновления ----------
@@ -2027,6 +2054,14 @@
           applyTheme(cur === 'dark' ? 'light' : 'dark');
         });
       }
+      window.addEventListener('storage', function (e) {
+        if (e.key !== THEME_KEY) return;
+        if (e.newValue !== 'dark' && e.newValue !== 'light') return;
+        document.body.setAttribute('data-theme', e.newValue);
+        if (themeMeta) themeMeta.setAttribute('content', e.newValue === 'dark' ? '#09090b' : '#f4f3ef');
+        renderFormula();
+        updateAll();
+      });
     }
 
     // ---------- Управление N / k / n ----------
@@ -2121,7 +2156,6 @@
     }
     function handleViewportChange() {
       scheduleRedraw();
-      centerActiveLabLink();
     }
     window.addEventListener('resize', handleViewportChange);
     window.addEventListener('orientationchange', handleViewportChange);
@@ -2132,22 +2166,9 @@
       });
     }
 
-    // ---------- Навигация: активный раздел виден при горизонтальном скролле ----------
-    function centerActiveLabLink() {
-      var navInner = document.querySelector('.lab-nav-inner');
-      var activeLink = navInner && navInner.querySelector('.lab-nav-link.is-active');
-      if (!navInner || !activeLink || navInner.scrollWidth <= navInner.clientWidth) return;
-      var navRect = navInner.getBoundingClientRect();
-      var linkRect = activeLink.getBoundingClientRect();
-      var target = navInner.scrollLeft + (linkRect.left - navRect.left) - (navInner.clientWidth - linkRect.width) / 2;
-      navInner.scrollLeft = Math.max(0, Math.min(target, navInner.scrollWidth - navInner.clientWidth));
-    }
-
     // ---------- Инициализация ----------
     initTheme();
     updateAll();
-    centerActiveLabLink();
-    window.addEventListener('load', centerActiveLabLink);
   })();
   </script>
 </body>
