@@ -7,6 +7,7 @@
   <meta name="description" content="Интерактивный симулятор на русском языке: разница между N, n и k в дискретном преобразовании Фурье — живая формула, графики времени, часы детектора и спектр.">
   <meta name="theme-color" content="#f4f3ef">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563eb'/%3E%3Cpath d='M10 32c7-18 14-18 22 0s15 18 22 0' fill='none' stroke='white' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="vendor/katex/katex.min.css">
   <style>
     :root {
       --bg: #f4f3ef;
@@ -73,7 +74,7 @@
     button { color: inherit; }
     a { color: inherit; }
 
-    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
     .cN { color: var(--accent); }
     .cn { color: var(--amber); }
@@ -272,7 +273,7 @@
       padding: 16px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
     }
 
     .card {
@@ -291,6 +292,7 @@
       font-weight: 700;
       line-height: 1.25;
       letter-spacing: -0.02em;
+      text-wrap: balance;
       color: var(--text);
     }
     .formula {
@@ -307,13 +309,88 @@
       overflow-x: auto;
     }
     .formula .sym { color: var(--text-muted); }
+    .formula-details {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .formula-details summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 13px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: 650;
+      color: var(--text-muted);
+      user-select: none;
+      transition: color 0.15s ease;
+    }
+    .formula-details summary::-webkit-details-marker { display: none; }
+    .formula-details summary::after {
+      content: '+';
+      flex: 0 0 auto;
+      font-family: var(--mono);
+      font-size: 0.98rem;
+      line-height: 1;
+      color: var(--accent);
+    }
+    .formula-details summary:hover { color: var(--text); }
+    .formula-details summary:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
+      border-radius: var(--radius);
+    }
+    .formula-details[open] summary {
+      color: var(--text);
+      border-bottom: 1px solid var(--border);
+    }
+    .formula-details[open] summary::after { content: '−'; }
+    .formula-details .formula {
+      margin: 12px 13px 13px;
+    }
+    .formula.is-katex {
+      font-family: var(--sans);
+      line-height: 1.2;
+      white-space: normal;
+      padding: 8px 12px;
+    }
+    .formula.is-katex .katex-display {
+      margin: 0.15em 0;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 2px 0;
+    }
+    .formula.is-katex .katex { font-size: 1.16em; }
 
-    #liveStats {
+    .live-strip {
       display: flex;
       flex-wrap: wrap;
       align-items: baseline;
+      gap: 4px 12px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+    .live-label {
+      flex: 0 0 auto;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    #liveStats {
+      display: flex;
+      flex-wrap: wrap;
+      flex: 1 1 260px;
+      min-width: 0;
+      align-items: baseline;
       gap: 4px 20px;
-      margin-top: 10px;
       font-family: var(--mono);
       font-size: 0.82rem;
       font-variant-numeric: tabular-nums;
@@ -512,6 +589,7 @@
       font-weight: 500;
       color: var(--text-muted);
       font-size: 0.78rem;
+      white-space: nowrap;
     }
     .step-badge {
       flex: 0 0 auto;
@@ -530,11 +608,32 @@
 
     .viz-grid {
       display: grid;
-      grid-template-columns: 1.61fr 1fr;
-      gap: 14px;
+      grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+      grid-template-areas:
+        "clock spectrum"
+        "explain explain";
+      gap: 12px;
       align-items: stretch;
     }
+    .clock-card { grid-area: clock; }
+    .spectrum-card { grid-area: spectrum; }
+    .explainer-card { grid-area: explain; }
     .viz-card { display: flex; flex-direction: column; }
+    .time-card .canvas-box { width: 100%; max-width: 900px; margin-inline: auto; }
+    .time-card .card-title,
+    .time-card .sig-row,
+    .time-card .viz-note { max-width: 900px; margin-inline: auto; }
+    .viz-note {
+      margin-top: 10px;
+      margin-bottom: 0;
+      font-size: 0.8rem;
+      line-height: 1.5;
+      color: var(--text-muted);
+    }
+    .viz-note .cN,
+    .viz-note .cn,
+    .viz-note .ck { font-family: var(--mono); font-weight: 700; }
+    .clock-card .canvas-box { width: 100%; max-width: 360px; margin-inline: auto; }
     .canvas-box {
       min-width: 0;
       border: 1px solid var(--border);
@@ -547,6 +646,9 @@
       height: auto;
       display: block;
     }
+    #timeCanvas { aspect-ratio: 900 / 390; }
+    #clockCanvas { aspect-ratio: 360 / 260; }
+    #specCanvas { aspect-ratio: 960 / 240; }
 
     /* ---------- Signal & spectrum ---------- */
     .sig-row {
@@ -596,13 +698,34 @@
       line-height: 1.5;
       overflow-wrap: anywhere;
     }
+    #dotResult .dot-meta {
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
 
     /* ---------- Explainer ---------- */
     .explainer-card {
-      border-left: 3px solid var(--accent);
+      border-left: 3.5px solid var(--accent);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+    }
+    .explainer-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 7px;
+    }
+    .live-dot {
+      flex: 0 0 auto;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 0 3px var(--emerald-soft);
     }
     .explainer-title {
-      margin: 0 0 6px;
+      margin: 0;
       font-size: 0.72rem;
       font-weight: 700;
       letter-spacing: 0.08em;
@@ -610,7 +733,7 @@
       color: var(--text-muted);
     }
     #explainerBox {
-      font-size: 0.94rem;
+      font-size: 0.95rem;
       line-height: 1.55;
       color: var(--text);
     }
@@ -618,12 +741,35 @@
     #explainerBox .cN,
     #explainerBox .cn { font-family: var(--mono); font-weight: 700; }
     #explainerBox b { color: var(--text); font-family: var(--mono); font-weight: 700; }
+    .explainer-foot {
+      margin: auto 0 0;
+      padding-top: 10px;
+      font-size: 0.72rem;
+      line-height: 1.4;
+      color: var(--text-muted);
+    }
+
+    @media (min-width: 1001px) {
+      .explainer-card {
+        display: grid;
+        grid-template-columns: minmax(205px, 248px) minmax(0, 1fr);
+        grid-template-areas:
+          "head box"
+          "foot box";
+        column-gap: 16px;
+        row-gap: 5px;
+        align-items: center;
+      }
+      .explainer-head { grid-area: head; margin: 0; align-self: end; }
+      .explainer-foot { grid-area: foot; margin: 0; padding: 0; align-self: start; }
+      #explainerBox { grid-area: box; align-self: center; }
+    }
 
     /* ---------- Mnemonic cards ---------- */
     .mnemonics {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 14px;
+      gap: 12px;
     }
     .mnem { display: flex; align-items: flex-start; gap: 12px; }
     .mnem-letter {
@@ -664,6 +810,22 @@
     /* ---------- Topbar responsive (как на главной) ---------- */
     @media (max-width: 1000px) {
       .status-pill { display: none; }
+      .viz-grid {
+        grid-template-columns: 1fr;
+        grid-template-areas:
+          "clock"
+          "explain"
+          "spectrum";
+      }
+    }
+
+    @media (min-width: 761px) and (max-width: 1000px) {
+      .viz-grid {
+        grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+        grid-template-areas:
+          "clock explain"
+          "spectrum spectrum";
+      }
     }
 
     @media (min-width: 601px) and (max-width: 1130px) {
@@ -709,16 +871,55 @@
     @media (max-width: 760px) {
       .lab-nav { padding: 0 12px; }
       .lab-nav-inner { justify-content: flex-start; }
-      .lab-nav-link { flex: 0 0 auto; padding: 9px 10px; font-size: 0.76rem; }
+      .lab-nav-link { flex: 0 0 auto; padding: 10px 11px; font-size: 0.76rem; }
       .wrap { padding: 12px; gap: 12px; }
       .card { padding: 12px; }
-      .controls { grid-template-columns: 1fr; gap: 14px; }
+      .controls { grid-template-columns: 1fr; gap: 12px; }
+      .ctrl { gap: 5px; }
       .ctrl-step { grid-column: auto; }
-      .viz-grid { grid-template-columns: 1fr; }
-      .clock-card .canvas-box { max-width: 430px; margin: 0 auto; width: 100%; }
-      .mnemonics { grid-template-columns: 1fr; gap: 12px; }
+      .presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+      .preset { min-height: 36px; padding: 4px 6px; text-align: center; }
+      input[type="range"] { height: 30px; }
+      input[type="range"]::-webkit-slider-thumb { width: 20px; height: 20px; margin-top: -7.5px; }
+      input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; }
+      .live-strip { gap: 3px 10px; margin-top: 10px; padding-top: 9px; }
+      .live-label { font-size: 0.66rem; }
+      #liveStats { gap: 2px 16px; font-size: 0.79rem; }
+      .sig-row {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: stretch;
+        gap: 7px;
+        margin-bottom: 10px;
+      }
+      .sig-label { grid-column: 1 / -1; margin-bottom: 1px; }
+      .sig-btn {
+        display: flex;
+        align-items: center;
+        min-height: 40px;
+        padding: 7px 9px;
+        white-space: normal;
+        text-align: left;
+        line-height: 1.25;
+        font-size: 0.78rem;
+      }
+      .viz-grid { grid-template-columns: 1fr; gap: 12px; }
+      .clock-card .canvas-box { max-width: 360px; margin: 0 auto; width: 100%; }
+      .mnemonics { grid-template-columns: 1fr; gap: 10px; }
+      .mnem { gap: 10px; }
+      .mnem-letter { width: 38px; height: 38px; font-size: 1.28rem; }
+      .viz-note { font-size: 0.82rem; }
       .formula { white-space: normal; font-size: 0.86rem; line-height: 1.65; }
-      .sig-btn { white-space: normal; text-align: left; }
+      .formula.is-katex { line-height: 1.2; }
+      .formula.is-katex .katex { font-size: 1.02em; }
+      #btnPlay { min-height: 36px; }
+      .formula-details summary { padding: 10px 12px; }
+      .formula-details .formula { margin: 11px 12px 12px; }
+    }
+
+    @media (max-width: 640px) {
+      #timeCanvas { aspect-ratio: 16 / 11; }
+      #specCanvas { aspect-ratio: 16 / 10; }
     }
 
     @media (max-width: 460px) {
@@ -726,6 +927,9 @@
       .ctrl-head { align-items: flex-start; }
       .step-row { flex-wrap: wrap; }
       #btnPlay { width: 100%; }
+      .sig-row { gap: 6px; }
+      .sig-btn { min-height: 42px; padding: 7px 8px; font-size: 0.77rem; }
+      .mnem-letter { width: 36px; height: 36px; font-size: 1.2rem; }
       #dotResult { font-size: 0.76rem; }
     }
 
@@ -787,17 +991,7 @@
   </nav>
 
   <main class="wrap">
-    <header class="card formula-card">
-      <h1>Раз и навсегда: в чём разница между <span class="cN">N</span>, <span class="cn">n</span> и <span class="ck">k</span> в преобразовании Фурье</h1>
-      <div class="formula" role="math" aria-label="X[k] равно сумме по n от 0 до N минус 1 от x[n], умноженного на exp от минус i на 2 пи на k на n делить на N">
-        <span class="ck">X</span>[<span class="ck">k</span>] =
-        <span class="sym">Σ</span><sub><span class="cn">n</span> = 0</sub><sup><span class="cN">N</span>−1</sup>
-        <span class="sym">x</span>[<span class="cn">n</span>] · exp( −<span class="sym">i</span> · 2π · <span class="ck">k</span> · (<span class="cn">n</span> / <span class="cN">N</span>) )
-      </div>
-      <div id="liveStats"></div>
-    </header>
-
-    <section class="card" aria-label="Управление">
+    <section class="card controls-card" aria-label="Управление">
       <div class="controls">
         <div class="ctrl">
           <div class="ctrl-head">
@@ -806,10 +1000,10 @@
           </div>
           <input type="range" id="ctrlTotalN" min="4" max="32" step="1" value="8" aria-label="N — размер набора">
           <div class="presets" role="group" aria-label="Пресеты N">
-            <button type="button" class="preset" data-n="4">N = 4</button>
-            <button type="button" class="preset" data-n="8">N = 8</button>
-            <button type="button" class="preset" data-n="16">N = 16</button>
-            <button type="button" class="preset" data-n="24">N = 24</button>
+            <button type="button" class="preset" data-n="4" aria-pressed="false">N = 4</button>
+            <button type="button" class="preset active" data-n="8" aria-pressed="true">N = 8</button>
+            <button type="button" class="preset" data-n="16" aria-pressed="false">N = 16</button>
+            <button type="button" class="preset" data-n="24" aria-pressed="false">N = 24</button>
           </div>
         </div>
 
@@ -818,8 +1012,8 @@
             <label for="ctrlFreqK"><span class="ck">k</span> — частота детектора <span class="hint">(колебаний за окно)</span></label>
             <span class="val" id="valFreqK">1</span>
           </div>
-          <input type="range" id="ctrlFreqK" min="0" max="7" step="1" value="1" aria-label="k — частота детектора">
-          <div class="preset-hint" aria-hidden="true">0 … N−1 · предел Найквиста при k = N/2</div>
+          <input type="range" id="ctrlFreqK" min="0" max="7" step="1" value="1" aria-label="k — частота детектора" aria-describedby="hintFreqK">
+          <div class="preset-hint" id="hintFreqK">0 … N−1 · предел Найквиста при k = N/2</div>
         </div>
 
         <div class="ctrl ctrl-step">
@@ -833,43 +1027,52 @@
           </div>
         </div>
       </div>
+      <div class="live-strip">
+        <span class="live-label">Сейчас</span>
+        <div id="liveStats"></div>
+      </div>
+    </section>
+
+    <section class="card viz-card time-card" aria-label="Сигнал во времени">
+      <h2 class="card-title"><span class="step-badge">A</span><span>Сигнал во времени: <span class="cN tok">N</span> отсчётов <span class="cn tok">x[n]</span></span></h2>
+      <div class="sig-row" role="group" aria-label="Выбор сигнала">
+        <span class="sig-label">Сигнал <span class="cn">x[n]</span>:</span>
+        <button type="button" class="sig-btn active" data-sig="wave2" aria-pressed="true">Волна: 2 периода</button>
+        <button type="button" class="sig-btn" data-sig="mix13" aria-pressed="false">Смесь: 1 + 3 периода</button>
+        <button type="button" class="sig-btn" data-sig="dc1" aria-pressed="false">Сдвиг + 1 период</button>
+        <button type="button" class="sig-btn" data-sig="noise" aria-pressed="false">Случайные точки (шум)</button>
+      </div>
+      <div class="canvas-box">
+        <canvas id="timeCanvas" width="900" height="390" role="img" aria-label="График времени: дискретные отсчёты выбранного сигнала x[n] и пунктирная опорная волна детектора частоты k"></canvas>
+      </div>
+      <p class="viz-note">Синие точки — измеренные значения <span class="cn">x[n]</span> (<span class="cN">N</span> штук); выбери «Случайные точки», чтобы увидеть скачки. Фиолетовые точки на пунктире — отсчёты детектора <span class="ck">cos(2π·k·n/N)</span> в те же моменты <span class="cn">n</span>: они перемножаются с <span class="cn">x[n]</span> в скалярном произведении (dot product). Меняя <span class="ck">k</span>, ты двигаешь только пунктир и его точки — сами отсчёты <span class="cn">x[n]</span> остаются на месте.</p>
     </section>
 
     <div class="viz-grid">
-      <section class="card viz-card" aria-label="Время и прогресс">
-        <h2 class="card-title"><span class="step-badge">A</span><span>Время и прогресс (<span class="cn tok">n</span> внутри <span class="cN tok">N</span>)</span></h2>
-        <div class="canvas-box">
-          <canvas id="timeCanvas" width="600" height="260" aria-label="График времени: непрерывная волна детектора и дискретные отсчёты"></canvas>
-        </div>
-      </section>
-
       <section class="card viz-card clock-card" aria-label="Часы детектора">
         <h2 class="card-title"><span class="step-badge">B</span><span>Часы детектора <span class="title-hint">(комплексная плоскость)</span></span></h2>
         <div class="canvas-box">
-          <canvas id="clockCanvas" width="360" height="260" aria-label="Комплексная плоскость: стрелка детектора, след шагов и проекции cos и sin"></canvas>
+          <canvas id="clockCanvas" width="360" height="260" role="img" aria-label="Комплексная плоскость: стрелка детектора, след шагов и проекции cos и sin"></canvas>
         </div>
       </section>
+
+      <section class="card explainer-card" aria-label="Живое объяснение">
+        <div class="explainer-head">
+          <span class="live-dot" aria-hidden="true"></span>
+          <div class="explainer-title">Переводчик на человеческий</div>
+        </div>
+        <div id="explainerBox" aria-live="polite" aria-atomic="true"></div>
+        <p class="explainer-foot">Меняется вместе с N, k и n — связан с A и C.</p>
+      </section>
+
+      <section class="card viz-card spectrum-card" aria-label="Спектр сигнала">
+        <h2 class="card-title"><span class="step-badge">C</span><span>Спектр сигнала: <span class="ck tok">|X[k]|</span> <span class="title-hint">(для каждого k)</span></span></h2>
+        <div class="canvas-box">
+          <canvas id="specCanvas" width="960" height="220" role="img" aria-label="Спектр амплитуд выбранного сигнала: столбики для всех k, выделен выбранный k, отмечен предел Найквиста"></canvas>
+        </div>
+        <div id="dotResult"></div>
+      </section>
     </div>
-
-    <section class="card" aria-label="Сигнал и спектр">
-      <h2 class="card-title"><span class="step-badge">C</span><span>Проверка детектора на сигнале <span class="cn tok">x[n]</span> и спектр <span class="ck tok">|X[k]|</span></span></h2>
-      <div class="sig-row" role="group" aria-label="Выбор сигнала">
-        <span class="sig-label">Сигнал:</span>
-        <button type="button" class="sig-btn active" data-sig="wave2" aria-pressed="true">Волна 2 периода</button>
-        <button type="button" class="sig-btn" data-sig="mix13" aria-pressed="false">Смесь: 1 + 3 периода</button>
-        <button type="button" class="sig-btn" data-sig="dc1" aria-pressed="false">Сдвиг + 1 период</button>
-        <button type="button" class="sig-btn" data-sig="noise" aria-pressed="false">Псевдошум</button>
-      </div>
-      <div class="canvas-box">
-        <canvas id="specCanvas" width="960" height="220" aria-label="Спектр амплитуд: столбики для всех k, выделен выбранный k, отмечен предел Найквиста"></canvas>
-      </div>
-      <div id="dotResult"></div>
-    </section>
-
-    <section class="card explainer-card" aria-live="polite" aria-label="Живое объяснение">
-      <div class="explainer-title">Переводчик на человеческий</div>
-      <div id="explainerBox"></div>
-    </section>
 
     <section class="mnemonics" aria-label="Шпаргалка">
       <article class="card mnem mnem-N">
@@ -894,8 +1097,18 @@
         </div>
       </article>
     </section>
+
+    <details class="formula-details">
+      <summary>Формула преобразования (для справки)</summary>
+      <div class="formula" role="math" aria-label="X[k] равно сумме по n от 0 до N минус 1 от x[n], умноженного на exp от минус i на 2 пи на k на n делить на N">
+        <span class="ck">X</span>[<span class="ck">k</span>] =
+        <span class="sym">Σ</span><sub><span class="cn">n</span> = 0</sub><sup><span class="cN">N</span>−1</sup>
+        <span class="sym">x</span>[<span class="cn">n</span>] · exp( −<span class="sym">i</span> · 2π · <span class="ck">k</span> · (<span class="cn">n</span> / <span class="cN">N</span>) )
+      </div>
+    </details>
   </main>
 
+  <script src="vendor/katex/katex.min.js"></script>
   <script>
   (function () {
     'use strict';
@@ -929,7 +1142,8 @@
         kFaint: 'rgba(124, 58, 237, 0.40)',
         cos: '#059669',
         sin: '#e11d48',
-        bar: 'rgba(24, 24, 27, 0.18)',
+        bar: 'rgba(24, 24, 27, 0.20)',
+        kBand: 'rgba(124, 58, 237, 0.075)',
         track: 'rgba(24, 24, 27, 0.10)'
       },
       dark: {
@@ -949,7 +1163,8 @@
         kFaint: 'rgba(167, 139, 250, 0.42)',
         cos: '#34d399',
         sin: '#fb7185',
-        bar: 'rgba(161, 161, 170, 0.30)',
+        bar: 'rgba(161, 161, 170, 0.34)',
+        kBand: 'rgba(167, 139, 250, 0.12)',
         track: 'rgba(161, 161, 170, 0.16)'
       }
     };
@@ -974,6 +1189,7 @@
     var liveStats = $('liveStats');
     var explainerBox = $('explainerBox');
     var dotResult = $('dotResult');
+    var formulaEl = document.querySelector('.formula');
     var statusPill = $('nknStatusPill');
     var themeToggle = $('theme-toggle');
     var themeMeta = document.querySelector('meta[name="theme-color"]');
@@ -1016,7 +1232,8 @@
         } else if (type === 'dc1') {
           arr[i] = 1.0 + 0.8 * Math.cos(2 * Math.PI * 1 * t);
         } else if (type === 'noise') {
-          arr[i] = Math.sin(i * 12.9898 + 1.5) * 0.8;
+          var h = Math.sin(i * 12.9898 + 78.233) * 43758.5453;
+          arr[i] = ((h - Math.floor(h)) * 2 - 1) * 0.8;
         } else {
           arr[i] = 0;
         }
@@ -1040,60 +1257,120 @@
       return out;
     }
 
+    // ---------- Адаптация canvas к размеру контейнера и DPR ----------
+    function fitCanvas(canvas, ctx) {
+      var dpr = Math.min(3, Math.max(1, window.devicePixelRatio || 1));
+      var rect = canvas.getBoundingClientRect();
+      var cssW = Math.max(1, Math.round(rect.width || canvas.clientWidth || 300));
+      var cssH = Math.max(1, Math.round(rect.height || canvas.clientHeight || 150));
+      var bw = Math.round(cssW * dpr);
+      var bh = Math.round(cssH * dpr);
+      if (canvas.width !== bw || canvas.height !== bh) {
+        canvas.width = bw;
+        canvas.height = bh;
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { w: cssW, h: cssH };
+    }
+
     // ---------- Отрисовка: время ----------
     function drawTimeCanvas() {
       var ctx = tctx;
       var P = getPalette();
-      var Wc = timeCanvas.width;
-      var Hc = timeCanvas.height;
-      var padL = 40;
-      var padR = 20;
-      var padT = 30;
-      var padB = 55;
-      var W = Wc - padL - padR; // 540
-      var midY = padT + 80;     // 110
-      var A = 65;
+      var size = fitCanvas(timeCanvas, ctx);
+      var Wc = size.w;
+      var Hc = size.h;
+      var narrow = Wc < 430;
+      var padL = narrow ? 30 : 40;
+      var padR = narrow ? 12 : 18;
+      var W = Wc - padL - padR;
+
+      var signal = getSignal(totalN, signalType);
+      var maxAbs = 0;
+      for (var si = 0; si < signal.length; si++) {
+        maxAbs = Math.max(maxAbs, Math.abs(signal[si]));
+      }
+      var yMax = maxAbs > 1.001 ? 2 : 1;
+
+      // раскладка: легенда сверху, подписи индексов и прогресс снизу
+      var top = 34;
+      var plotBottom = Hc - 64;
+      var A = Math.max(20, Math.min(120, (plotBottom - top) / 2 - 6));
+      var midY = (top + plotBottom) / 2;
+      var scaleY = A / yMax;
 
       ctx.clearRect(0, 0, Wc, Hc);
-
-      // фон и лёгкая сетка
       ctx.fillStyle = P.bg;
       ctx.fillRect(0, 0, Wc, Hc);
+
+      // горизонтальная сетка ±A и ±A/2
       ctx.strokeStyle = P.grid;
       ctx.lineWidth = 1;
-      for (var gy = midY - A; gy <= midY + A + 0.1; gy += A / 2) {
+      for (var gi = -2; gi <= 2; gi++) {
+        if (gi === 0) continue;
+        var gy = Math.round(midY - (gi / 2) * A) + 0.5;
         ctx.beginPath();
-        ctx.moveTo(padL, gy + 0.5);
-        ctx.lineTo(padL + W, gy + 0.5);
+        ctx.moveTo(padL, gy);
+        ctx.lineTo(padL + W, gy);
         ctx.stroke();
       }
 
-      // горизонтальная ось y = midY
+      // горизонтальная ось y = 0
       ctx.strokeStyle = P.axis;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(padL, midY + 0.5);
-      ctx.lineTo(padL + W, midY + 0.5);
+      ctx.moveTo(padL, Math.round(midY) + 0.5);
+      ctx.lineTo(padL + W, Math.round(midY) + 0.5);
       ctx.stroke();
 
-      // подпись оси
+      // подписи значений по оси Y
       ctx.fillStyle = P.muted;
-      ctx.font = '11px ' + SANS;
+      ctx.font = (narrow ? '11px ' : '12px ') + MONO;
       ctx.textAlign = 'right';
       ctx.textBaseline = 'middle';
-      ctx.fillText('0', padL - 8, midY);
-      ctx.fillText('+1', padL - 8, midY - A);
-      ctx.fillText('−1', padL - 8, midY + A);
+      ctx.fillText('+' + yMax, padL - 6, midY - A);
+      ctx.fillText('0', padL - 6, midY);
+      ctx.fillText('−' + yMax, padL - 6, midY + A);
 
-      // полупрозрачная пунктирная косинусоида частоты k
+      // легенда: сигнал x[n] и опорная волна детектора
+      var legendY = 16;
+      ctx.font = '600 ' + (narrow ? '10px ' : '11px ') + SANS;
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'left';
+      var leftLegend = narrow ? 'x[n] — отсчёты' : 'x[n] — отсчёты сигнала';
+      ctx.fillStyle = P.N;
+      ctx.beginPath();
+      ctx.arc(padL + 4, legendY, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = P.muted;
+      ctx.fillText(leftLegend, padL + 12, legendY);
+
+      var rightLegend = narrow ? ('k = ' + freqK) : ('детектор k = ' + freqK);
+      ctx.textAlign = 'right';
+      var lxK = padL + W;
+      ctx.fillText(rightLegend, lxK, legendY);
+      var twK = ctx.measureText(rightLegend).width;
       ctx.save();
       ctx.strokeStyle = P.kSoft;
       ctx.lineWidth = 2;
+      ctx.lineCap = 'round';
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.moveTo(lxK - twK - 24, legendY);
+      ctx.lineTo(lxK - twK - 7, legendY);
+      ctx.stroke();
+      ctx.restore();
+
+      // полупрозрачная пунктирная косинусоида детектора частоты k
+      ctx.save();
+      ctx.strokeStyle = P.kSoft;
+      ctx.lineWidth = 2;
+      ctx.lineCap = 'round';
       ctx.setLineDash([6, 5]);
       ctx.beginPath();
       for (var t = 0; t <= 1.0001; t += 0.005) {
         var x = padL + t * W;
-        var y = midY - A * Math.cos(2 * Math.PI * freqK * t);
+        var y = midY - scaleY * Math.cos(2 * Math.PI * freqK * t);
         if (t === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       }
@@ -1105,31 +1382,34 @@
       ctx.lineWidth = 1;
       ctx.setLineDash([3, 4]);
       ctx.beginPath();
-      ctx.moveTo(padL + 0.5, midY - A - 14);
-      ctx.lineTo(padL + 0.5, midY + A + 14);
-      ctx.moveTo(padL + W - 0.5, midY - A - 14);
-      ctx.lineTo(padL + W - 0.5, midY + A + 14);
+      ctx.moveTo(padL + 0.5, midY - A - 12);
+      ctx.lineTo(padL + 0.5, midY + A + 12);
+      ctx.moveTo(padL + W - 0.5, midY - A - 12);
+      ctx.lineTo(padL + W - 0.5, midY + A + 12);
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // дискретные отсчёты
+      // дискретные отсчёты выбранного сигнала x[n]
       var pts = [];
       for (var i = 0; i < totalN; i++) {
         var u = i / totalN;
-        var px = padL + u * W;
-        var py = midY - A * Math.cos(2 * Math.PI * freqK * u);
-        pts.push({ x: px, y: py });
+        pts.push({ x: padL + u * W, y: midY - scaleY * signal[i] });
       }
 
       // соединительная ломаная по дискретным точкам
-      ctx.strokeStyle = P.kFaint;
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = P.NSoft;
+      ctx.lineWidth = 1.75;
+      ctx.lineJoin = 'round';
       ctx.beginPath();
       for (var j = 0; j < pts.length; j++) {
         if (j === 0) ctx.moveTo(pts[j].x, pts[j].y);
         else ctx.lineTo(pts[j].x, pts[j].y);
       }
       ctx.stroke();
+
+      var dotR = narrow ? 3.6 : 4.8;
+      var curR = narrow ? 5.8 : 7.5;
+      var haloR = narrow ? 10.5 : 13.5;
 
       for (var q = 0; q < pts.length; q++) {
         var p = pts[q];
@@ -1150,26 +1430,26 @@
           ctx.lineWidth = 1.5;
           ctx.setLineDash([4, 4]);
           ctx.beginPath();
-          ctx.moveTo(p.x, padT - 8);
-          ctx.lineTo(p.x, midY + A + 18);
+          ctx.moveTo(p.x, top - 10);
+          ctx.lineTo(p.x, plotBottom + 10);
           ctx.stroke();
           ctx.restore();
 
           ctx.fillStyle = P.nSoft;
           ctx.beginPath();
-          ctx.arc(p.x, p.y, 12, 0, Math.PI * 2);
+          ctx.arc(p.x, p.y, haloR, 0, Math.PI * 2);
           ctx.fill();
           ctx.fillStyle = P.n;
           ctx.beginPath();
-          ctx.arc(p.x, p.y, 7, 0, Math.PI * 2);
+          ctx.arc(p.x, p.y, curR, 0, Math.PI * 2);
           ctx.fill();
           ctx.strokeStyle = P.bg;
           ctx.lineWidth = 2;
           ctx.stroke();
         } else {
-          ctx.fillStyle = P.k;
+          ctx.fillStyle = P.N;
           ctx.beginPath();
-          ctx.arc(p.x, p.y, 3.8, 0, Math.PI * 2);
+          ctx.arc(p.x, p.y, dotR, 0, Math.PI * 2);
           ctx.fill();
           ctx.strokeStyle = P.bg;
           ctx.lineWidth = 1.5;
@@ -1177,67 +1457,83 @@
         }
       }
 
-      // подписи индексов под временной осью
-      ctx.fillStyle = P.muted;
-      ctx.font = '10px ' + MONO;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'top';
-      var labelEvery = totalN <= 24 ? 1 : 2;
-      var curX = padL + (stepN / totalN) * W;
-      for (var li = 0; li < totalN; li++) {
-        var isCurLabel = li === stepN;
-        var lx = padL + (li / totalN) * W;
-        if (!isCurLabel && ((li % labelEvery) !== 0 || Math.abs(lx - curX) < 22)) continue;
-        if (isCurLabel) {
-          ctx.fillStyle = P.n;
-          ctx.font = '700 11px ' + MONO;
-          ctx.fillText('n=' + li, lx, midY + A + 20);
-          ctx.font = '10px ' + MONO;
-        } else {
-          ctx.fillStyle = P.muted;
-          ctx.fillText(String(li), lx, midY + A + 20);
+      // отсчёты детектора в те же моменты n: cos(2π·k·n/N).
+      // Именно эти значения участвуют в скалярном произведении вместе с x[n].
+      var detR = narrow ? 2.4 : 3.2;
+      for (var di = 0; di < totalN; di++) {
+        var du = di / totalN;
+        var dx = padL + du * W;
+        var dy = midY - scaleY * Math.cos(2 * Math.PI * freqK * du);
+        var isCurDet = di === stepN;
+        ctx.beginPath();
+        ctx.arc(dx, dy, isCurDet ? detR + 1.2 : detR, 0, Math.PI * 2);
+        ctx.fillStyle = P.k;
+        ctx.fill();
+        ctx.strokeStyle = P.bg;
+        ctx.lineWidth = narrow ? 1.2 : 1.5;
+        ctx.stroke();
+        if (isCurDet) {
+          ctx.beginPath();
+          ctx.arc(dx, dy, narrow ? 6.5 : 8, 0, Math.PI * 2);
+          ctx.strokeStyle = P.k;
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
         }
       }
 
-      // прогресс-бар времени (y = 225)
-      var barY = 225;
-      var barH = 10;
+      // подписи индексов под временной осью
+      ctx.fillStyle = P.muted;
+      ctx.font = (narrow ? '10px ' : '11px ') + MONO;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      var slot = W / totalN;
+      var labelEvery = Math.max(1, Math.ceil((narrow ? 20 : 21) / slot));
+      var curLabelX = padL + (stepN / totalN) * W;
+      var labelY = midY + A + 9;
+      for (var li = 0; li < totalN; li++) {
+        if (li === stepN) continue;
+        if ((li % labelEvery) !== 0) continue;
+        var lx = padL + (li / totalN) * W;
+        if (Math.abs(lx - curLabelX) < 22) continue;
+        ctx.fillStyle = P.muted;
+        ctx.fillText(String(li), lx, labelY);
+      }
+      ctx.fillStyle = P.n;
+      ctx.font = '700 ' + (narrow ? '11px ' : '12px ') + MONO;
+      ctx.fillText('n=' + stepN, curLabelX, labelY - 1);
+
+      // прогресс-бар времени
+      var barH = 8;
+      var barY = Hc - 28;
       ctx.fillStyle = P.track;
-      roundedRect(ctx, padL, barY, W, barH, 5);
+      roundedRect(ctx, padL, barY, W, barH, barH / 2);
       ctx.fill();
 
       var progW = (stepN / totalN) * W;
       if (progW > 0) {
         ctx.fillStyle = P.n;
-        roundedRect(ctx, padL, barY, Math.max(progW, barH), barH, 5);
+        roundedRect(ctx, padL, barY, Math.max(progW, barH), barH, barH / 2);
         ctx.fill();
-      }
-      // маркер на конце заливки
-      if (progW > 0) {
-        ctx.fillStyle = P.n;
         ctx.beginPath();
-        ctx.arc(padL + progW, barY + barH / 2, 5, 0, Math.PI * 2);
+        ctx.arc(padL + progW, barY + barH / 2, 5.5, 0, Math.PI * 2);
         ctx.fill();
         ctx.strokeStyle = P.bg;
         ctx.lineWidth = 2;
         ctx.stroke();
       }
 
-      ctx.fillStyle = P.muted;
-      ctx.font = '11px ' + MONO;
-      ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      ctx.fillText('0%', padL, barY + 24);
-
-      ctx.fillStyle = P.n;
-      ctx.font = '700 12px ' + MONO;
-      ctx.textAlign = 'right';
-      ctx.fillText('n/N = ' + Math.round((stepN / totalN) * 100) + '%', padL + W, barY + 24);
-
+      ctx.font = (narrow ? '10px ' : '11px ') + MONO;
       ctx.fillStyle = P.muted;
-      ctx.font = '10px ' + SANS;
+      ctx.textAlign = 'left';
+      ctx.fillText('0%', padL, Hc - 10);
       ctx.textAlign = 'center';
-      ctx.fillText('время →', padL + W / 2, barY + 24);
+      ctx.font = (narrow ? '10px ' : '11px ') + SANS;
+      ctx.fillText('время →', padL + W / 2, Hc - 10);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = P.n;
+      ctx.font = '700 ' + (narrow ? '11px ' : '12px ') + MONO;
+      ctx.fillText('n/N = ' + Math.round((stepN / totalN) * 100) + '%', padL + W, Hc - 10);
     }
 
     function roundedRect(ctx, x, y, w, h, r) {
@@ -1255,11 +1551,15 @@
     function drawClockCanvas() {
       var ctx = cctx;
       var P = getPalette();
-      var Wc = clockCanvas.width;
-      var Hc = clockCanvas.height;
-      var cx = 180;
-      var cy = 125;
-      var R = 85;
+      var size = fitCanvas(clockCanvas, ctx);
+      var Wc = size.w;
+      var Hc = size.h;
+      var R = Math.min(Wc * 0.34, Hc * 0.34);
+      var cx = Wc / 2;
+      var cy = Hc * 0.47;
+      var ext = Math.max(10, R * 0.16);
+      var arrowLen = Math.max(5, R * 0.09);
+      var arrowHalf = Math.max(2.5, R * 0.045);
 
       ctx.clearRect(0, 0, Wc, Hc);
       ctx.fillStyle = P.bg;
@@ -1273,15 +1573,16 @@
       ctx.stroke();
 
       // лёгкие направляющие 45°
+      var dg = R * 0.7071;
       ctx.save();
       ctx.strokeStyle = P.grid;
       ctx.lineWidth = 1;
       ctx.setLineDash([3, 5]);
       ctx.beginPath();
-      ctx.moveTo(cx - R * 0.7071, cy - R * 0.7071);
-      ctx.lineTo(cx + R * 0.7071, cy + R * 0.7071);
-      ctx.moveTo(cx + R * 0.7071, cy - R * 0.7071);
-      ctx.lineTo(cx - R * 0.7071, cy + R * 0.7071);
+      ctx.moveTo(cx - dg, cy - dg);
+      ctx.lineTo(cx + dg, cy + dg);
+      ctx.moveTo(cx + dg, cy - dg);
+      ctx.lineTo(cx - dg, cy + dg);
       ctx.stroke();
       ctx.restore();
 
@@ -1289,37 +1590,37 @@
       ctx.strokeStyle = P.axis;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(cx - R - 16, cy);
-      ctx.lineTo(cx + R + 16, cy);
-      ctx.moveTo(cx, cy - R - 16);
-      ctx.lineTo(cx, cy + R + 16);
+      ctx.moveTo(cx - R - ext, cy);
+      ctx.lineTo(cx + R + ext, cy);
+      ctx.moveTo(cx, cy - R - ext);
+      ctx.lineTo(cx, cy + R + ext);
       ctx.stroke();
 
       // стрелки осей
       ctx.fillStyle = P.axis;
       ctx.beginPath();
-      ctx.moveTo(cx + R + 22, cy);
-      ctx.lineTo(cx + R + 14, cy - 4);
-      ctx.lineTo(cx + R + 14, cy + 4);
+      ctx.moveTo(cx + R + ext + arrowLen, cy);
+      ctx.lineTo(cx + R + ext, cy - arrowHalf);
+      ctx.lineTo(cx + R + ext, cy + arrowHalf);
       ctx.closePath();
       ctx.fill();
       ctx.beginPath();
-      ctx.moveTo(cx, cy - R - 22);
-      ctx.lineTo(cx - 4, cy - R - 14);
-      ctx.lineTo(cx + 4, cy - R - 14);
+      ctx.moveTo(cx, cy - R - ext - arrowLen);
+      ctx.lineTo(cx - arrowHalf, cy - R - ext);
+      ctx.lineTo(cx + arrowHalf, cy - R - ext);
       ctx.closePath();
       ctx.fill();
 
       // подписи осей
-      ctx.font = '600 11px ' + SANS;
+      ctx.font = '600 ' + (Wc < 320 ? '11px ' : '12px ') + SANS;
       ctx.fillStyle = P.cos;
       ctx.textAlign = 'right';
       ctx.textBaseline = 'bottom';
-      ctx.fillText('Cos (+1)', cx + R + 16, cy - 8);
+      ctx.fillText('Cos (+1)', cx + R + ext, cy - 7);
       ctx.fillStyle = P.sin;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
-      ctx.fillText('−i·Sin', cx + 7, cy + R + 3);
+      ctx.fillText('−i·Sin', cx + 7, cy + R + 4);
 
       // след из точек и соединительная линия
       var trail = [];
@@ -1340,12 +1641,14 @@
         }
         ctx.stroke();
       }
+      var trailR = Math.max(2.2, R * 0.031);
+      var trailLastR = Math.max(3.4, R * 0.053);
       for (var ti = 0; ti < trail.length; ti++) {
         var tr = trail[ti];
         var isLast = ti === trail.length - 1;
         ctx.fillStyle = isLast ? P.n : P.kSoft;
         ctx.beginPath();
-        ctx.arc(tr.x, tr.y, isLast ? 4.5 : 2.6, 0, Math.PI * 2);
+        ctx.arc(tr.x, tr.y, isLast ? trailLastR : trailR, 0, Math.PI * 2);
         ctx.fill();
       }
 
@@ -1392,13 +1695,14 @@
       ctx.restore();
 
       // отметки проекций на осях
+      var projR = Math.max(3, R * 0.047);
       ctx.fillStyle = P.cos;
       ctx.beginPath();
-      ctx.arc(px, cy, 4, 0, Math.PI * 2);
+      ctx.arc(px, cy, projR, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = P.sin;
       ctx.beginPath();
-      ctx.arc(cx, py, 4, 0, Math.PI * 2);
+      ctx.arc(cx, py, projR, 0, Math.PI * 2);
       ctx.fill();
 
       // радиус-стрелка от центра к текущей точке
@@ -1410,7 +1714,7 @@
       ctx.stroke();
       // наконечник стрелки
       var ang = Math.atan2(py - cy, px - cx);
-      var headLen = 10;
+      var headLen = Math.max(8, R * 0.118);
       ctx.fillStyle = P.n;
       ctx.beginPath();
       ctx.moveTo(px, py);
@@ -1422,7 +1726,7 @@
       // яркая точка на конце
       ctx.fillStyle = P.n;
       ctx.beginPath();
-      ctx.arc(px, py, 6, 0, Math.PI * 2);
+      ctx.arc(px, py, Math.max(4.5, R * 0.07), 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = P.bg;
       ctx.lineWidth = 2;
@@ -1435,7 +1739,7 @@
       ctx.fill();
 
       // компактная сводка проекций в свободном левом верхнем углу
-      ctx.font = '700 10px ' + MONO;
+      ctx.font = '700 ' + (Wc < 320 ? '10px ' : '11px ') + MONO;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = P.cos;
@@ -1445,62 +1749,68 @@
 
       // подпись угла под окружностью
       ctx.fillStyle = P.text;
-      ctx.font = '700 12px ' + MONO;
+      ctx.font = '700 ' + (Wc < 320 ? '11px ' : '12px ') + MONO;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'alphabetic';
-      ctx.fillText('Угол = −2π · ' + freqK + ' · (' + stepN + '/' + totalN + ')', cx, 255);
+      ctx.fillText('Угол = −2π · ' + freqK + ' · (' + stepN + '/' + totalN + ')', cx, Hc - 9);
     }
 
     // ---------- Отрисовка: спектр ----------
     function drawSpecCanvas(dft) {
       var ctx = sctx;
       var P = getPalette();
-      var Wc = specCanvas.width;
-      var Hc = specCanvas.height;
-
-      ctx.clearRect(0, 0, Wc, Hc);
-      ctx.fillStyle = P.bg;
-      ctx.fillRect(0, 0, Wc, Hc);
-
-      var padL = 56;
-      var padR = 26;
-      var padT = 20;
-      var padB = 46;
+      var size = fitCanvas(specCanvas, ctx);
+      var Wc = size.w;
+      var Hc = size.h;
+      var narrow = Wc < 520;
+      var padL = narrow ? 34 : 52;
+      var padR = narrow ? 12 : 22;
+      var padT = narrow ? 40 : 36;
+      var padB = 26;
       var plotW = Wc - padL - padR;
       var plotH = Hc - padT - padB;
       var baseY = padT + plotH;
 
       var maxMag = Math.max.apply(null, dft.map(function (d) { return d.mag; }).concat([1]));
+      var slot = plotW / totalN;
+      var barW = Math.max(2, Math.min(46, slot * 0.62));
 
-      // горизонтальная сетка
-      ctx.strokeStyle = P.grid;
-      ctx.lineWidth = 1;
-      ctx.font = '10px ' + MONO;
-      ctx.fillStyle = P.muted;
+      ctx.clearRect(0, 0, Wc, Hc);
+      ctx.fillStyle = P.bg;
+      ctx.fillRect(0, 0, Wc, Hc);
+
+      // мягкая подсветка выбранного столбца k
+      var bandInset = Math.max(1, slot * 0.08);
+      ctx.fillStyle = P.kBand;
+      roundedRect(ctx, padL + freqK * slot + bandInset, padT - 2, Math.max(2, slot - bandInset * 2), plotH + 4, Math.min(6, slot * 0.3));
+      ctx.fill();
+
+      // горизонтальная сетка и подписи по Y
+      ctx.font = (narrow ? '10px ' : '11px ') + MONO;
       ctx.textAlign = 'right';
       ctx.textBaseline = 'middle';
       for (var g = 0; g <= 4; g++) {
         var frac = g / 4;
-        var gy = baseY - frac * plotH;
+        var gy = Math.round(baseY - frac * plotH) + 0.5;
+        ctx.strokeStyle = P.grid;
+        ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(padL, gy + 0.5);
-        ctx.lineTo(padL + plotW, gy + 0.5);
+        ctx.moveTo(padL, gy);
+        ctx.lineTo(padL + plotW, gy);
         ctx.stroke();
-        ctx.fillText((frac * maxMag).toFixed(1), padL - 8, gy);
+        ctx.fillStyle = P.muted;
+        ctx.fillText((frac * maxMag).toFixed(1), padL - 6, gy);
       }
 
       // базовые линии
       ctx.strokeStyle = P.axis;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(padL, baseY + 0.5);
-      ctx.lineTo(padL + plotW, baseY + 0.5);
-      ctx.moveTo(padL + 0.5, padT);
-      ctx.lineTo(padL + 0.5, baseY);
+      ctx.moveTo(padL, Math.round(baseY) + 0.5);
+      ctx.lineTo(padL + plotW, Math.round(baseY) + 0.5);
+      ctx.moveTo(Math.round(padL) + 0.5, padT);
+      ctx.lineTo(Math.round(padL) + 0.5, baseY);
       ctx.stroke();
-
-      var slot = plotW / totalN;
-      var barW = Math.max(2, Math.min(46, slot * 0.62));
 
       // столбики
       for (var m = 0; m < totalN; m++) {
@@ -1510,29 +1820,36 @@
         var isSel = m === freqK;
 
         ctx.fillStyle = isSel ? P.k : P.bar;
-        if (h > 0.5) roundedRect(ctx, x, y, barW, Math.max(h, 2), Math.min(5, barW / 2));
+        if (h > 0.5) roundedRect(ctx, x, y, barW, Math.max(h, 2), Math.min(4, barW / 2));
         else roundedRect(ctx, x, baseY - (isSel ? 3 : 2), barW, isSel ? 3 : 2, 1);
         ctx.fill();
-
-        // индекс m под столбиком
-        var showLabel = totalN <= 24 || m % 2 === 0;
-        if (showLabel) {
-          ctx.fillStyle = isSel ? P.k : P.muted;
-          ctx.font = (isSel ? '700 ' : '') + '10px ' + MONO;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'top';
-          ctx.fillText(String(m), padL + (m + 0.5) * slot, baseY + 7);
-        }
-
-        // значение |X[m]| над выбранным столбиком
-        if (isSel) {
-          ctx.fillStyle = P.k;
-          ctx.font = '700 10px ' + MONO;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'bottom';
-          ctx.fillText(dft[m].mag.toFixed(1), padL + (m + 0.5) * slot, Math.max(padT - 4, y - 4));
-        }
       }
+
+      // индексы k под столбиками
+      var labelEvery = Math.max(1, Math.ceil(22 / slot));
+      var selCenter = padL + (freqK + 0.5) * slot;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.font = (narrow ? '10px ' : '11px ') + MONO;
+      for (var m2 = 0; m2 < totalN; m2++) {
+        if (m2 === freqK) continue;
+        if ((m2 % labelEvery) !== 0) continue;
+        var cx2 = padL + (m2 + 0.5) * slot;
+        if (Math.abs(cx2 - selCenter) < 18) continue;
+        ctx.fillStyle = P.muted;
+        ctx.fillText(String(m2), cx2, baseY + 7);
+      }
+      ctx.fillStyle = P.k;
+      ctx.font = '700 ' + (narrow ? '10px ' : '11px ') + MONO;
+      ctx.fillText(String(freqK), selCenter, baseY + 7);
+
+      // значение |X[k]| над выбранным столбиком
+      var ySel = baseY - (dft[freqK].mag / maxMag) * plotH;
+      ctx.fillStyle = P.k;
+      ctx.font = '700 ' + (narrow ? '10px ' : '11px ') + MONO;
+      ctx.textBaseline = 'bottom';
+      var valY = Math.max(padT - 6, ySel - 4);
+      ctx.fillText(dft[freqK].mag.toFixed(1), selCenter, valY);
 
       // вертикальная пунктирная линия ровно на границе m = N/2
       var nx = padL + (totalN / 2) * slot;
@@ -1541,20 +1858,55 @@
       ctx.lineWidth = 1.6;
       ctx.setLineDash([5, 5]);
       ctx.beginPath();
-      ctx.moveTo(nx, padT - 4);
-      ctx.lineTo(nx, baseY + 18);
+      ctx.moveTo(nx, padT - 14);
+      ctx.lineTo(nx, baseY + 12);
       ctx.stroke();
       ctx.restore();
 
       // подпись Найквиста
-      var nyLabel = 'N/2 = ' + fmtNum(totalN / 2, Number.isInteger(totalN / 2) ? 0 : 1) + ' (предел Найквиста)';
-      ctx.font = '700 11px ' + MONO;
+      var nyVal = fmtNum(totalN / 2, Number.isInteger(totalN / 2) ? 0 : 1);
+      var nyLabel = narrow
+        ? ('Найквист · N/2 = ' + nyVal)
+        : ('N/2 = ' + nyVal + ' (предел Найквиста)');
+      ctx.font = '700 ' + (narrow ? '10px ' : '11px ') + MONO;
       ctx.fillStyle = P.N;
       var tw = ctx.measureText(nyLabel).width;
-      var tx = Math.max(padL + 4, Math.min(padL + plotW - tw - 4, nx + 8));
+      var tx = nx + 8;
+      if (tx + tw > padL + plotW - 4) tx = padL + plotW - 4 - tw;
+      tx = Math.max(padL + 4, tx);
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
-      ctx.fillText(nyLabel, tx, padT + 2);
+      ctx.fillText(nyLabel, tx, 6);
+    }
+
+    // ---------- Формула (LaTeX через KaTeX) ----------
+    function cssVar(name) {
+      return getComputedStyle(document.body).getPropertyValue(name).trim();
+    }
+
+    function renderFormula() {
+      if (!formulaEl || !window.katex) return;
+      var N = cssVar('--accent');
+      var n = cssVar('--amber');
+      var k = cssVar('--purple');
+      var i = cssVar('--text-muted');
+      var tex =
+        '\\textcolor{' + k + '}{X}[\\textcolor{' + k + '}{k}] = ' +
+        '\\sum_{\\textcolor{' + n + '}{n}=0}^{\\textcolor{' + N + '}{N}-1} ' +
+        '\\textcolor{' + i + '}{x}[\\textcolor{' + n + '}{n}] \\cdot ' +
+        '\\exp\\!\\left(-\\textcolor{' + i + '}{i} \\cdot 2\\pi \\cdot ' +
+        '\\textcolor{' + k + '}{k} \\cdot ' +
+        '\\left(\\frac{\\textcolor{' + n + '}{n}}{\\textcolor{' + N + '}{N}}\\right)\\right)';
+      try {
+        formulaEl.innerHTML = window.katex.renderToString(tex, {
+          displayMode: true,
+          throwOnError: false,
+          strict: 'ignore'
+        });
+        formulaEl.classList.add('is-katex');
+      } catch (e) {
+        // Если KaTeX не загрузился, остаётся исходная HTML-запись формулы.
+      }
     }
 
     // ---------- Тексты ----------
@@ -1593,7 +1945,7 @@
       dotResult.innerHTML =
         'Отклик детектора <span class="ck">k=' + freqK + '</span> на выбранный сигнал: ' +
         '<b class="ck">|X[' + freqK + ']| = ' + fmtNum(d.mag, 2) + '</b> ' +
-        '<span style="color:var(--text-muted)">(Cos: ' + fmtNum(d.re, 2) + ', Sin: ' + fmtNum(d.im, 2) + ')</span>';
+        '<span class="dot-meta">(Cos: ' + fmtNum(d.re, 2) + ', Sin: ' + fmtNum(d.im, 2) + ')</span>';
     }
 
     // ---------- Главная функция обновления ----------
@@ -1647,6 +1999,7 @@
       try {
         localStorage.setItem(THEME_KEY, next);
       } catch (e) {}
+      renderFormula();
       updateAll();
     }
 
@@ -1657,6 +2010,7 @@
       } catch (e) {}
       var initial = (saved === 'dark' || saved === 'light') ? saved : 'light';
       document.body.setAttribute('data-theme', initial);
+      renderFormula();
       if (themeMeta) {
         themeMeta.setAttribute('content', initial === 'dark' ? '#09090b' : '#f4f3ef');
       }
@@ -1749,9 +2103,44 @@
       });
     });
 
+    // ---------- Перерисовка при изменении размеров ----------
+    var resizeRaf = null;
+    function scheduleRedraw() {
+      if (resizeRaf !== null) return;
+      resizeRaf = requestAnimationFrame(function () {
+        resizeRaf = null;
+        updateAll();
+      });
+    }
+    function handleViewportChange() {
+      scheduleRedraw();
+      centerActiveLabLink();
+    }
+    window.addEventListener('resize', handleViewportChange);
+    window.addEventListener('orientationchange', handleViewportChange);
+    if (typeof ResizeObserver !== 'undefined') {
+      var canvasObserver = new ResizeObserver(scheduleRedraw);
+      [timeCanvas, clockCanvas, specCanvas].forEach(function (c) {
+        canvasObserver.observe(c);
+      });
+    }
+
+    // ---------- Навигация: активный раздел виден при горизонтальном скролле ----------
+    function centerActiveLabLink() {
+      var navInner = document.querySelector('.lab-nav-inner');
+      var activeLink = navInner && navInner.querySelector('.lab-nav-link.is-active');
+      if (!navInner || !activeLink || navInner.scrollWidth <= navInner.clientWidth) return;
+      var navRect = navInner.getBoundingClientRect();
+      var linkRect = activeLink.getBoundingClientRect();
+      var target = navInner.scrollLeft + (linkRect.left - navRect.left) - (navInner.clientWidth - linkRect.width) / 2;
+      navInner.scrollLeft = Math.max(0, Math.min(target, navInner.scrollWidth - navInner.clientWidth));
+    }
+
     // ---------- Инициализация ----------
     initTheme();
     updateAll();
+    centerActiveLabLink();
+    window.addEventListener('load', centerActiveLabLink);
   })();
   </script>
 </body>
