@@ -1,0 +1,1758 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Разница между N, n и k в преобразовании Фурье</title>
+  <meta name="description" content="Интерактивный симулятор на русском языке: разница между N, n и k в дискретном преобразовании Фурье — живая формула, графики времени, часы детектора и спектр.">
+  <meta name="theme-color" content="#f4f3ef">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563eb'/%3E%3Cpath d='M10 32c7-18 14-18 22 0s15 18 22 0' fill='none' stroke='white' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg: #f4f3ef;
+      --surface: #ffffff;
+      --surface-2: #f8f7f4;
+      --border: #e4e2dc;
+      --text: #18181b;
+      --text-muted: #71717a;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.10);
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.11);
+      --coral: #e11d48;
+      --coral-soft: rgba(225, 29, 72, 0.11);
+      --purple: #7c3aed;
+      --purple-soft: rgba(124, 58, 237, 0.11);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.12);
+      --shadow: 0 1px 2px rgba(24, 24, 27, 0.04);
+      --radius: 14px;
+      --radius-sm: 10px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      color-scheme: light;
+    }
+
+    body[data-theme='dark'] {
+      --bg: #09090b;
+      --surface: #111114;
+      --surface-2: #18181c;
+      --border: #27272a;
+      --text: #f4f4f5;
+      --text-muted: #a1a1aa;
+      --accent: #60a5fa;
+      --accent-soft: rgba(96, 165, 250, 0.14);
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.14);
+      --coral: #fb7185;
+      --coral-soft: rgba(251, 113, 133, 0.14);
+      --purple: #a78bfa;
+      --purple-soft: rgba(167, 139, 250, 0.14);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.14);
+      --shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+      color-scheme: dark;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; overflow-x: clip; }
+    html, body { max-width: 100%; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+
+    button, input { font: inherit; }
+    button { color: inherit; }
+    a { color: inherit; }
+
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+
+    .cN { color: var(--accent); }
+    .cn { color: var(--amber); }
+    .ck { color: var(--purple); }
+    .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+    /* ---------- Topbar (как на главной) ---------- */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      min-width: 0;
+      padding: 9px 14px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: relative;
+      z-index: 30;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .brand-mark {
+      flex-shrink: 0;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--purple));
+      color: #fff;
+      font-family: var(--mono);
+      font-weight: 800;
+      font-size: 0.68rem;
+      display: grid;
+      place-items: center;
+      letter-spacing: -0.04em;
+      white-space: nowrap;
+    }
+    .brand-text { min-width: 0; }
+    .brand-text h1 {
+      margin: 0;
+      font-size: 0.98rem;
+      font-weight: 700;
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+    .brand-sub {
+      margin: 0;
+      font-size: 0.73rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .top-nav {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      margin-inline: auto;
+      flex-shrink: 0;
+    }
+    .top-nav-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      font-weight: 650;
+      padding: 6px 13px;
+      border-radius: 9px;
+      cursor: pointer;
+      white-space: nowrap;
+      text-decoration: none;
+      transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .top-nav-link svg {
+      width: 15px;
+      height: 15px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      opacity: 0.85;
+      flex-shrink: 0;
+    }
+    .top-nav-link:hover { color: var(--text); }
+    .top-nav-link.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 4px rgba(24, 24, 27, 0.12);
+    }
+    body[data-theme='dark'] .top-nav-link.active {
+      background: #232327;
+      color: #ffffff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+    }
+    .top-nav-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .status-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: var(--accent-soft);
+      color: var(--accent);
+      max-width: 220px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-variant-numeric: tabular-nums;
+    }
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      font-size: 0.95rem;
+      transition: border-color 0.15s ease;
+    }
+    .icon-btn:hover { border-color: var(--accent); }
+    body[data-theme='light'] .theme-icon-dark,
+    body[data-theme='dark'] .theme-icon-light { display: none; }
+
+    /* ---------- Навигация лаборатории Фурье ---------- */
+    .lab-nav {
+      position: sticky;
+      top: 0;
+      z-index: 25;
+      padding: 0 14px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .lab-nav-inner {
+      max-width: 1012px;
+      margin: 0 auto;
+      display: flex;
+      gap: 2px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .lab-nav-inner::-webkit-scrollbar { display: none; }
+    .lab-nav-link {
+      flex: 1 1 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 10px 10px;
+      border-bottom: 2px solid transparent;
+      text-decoration: none;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+    .lab-nav-link:hover { color: var(--text); }
+    .lab-nav-link.is-active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+    .nav-num {
+      font-family: var(--mono);
+      font-size: 0.67rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .lab-nav-link.is-active .nav-num { color: var(--accent); }
+
+    /* ---------- Layout ---------- */
+    .wrap {
+      width: 100%;
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      min-width: 0;
+      padding: 13px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+
+    /* ---------- Formula header ---------- */
+    .formula-card h1 {
+      margin: 0 0 11px;
+      font-size: clamp(1.1rem, 2.3vw, 1.42rem);
+      font-weight: 700;
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+    .formula {
+      padding: 11px 13px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: clamp(0.94rem, 2vw, 1.14rem);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.55;
+      white-space: nowrap;
+      overflow-x: auto;
+    }
+    .formula .sym { color: var(--text-muted); }
+
+    #liveStats {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 4px 20px;
+      margin-top: 10px;
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.45;
+      color: var(--text-muted);
+    }
+    #liveStats .stat { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 5px; }
+    #liveStats b { font-weight: 700; }
+    #liveStats .stat-progress b { color: var(--amber); }
+    #liveStats .stat-turns b { color: var(--purple); }
+    #liveStats .dim { color: var(--text-muted); }
+
+    /* ---------- Controls ---------- */
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px 22px;
+      align-items: start;
+    }
+    .ctrl { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+    .ctrl-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 26px;
+    }
+    .ctrl-head label {
+      display: inline-flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 4px;
+      font-size: 0.85rem;
+      font-weight: 650;
+      color: var(--text);
+    }
+    .ctrl-head label .hint { font-size: 0.74rem; font-weight: 500; color: var(--text-muted); }
+    .val {
+      flex: 0 0 auto;
+      padding: 2px 8px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface-2);
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.35;
+      white-space: nowrap;
+    }
+    #valTotalN {
+      color: var(--accent);
+      background: var(--accent-soft);
+      border-color: color-mix(in srgb, var(--accent) 32%, var(--border));
+    }
+    #valFreqK {
+      color: var(--purple);
+      background: var(--purple-soft);
+      border-color: color-mix(in srgb, var(--purple) 32%, var(--border));
+    }
+    #valStepN {
+      color: var(--amber);
+      background: var(--amber-soft);
+      border-color: color-mix(in srgb, var(--amber) 32%, var(--border));
+    }
+
+    .presets { display: flex; flex-wrap: wrap; gap: 6px; }
+    .preset {
+      appearance: none;
+      padding: 4px 10px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.3;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .preset:hover { border-color: var(--accent); }
+    .preset.active {
+      color: var(--accent);
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .preset-hint {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      line-height: 1.4;
+      color: var(--text-muted);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      display: block;
+      width: 100%;
+      height: 22px;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+      --col: var(--accent);
+      --pct: 0%;
+    }
+    #ctrlTotalN { --col: var(--accent); }
+    #ctrlFreqK { --col: var(--purple); }
+    #ctrlStepN { --col: var(--amber); }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--col) 0%, var(--col) var(--pct), var(--border) var(--pct), var(--border) 100%);
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      margin-top: -5.5px;
+      border: 2px solid var(--surface);
+      border-radius: 50%;
+      background: var(--col);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.24);
+      transition: transform 0.12s ease;
+    }
+    input[type="range"]:hover::-webkit-slider-thumb,
+    input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.14); }
+    input[type="range"]::-moz-range-track {
+      height: 5px;
+      border-radius: 999px;
+      background: var(--border);
+    }
+    input[type="range"]::-moz-range-progress {
+      height: 5px;
+      border-radius: 999px;
+      background: var(--col);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 12px;
+      height: 12px;
+      border: 2px solid var(--surface);
+      border-radius: 50%;
+      background: var(--col);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.24);
+    }
+    input[type="range"]:focus-visible { outline: 2px solid var(--col); outline-offset: 4px; border-radius: 999px; }
+
+    .step-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .step-row input[type="range"] { flex: 1 1 auto; min-width: 0; }
+    #btnPlay {
+      flex: 0 0 auto;
+      appearance: none;
+      padding: 6px 11px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.78rem;
+      font-weight: 700;
+      line-height: 1.25;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    #btnPlay:hover { border-color: var(--amber); }
+    #btnPlay.is-playing {
+      color: var(--amber);
+      border-color: var(--amber);
+      background: var(--amber-soft);
+    }
+
+    /* ---------- Cards / canvases ---------- */
+    .card-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 10px;
+      font-size: 0.94rem;
+      font-weight: 700;
+      line-height: 1.3;
+      color: var(--text);
+    }
+    .card-title .tok {
+      font-family: var(--mono);
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .title-hint {
+      font-weight: 500;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+    }
+    .step-badge {
+      flex: 0 0 auto;
+      display: inline-grid;
+      place-items: center;
+      width: 22px;
+      height: 22px;
+      border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--border));
+      border-radius: 7px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+
+    .viz-grid {
+      display: grid;
+      grid-template-columns: 1.61fr 1fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+    .viz-card { display: flex; flex-direction: column; }
+    .canvas-box {
+      min-width: 0;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      overflow: hidden;
+    }
+    canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* ---------- Signal & spectrum ---------- */
+    .sig-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 11px;
+    }
+    .sig-label {
+      margin-right: 2px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .sig-btn {
+      appearance: none;
+      padding: 5px 11px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--text-muted);
+      font-size: 0.77rem;
+      font-weight: 600;
+      line-height: 1.3;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .sig-btn:hover { color: var(--text); border-color: var(--accent); }
+    .sig-btn.active {
+      color: var(--accent);
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    #dotResult {
+      margin-top: 10px;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 0.81rem;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+
+    /* ---------- Explainer ---------- */
+    .explainer-card {
+      border-left: 3px solid var(--accent);
+    }
+    .explainer-title {
+      margin: 0 0 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    #explainerBox {
+      font-size: 0.94rem;
+      line-height: 1.55;
+      color: var(--text);
+    }
+    #explainerBox .ck,
+    #explainerBox .cN,
+    #explainerBox .cn { font-family: var(--mono); font-weight: 700; }
+    #explainerBox b { color: var(--text); font-family: var(--mono); font-weight: 700; }
+
+    /* ---------- Mnemonic cards ---------- */
+    .mnemonics {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .mnem { display: flex; align-items: flex-start; gap: 12px; }
+    .mnem-letter {
+      flex: 0 0 auto;
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      font-family: var(--mono);
+      font-size: 1.5rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+    .mnem-N .mnem-letter {
+      color: var(--accent);
+      background: var(--accent-soft);
+      border-color: color-mix(in srgb, var(--accent) 30%, var(--border));
+    }
+    .mnem-n .mnem-letter {
+      color: var(--amber);
+      background: var(--amber-soft);
+      border-color: color-mix(in srgb, var(--amber) 30%, var(--border));
+    }
+    .mnem-k .mnem-letter {
+      color: var(--purple);
+      background: var(--purple-soft);
+      border-color: color-mix(in srgb, var(--purple) 30%, var(--border));
+    }
+    .mnem-copy { min-width: 0; }
+    .mnem-title { font-size: 0.87rem; font-weight: 700; line-height: 1.3; color: var(--text); }
+    .mnem-title .tok { font-family: var(--mono); font-weight: 800; }
+    .mnem-desc { margin-top: 3px; font-size: 0.79rem; line-height: 1.45; color: var(--text-muted); }
+    .mnem-desc .cN, .mnem-desc .cn { font-family: var(--mono); font-weight: 700; }
+
+    /* ---------- Topbar responsive (как на главной) ---------- */
+    @media (max-width: 1000px) {
+      .status-pill { display: none; }
+    }
+
+    @media (min-width: 601px) and (max-width: 1130px) {
+      .topbar { flex-wrap: wrap; row-gap: 7px; }
+      .topbar-actions { order: 2; margin-left: auto; }
+      .top-nav {
+        order: 3;
+        flex: 1 0 100%;
+        display: flex;
+        justify-content: space-between;
+        margin-inline: 0;
+      }
+      .top-nav-link { flex: 1 1 auto; justify-content: center; padding: 6px 8px; font-size: 0.74rem; }
+    }
+
+    @media (max-width: 600px) {
+      .topbar { flex-wrap: wrap; row-gap: 7px; padding: 8px 12px; }
+      .topbar-actions { order: 2; margin-left: auto; }
+      .top-nav {
+        order: 3;
+        flex: 1 0 100%;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        margin-inline: 0;
+      }
+      .top-nav-link { justify-content: center; padding: 6px 10px; }
+      .brand-sub { display: none; }
+      .brand-mark { width: 32px; height: 32px; font-size: 0.62rem; }
+      .brand-text h1 { font-size: 0.92rem; }
+    }
+
+    @media (max-width: 420px) {
+      .top-nav { gap: 0; padding: 2px; }
+      .top-nav-link { padding: 6px 4px; font-size: 0.7rem; gap: 4px; }
+      .top-nav-link svg { width: 13px; height: 13px; }
+    }
+
+    @media (max-width: 900px) {
+      .controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .ctrl-step { grid-column: 1 / -1; }
+    }
+
+    @media (max-width: 760px) {
+      .lab-nav { padding: 0 12px; }
+      .lab-nav-inner { justify-content: flex-start; }
+      .lab-nav-link { flex: 0 0 auto; padding: 9px 10px; font-size: 0.76rem; }
+      .wrap { padding: 12px; gap: 12px; }
+      .card { padding: 12px; }
+      .controls { grid-template-columns: 1fr; gap: 14px; }
+      .ctrl-step { grid-column: auto; }
+      .viz-grid { grid-template-columns: 1fr; }
+      .clock-card .canvas-box { max-width: 430px; margin: 0 auto; width: 100%; }
+      .mnemonics { grid-template-columns: 1fr; gap: 12px; }
+      .formula { white-space: normal; font-size: 0.86rem; line-height: 1.65; }
+      .sig-btn { white-space: normal; text-align: left; }
+    }
+
+    @media (max-width: 460px) {
+      .card-title { align-items: flex-start; }
+      .ctrl-head { align-items: flex-start; }
+      .step-row { flex-wrap: wrap; }
+      #btnPlay { width: 100%; }
+      #dotResult { font-size: 0.76rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body data-theme="light">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">N·n·k</div>
+      <div class="brand-text">
+        <h1>Разница между N, n и k</h1>
+        <p class="brand-sub">Преобразование Фурье · окно, шаг, частота</p>
+      </div>
+    </div>
+
+    <nav class="top-nav" aria-label="Разделы сайта">
+      <a class="top-nav-link" href="index.html" title="Все опыты · линейная алгебра">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M2 14V2M2 14h12" />
+          <path d="M5 11l3.2-3.8 2.6 2.1L13.5 5" />
+        </svg>
+        Линейная алгебра
+      </a>
+      <a class="top-nav-link active" href="fourier.html" aria-current="page" title="Опыты Фурье">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M1.5 8c1.4-4 2.8-4 4.2 0s2.8 4 4.2 0 2.8-4 4.2 0" />
+        </svg>
+        Фурье
+      </a>
+    </nav>
+
+    <div class="topbar-actions">
+      <div id="nknStatusPill" class="status-pill" title="Текущие N, k и n">N = 8 · k = 1 · n = 1</div>
+      <button
+        id="theme-toggle"
+        class="icon-btn"
+        type="button"
+        aria-label="Переключить тему"
+        title="Светлая / тёмная тема"
+      >
+        <span class="theme-icon-light" aria-hidden="true">☀️</span>
+        <span class="theme-icon-dark" aria-hidden="true">🌙</span>
+      </button>
+    </div>
+  </header>
+
+  <nav class="lab-nav" aria-label="Разделы лаборатории Фурье">
+    <div class="lab-nav-inner">
+      <a class="lab-nav-link" href="fourier.html"><span class="nav-num">01</span> Собрать</a>
+      <a class="lab-nav-link" href="fourier-analyze.html"><span class="nav-num">02</span> Частоты</a>
+      <a class="lab-nav-link" href="fourier-filter.html"><span class="nav-num">03</span> Очистить</a>
+      <a class="lab-nav-link" href="fourier-cheatsheet.html"><span class="nav-num">04</span> Формулы</a>
+      <a class="lab-nav-link" href="fourier-quiz.html"><span class="nav-num">05</span> Тест</a>
+      <a class="lab-nav-link is-active" href="fourier-nkn.html" aria-current="page"><span class="nav-num">06</span> N · n · k</a>
+    </div>
+  </nav>
+
+  <main class="wrap">
+    <header class="card formula-card">
+      <h1>Раз и навсегда: в чём разница между <span class="cN">N</span>, <span class="cn">n</span> и <span class="ck">k</span> в преобразовании Фурье</h1>
+      <div class="formula" role="math" aria-label="X[k] равно сумме по n от 0 до N минус 1 от x[n], умноженного на exp от минус i на 2 пи на k на n делить на N">
+        <span class="ck">X</span>[<span class="ck">k</span>] =
+        <span class="sym">Σ</span><sub><span class="cn">n</span> = 0</sub><sup><span class="cN">N</span>−1</sup>
+        <span class="sym">x</span>[<span class="cn">n</span>] · exp( −<span class="sym">i</span> · 2π · <span class="ck">k</span> · (<span class="cn">n</span> / <span class="cN">N</span>) )
+      </div>
+      <div id="liveStats"></div>
+    </header>
+
+    <section class="card" aria-label="Управление">
+      <div class="controls">
+        <div class="ctrl">
+          <div class="ctrl-head">
+            <label for="ctrlTotalN"><span class="cN">N</span> — размер набора <span class="hint">(сколько точек в окне)</span></label>
+            <span class="val" id="valTotalN">8</span>
+          </div>
+          <input type="range" id="ctrlTotalN" min="4" max="32" step="1" value="8" aria-label="N — размер набора">
+          <div class="presets" role="group" aria-label="Пресеты N">
+            <button type="button" class="preset" data-n="4">N = 4</button>
+            <button type="button" class="preset" data-n="8">N = 8</button>
+            <button type="button" class="preset" data-n="16">N = 16</button>
+            <button type="button" class="preset" data-n="24">N = 24</button>
+          </div>
+        </div>
+
+        <div class="ctrl">
+          <div class="ctrl-head">
+            <label for="ctrlFreqK"><span class="ck">k</span> — частота детектора <span class="hint">(колебаний за окно)</span></label>
+            <span class="val" id="valFreqK">1</span>
+          </div>
+          <input type="range" id="ctrlFreqK" min="0" max="7" step="1" value="1" aria-label="k — частота детектора">
+          <div class="preset-hint" aria-hidden="true">0 … N−1 · предел Найквиста при k = N/2</div>
+        </div>
+
+        <div class="ctrl ctrl-step">
+          <div class="ctrl-head">
+            <label for="ctrlStepN"><span class="cn">n</span> — номер шага времени <span class="hint">(бежит от 0 до N−1)</span></label>
+            <span class="val" id="valStepN">1</span>
+          </div>
+          <div class="step-row">
+            <input type="range" id="ctrlStepN" min="0" max="7" step="1" value="1" aria-label="n — номер шага времени">
+            <button type="button" id="btnPlay" aria-pressed="false">▶ Запустить n</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="viz-grid">
+      <section class="card viz-card" aria-label="Время и прогресс">
+        <h2 class="card-title"><span class="step-badge">A</span><span>Время и прогресс (<span class="cn tok">n</span> внутри <span class="cN tok">N</span>)</span></h2>
+        <div class="canvas-box">
+          <canvas id="timeCanvas" width="600" height="260" aria-label="График времени: непрерывная волна детектора и дискретные отсчёты"></canvas>
+        </div>
+      </section>
+
+      <section class="card viz-card clock-card" aria-label="Часы детектора">
+        <h2 class="card-title"><span class="step-badge">B</span><span>Часы детектора <span class="title-hint">(комплексная плоскость)</span></span></h2>
+        <div class="canvas-box">
+          <canvas id="clockCanvas" width="360" height="260" aria-label="Комплексная плоскость: стрелка детектора, след шагов и проекции cos и sin"></canvas>
+        </div>
+      </section>
+    </div>
+
+    <section class="card" aria-label="Сигнал и спектр">
+      <h2 class="card-title"><span class="step-badge">C</span><span>Проверка детектора на сигнале <span class="cn tok">x[n]</span> и спектр <span class="ck tok">|X[k]|</span></span></h2>
+      <div class="sig-row" role="group" aria-label="Выбор сигнала">
+        <span class="sig-label">Сигнал:</span>
+        <button type="button" class="sig-btn active" data-sig="wave2" aria-pressed="true">Волна 2 периода</button>
+        <button type="button" class="sig-btn" data-sig="mix13" aria-pressed="false">Смесь: 1 + 3 периода</button>
+        <button type="button" class="sig-btn" data-sig="dc1" aria-pressed="false">Сдвиг + 1 период</button>
+        <button type="button" class="sig-btn" data-sig="noise" aria-pressed="false">Псевдошум</button>
+      </div>
+      <div class="canvas-box">
+        <canvas id="specCanvas" width="960" height="220" aria-label="Спектр амплитуд: столбики для всех k, выделен выбранный k, отмечен предел Найквиста"></canvas>
+      </div>
+      <div id="dotResult"></div>
+    </section>
+
+    <section class="card explainer-card" aria-live="polite" aria-label="Живое объяснение">
+      <div class="explainer-title">Переводчик на человеческий</div>
+      <div id="explainerBox"></div>
+    </section>
+
+    <section class="mnemonics" aria-label="Шпаргалка">
+      <article class="card mnem mnem-N">
+        <div class="mnem-letter" aria-hidden="true">N</div>
+        <div class="mnem-copy">
+          <div class="mnem-title"><span class="tok cN">N</span> (Большая) = Набор</div>
+          <div class="mnem-desc">Сколько всего точек в окне. Размер набора, внутри которого бегает <span class="cn">n</span>.</div>
+        </div>
+      </article>
+      <article class="card mnem mnem-n">
+        <div class="mnem-letter" aria-hidden="true">n</div>
+        <div class="mnem-copy">
+          <div class="mnem-title"><span class="tok cn">n</span> (маленькая) = Номер шага</div>
+          <div class="mnem-desc">Номер текущего шага во времени: бежит в цикле от 0 до <span class="cN">N</span>−1.</div>
+        </div>
+      </article>
+      <article class="card mnem mnem-k">
+        <div class="mnem-letter" aria-hidden="true">k</div>
+        <div class="mnem-copy">
+          <div class="mnem-title"><span class="tok ck">k</span> = Колебания</div>
+          <div class="mnem-desc">Сколько полных колебаний (оборотов) делает детектор за всё окно из <span class="cN">N</span> точек.</div>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script>
+  (function () {
+    'use strict';
+
+    // ---------- Состояние ----------
+    var totalN = 8;
+    var freqK = 1;
+    var stepN = 1;
+    var signalType = 'wave2';
+    var isPlaying = false;
+    var timer = null;
+
+    var THEME_KEY = 'nkn_theme_v1';
+
+    // ---------- Палитра графиков (согласована с src/canvas.js главной) ----------
+    var PALETTES = {
+      light: {
+        bg: '#fafaf9',
+        grid: 'rgba(24, 24, 27, 0.055)',
+        axis: 'rgba(24, 24, 27, 0.22)',
+        guide: 'rgba(24, 24, 27, 0.18)',
+        stem: 'rgba(113, 113, 122, 0.38)',
+        text: '#18181b',
+        muted: '#71717a',
+        N: '#2563eb',
+        NSoft: 'rgba(37, 99, 235, 0.30)',
+        n: '#d97706',
+        nSoft: 'rgba(217, 119, 6, 0.18)',
+        k: '#7c3aed',
+        kSoft: 'rgba(124, 58, 237, 0.55)',
+        kFaint: 'rgba(124, 58, 237, 0.40)',
+        cos: '#059669',
+        sin: '#e11d48',
+        bar: 'rgba(24, 24, 27, 0.18)',
+        track: 'rgba(24, 24, 27, 0.10)'
+      },
+      dark: {
+        bg: '#09090b',
+        grid: 'rgba(161, 161, 170, 0.08)',
+        axis: 'rgba(161, 161, 170, 0.28)',
+        guide: 'rgba(161, 161, 170, 0.28)',
+        stem: 'rgba(161, 161, 170, 0.42)',
+        text: '#f4f4f5',
+        muted: '#a1a1aa',
+        N: '#60a5fa',
+        NSoft: 'rgba(96, 165, 250, 0.32)',
+        n: '#fbbf24',
+        nSoft: 'rgba(251, 191, 36, 0.20)',
+        k: '#a78bfa',
+        kSoft: 'rgba(167, 139, 250, 0.60)',
+        kFaint: 'rgba(167, 139, 250, 0.42)',
+        cos: '#34d399',
+        sin: '#fb7185',
+        bar: 'rgba(161, 161, 170, 0.30)',
+        track: 'rgba(161, 161, 170, 0.16)'
+      }
+    };
+
+    function getPalette() {
+      var theme = document.body.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+      return PALETTES[theme];
+    }
+
+    var SANS = "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+    var MONO = 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
+
+    // ---------- DOM ----------
+    var $ = function (id) { return document.getElementById(id); };
+    var ctrlTotalN = $('ctrlTotalN');
+    var ctrlFreqK = $('ctrlFreqK');
+    var ctrlStepN = $('ctrlStepN');
+    var valTotalN = $('valTotalN');
+    var valFreqK = $('valFreqK');
+    var valStepN = $('valStepN');
+    var btnPlay = $('btnPlay');
+    var liveStats = $('liveStats');
+    var explainerBox = $('explainerBox');
+    var dotResult = $('dotResult');
+    var statusPill = $('nknStatusPill');
+    var themeToggle = $('theme-toggle');
+    var themeMeta = document.querySelector('meta[name="theme-color"]');
+
+    var timeCanvas = $('timeCanvas');
+    var clockCanvas = $('clockCanvas');
+    var specCanvas = $('specCanvas');
+    var tctx = timeCanvas.getContext('2d');
+    var cctx = clockCanvas.getContext('2d');
+    var sctx = specCanvas.getContext('2d');
+
+    var presetButtons = Array.prototype.slice.call(document.querySelectorAll('.preset[data-n]'));
+    var sigButtons = Array.prototype.slice.call(document.querySelectorAll('.sig-btn'));
+
+    // ---------- Утилиты ----------
+    function fmtNum(v, digits) {
+      var s = Number(v).toFixed(digits == null ? 2 : digits);
+      // убираем «-0.00» и минус-ноль
+      if (/^-0(\.0+)?$/.test(s)) s = s.slice(1);
+      return s.replace('-', '−');
+    }
+
+    function setSliderFill(input) {
+      var min = Number(input.min);
+      var max = Number(input.max);
+      var val = Number(input.value);
+      var pct = max > min ? ((val - min) / (max - min)) * 100 : 0;
+      input.style.setProperty('--pct', pct.toFixed(2) + '%');
+    }
+
+    // ---------- Сигнал и ДПФ ----------
+    function getSignal(N, type) {
+      var arr = new Array(N);
+      for (var i = 0; i < N; i++) {
+        var t = i / N;
+        if (type === 'wave2') {
+          arr[i] = Math.cos(2 * Math.PI * 2 * t);
+        } else if (type === 'mix13') {
+          arr[i] = Math.cos(2 * Math.PI * 1 * t) + 0.6 * Math.sin(2 * Math.PI * 3 * t);
+        } else if (type === 'dc1') {
+          arr[i] = 1.0 + 0.8 * Math.cos(2 * Math.PI * 1 * t);
+        } else if (type === 'noise') {
+          arr[i] = Math.sin(i * 12.9898 + 1.5) * 0.8;
+        } else {
+          arr[i] = 0;
+        }
+      }
+      return arr;
+    }
+
+    function computeDFT(signal) {
+      var N = signal.length;
+      var out = new Array(N);
+      for (var m = 0; m < N; m++) {
+        var re = 0;
+        var im = 0;
+        for (var i = 0; i < N; i++) {
+          var angle = 2 * Math.PI * m * (i / N);
+          re += signal[i] * Math.cos(angle);
+          im -= signal[i] * Math.sin(angle);
+        }
+        out[m] = { re: re, im: im, mag: Math.sqrt(re * re + im * im) };
+      }
+      return out;
+    }
+
+    // ---------- Отрисовка: время ----------
+    function drawTimeCanvas() {
+      var ctx = tctx;
+      var P = getPalette();
+      var Wc = timeCanvas.width;
+      var Hc = timeCanvas.height;
+      var padL = 40;
+      var padR = 20;
+      var padT = 30;
+      var padB = 55;
+      var W = Wc - padL - padR; // 540
+      var midY = padT + 80;     // 110
+      var A = 65;
+
+      ctx.clearRect(0, 0, Wc, Hc);
+
+      // фон и лёгкая сетка
+      ctx.fillStyle = P.bg;
+      ctx.fillRect(0, 0, Wc, Hc);
+      ctx.strokeStyle = P.grid;
+      ctx.lineWidth = 1;
+      for (var gy = midY - A; gy <= midY + A + 0.1; gy += A / 2) {
+        ctx.beginPath();
+        ctx.moveTo(padL, gy + 0.5);
+        ctx.lineTo(padL + W, gy + 0.5);
+        ctx.stroke();
+      }
+
+      // горизонтальная ось y = midY
+      ctx.strokeStyle = P.axis;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(padL, midY + 0.5);
+      ctx.lineTo(padL + W, midY + 0.5);
+      ctx.stroke();
+
+      // подпись оси
+      ctx.fillStyle = P.muted;
+      ctx.font = '11px ' + SANS;
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('0', padL - 8, midY);
+      ctx.fillText('+1', padL - 8, midY - A);
+      ctx.fillText('−1', padL - 8, midY + A);
+
+      // полупрозрачная пунктирная косинусоида частоты k
+      ctx.save();
+      ctx.strokeStyle = P.kSoft;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      for (var t = 0; t <= 1.0001; t += 0.005) {
+        var x = padL + t * W;
+        var y = midY - A * Math.cos(2 * Math.PI * freqK * t);
+        if (t === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      // вертикальные границы окна
+      ctx.strokeStyle = P.NSoft;
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 4]);
+      ctx.beginPath();
+      ctx.moveTo(padL + 0.5, midY - A - 14);
+      ctx.lineTo(padL + 0.5, midY + A + 14);
+      ctx.moveTo(padL + W - 0.5, midY - A - 14);
+      ctx.lineTo(padL + W - 0.5, midY + A + 14);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // дискретные отсчёты
+      var pts = [];
+      for (var i = 0; i < totalN; i++) {
+        var u = i / totalN;
+        var px = padL + u * W;
+        var py = midY - A * Math.cos(2 * Math.PI * freqK * u);
+        pts.push({ x: px, y: py });
+      }
+
+      // соединительная ломаная по дискретным точкам
+      ctx.strokeStyle = P.kFaint;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (var j = 0; j < pts.length; j++) {
+        if (j === 0) ctx.moveTo(pts[j].x, pts[j].y);
+        else ctx.lineTo(pts[j].x, pts[j].y);
+      }
+      ctx.stroke();
+
+      for (var q = 0; q < pts.length; q++) {
+        var p = pts[q];
+        var isCur = q === stepN;
+        // ножка от оси до точки
+        ctx.strokeStyle = isCur ? P.n : P.stem;
+        ctx.lineWidth = isCur ? 2 : 1.25;
+        ctx.beginPath();
+        ctx.moveTo(p.x, midY);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+
+        // точка
+        if (isCur) {
+          // вертикальный пунктирный курсор
+          ctx.save();
+          ctx.strokeStyle = P.nSoft;
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(p.x, padT - 8);
+          ctx.lineTo(p.x, midY + A + 18);
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.fillStyle = P.nSoft;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 12, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = P.n;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 7, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = P.bg;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = P.k;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 3.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = P.bg;
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        }
+      }
+
+      // подписи индексов под временной осью
+      ctx.fillStyle = P.muted;
+      ctx.font = '10px ' + MONO;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      var labelEvery = totalN <= 24 ? 1 : 2;
+      var curX = padL + (stepN / totalN) * W;
+      for (var li = 0; li < totalN; li++) {
+        var isCurLabel = li === stepN;
+        var lx = padL + (li / totalN) * W;
+        if (!isCurLabel && ((li % labelEvery) !== 0 || Math.abs(lx - curX) < 22)) continue;
+        if (isCurLabel) {
+          ctx.fillStyle = P.n;
+          ctx.font = '700 11px ' + MONO;
+          ctx.fillText('n=' + li, lx, midY + A + 20);
+          ctx.font = '10px ' + MONO;
+        } else {
+          ctx.fillStyle = P.muted;
+          ctx.fillText(String(li), lx, midY + A + 20);
+        }
+      }
+
+      // прогресс-бар времени (y = 225)
+      var barY = 225;
+      var barH = 10;
+      ctx.fillStyle = P.track;
+      roundedRect(ctx, padL, barY, W, barH, 5);
+      ctx.fill();
+
+      var progW = (stepN / totalN) * W;
+      if (progW > 0) {
+        ctx.fillStyle = P.n;
+        roundedRect(ctx, padL, barY, Math.max(progW, barH), barH, 5);
+        ctx.fill();
+      }
+      // маркер на конце заливки
+      if (progW > 0) {
+        ctx.fillStyle = P.n;
+        ctx.beginPath();
+        ctx.arc(padL + progW, barY + barH / 2, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = P.bg;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = P.muted;
+      ctx.font = '11px ' + MONO;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('0%', padL, barY + 24);
+
+      ctx.fillStyle = P.n;
+      ctx.font = '700 12px ' + MONO;
+      ctx.textAlign = 'right';
+      ctx.fillText('n/N = ' + Math.round((stepN / totalN) * 100) + '%', padL + W, barY + 24);
+
+      ctx.fillStyle = P.muted;
+      ctx.font = '10px ' + SANS;
+      ctx.textAlign = 'center';
+      ctx.fillText('время →', padL + W / 2, barY + 24);
+    }
+
+    function roundedRect(ctx, x, y, w, h, r) {
+      var rr = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rr, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rr);
+      ctx.arcTo(x + w, y + h, x, y + h, rr);
+      ctx.arcTo(x, y + h, x, y, rr);
+      ctx.arcTo(x, y, x + w, y, rr);
+      ctx.closePath();
+    }
+
+    // ---------- Отрисовка: часы детектора ----------
+    function drawClockCanvas() {
+      var ctx = cctx;
+      var P = getPalette();
+      var Wc = clockCanvas.width;
+      var Hc = clockCanvas.height;
+      var cx = 180;
+      var cy = 125;
+      var R = 85;
+
+      ctx.clearRect(0, 0, Wc, Hc);
+      ctx.fillStyle = P.bg;
+      ctx.fillRect(0, 0, Wc, Hc);
+
+      // окружность
+      ctx.strokeStyle = P.axis;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // лёгкие направляющие 45°
+      ctx.save();
+      ctx.strokeStyle = P.grid;
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 5]);
+      ctx.beginPath();
+      ctx.moveTo(cx - R * 0.7071, cy - R * 0.7071);
+      ctx.lineTo(cx + R * 0.7071, cy + R * 0.7071);
+      ctx.moveTo(cx + R * 0.7071, cy - R * 0.7071);
+      ctx.lineTo(cx - R * 0.7071, cy + R * 0.7071);
+      ctx.stroke();
+      ctx.restore();
+
+      // оси крест-накрест
+      ctx.strokeStyle = P.axis;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(cx - R - 16, cy);
+      ctx.lineTo(cx + R + 16, cy);
+      ctx.moveTo(cx, cy - R - 16);
+      ctx.lineTo(cx, cy + R + 16);
+      ctx.stroke();
+
+      // стрелки осей
+      ctx.fillStyle = P.axis;
+      ctx.beginPath();
+      ctx.moveTo(cx + R + 22, cy);
+      ctx.lineTo(cx + R + 14, cy - 4);
+      ctx.lineTo(cx + R + 14, cy + 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - R - 22);
+      ctx.lineTo(cx - 4, cy - R - 14);
+      ctx.lineTo(cx + 4, cy - R - 14);
+      ctx.closePath();
+      ctx.fill();
+
+      // подписи осей
+      ctx.font = '600 11px ' + SANS;
+      ctx.fillStyle = P.cos;
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText('Cos (+1)', cx + R + 16, cy - 8);
+      ctx.fillStyle = P.sin;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText('−i·Sin', cx + 7, cy + R + 3);
+
+      // след из точек и соединительная линия
+      var trail = [];
+      for (var i = 0; i <= stepN; i++) {
+        var theta = 2 * Math.PI * freqK * (i / totalN);
+        trail.push({
+          x: cx + R * Math.cos(theta),
+          y: cy + R * Math.sin(theta)
+        });
+      }
+      if (trail.length > 1) {
+        ctx.strokeStyle = P.kFaint;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        for (var j = 0; j < trail.length; j++) {
+          if (j === 0) ctx.moveTo(trail[j].x, trail[j].y);
+          else ctx.lineTo(trail[j].x, trail[j].y);
+        }
+        ctx.stroke();
+      }
+      for (var ti = 0; ti < trail.length; ti++) {
+        var tr = trail[ti];
+        var isLast = ti === trail.length - 1;
+        ctx.fillStyle = isLast ? P.n : P.kSoft;
+        ctx.beginPath();
+        ctx.arc(tr.x, tr.y, isLast ? 4.5 : 2.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // текущая точка
+      var curTheta = 2 * Math.PI * freqK * (stepN / totalN);
+      var px = cx + R * Math.cos(curTheta);
+      var py = cy + R * Math.sin(curTheta);
+      var cosV = Math.cos(curTheta);
+      var sinV = Math.sin(curTheta);
+
+      // проекции: зелёная горизонтальная (Cos-детектор)
+      ctx.strokeStyle = P.cos;
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(px, cy);
+      ctx.stroke();
+      // розовая вертикальная (Sin-детектор) — по оси Y от центра до (cx, py)
+      ctx.strokeStyle = P.sin;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx, py);
+      ctx.stroke();
+      // и горизонтальная полка от оси Y до самой точки
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx, py);
+      ctx.lineTo(px, py);
+      ctx.stroke();
+      ctx.lineCap = 'butt';
+
+      // пунктиры от точки к проекциям на осях
+      ctx.save();
+      ctx.strokeStyle = P.guide;
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([3, 4]);
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.lineTo(px, cy);
+      ctx.moveTo(px, py);
+      ctx.lineTo(cx, py);
+      ctx.stroke();
+      ctx.restore();
+
+      // отметки проекций на осях
+      ctx.fillStyle = P.cos;
+      ctx.beginPath();
+      ctx.arc(px, cy, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = P.sin;
+      ctx.beginPath();
+      ctx.arc(cx, py, 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // радиус-стрелка от центра к текущей точке
+      ctx.strokeStyle = P.n;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(px * 0.96 + cx * 0.04, py * 0.96 + cy * 0.04);
+      ctx.stroke();
+      // наконечник стрелки
+      var ang = Math.atan2(py - cy, px - cx);
+      var headLen = 10;
+      ctx.fillStyle = P.n;
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.lineTo(px - headLen * Math.cos(ang - 0.42), py - headLen * Math.sin(ang - 0.42));
+      ctx.lineTo(px - headLen * Math.cos(ang + 0.42), py - headLen * Math.sin(ang + 0.42));
+      ctx.closePath();
+      ctx.fill();
+
+      // яркая точка на конце
+      ctx.fillStyle = P.n;
+      ctx.beginPath();
+      ctx.arc(px, py, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = P.bg;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // центр
+      ctx.fillStyle = P.text;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // компактная сводка проекций в свободном левом верхнем углу
+      ctx.font = '700 10px ' + MONO;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = P.cos;
+      ctx.fillText('cos θ = ' + fmtNum(cosV, 2), 10, 16);
+      ctx.fillStyle = P.sin;
+      ctx.fillText('sin θ = ' + fmtNum(sinV, 2), 10, 31);
+
+      // подпись угла под окружностью
+      ctx.fillStyle = P.text;
+      ctx.font = '700 12px ' + MONO;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillText('Угол = −2π · ' + freqK + ' · (' + stepN + '/' + totalN + ')', cx, 255);
+    }
+
+    // ---------- Отрисовка: спектр ----------
+    function drawSpecCanvas(dft) {
+      var ctx = sctx;
+      var P = getPalette();
+      var Wc = specCanvas.width;
+      var Hc = specCanvas.height;
+
+      ctx.clearRect(0, 0, Wc, Hc);
+      ctx.fillStyle = P.bg;
+      ctx.fillRect(0, 0, Wc, Hc);
+
+      var padL = 56;
+      var padR = 26;
+      var padT = 20;
+      var padB = 46;
+      var plotW = Wc - padL - padR;
+      var plotH = Hc - padT - padB;
+      var baseY = padT + plotH;
+
+      var maxMag = Math.max.apply(null, dft.map(function (d) { return d.mag; }).concat([1]));
+
+      // горизонтальная сетка
+      ctx.strokeStyle = P.grid;
+      ctx.lineWidth = 1;
+      ctx.font = '10px ' + MONO;
+      ctx.fillStyle = P.muted;
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      for (var g = 0; g <= 4; g++) {
+        var frac = g / 4;
+        var gy = baseY - frac * plotH;
+        ctx.beginPath();
+        ctx.moveTo(padL, gy + 0.5);
+        ctx.lineTo(padL + plotW, gy + 0.5);
+        ctx.stroke();
+        ctx.fillText((frac * maxMag).toFixed(1), padL - 8, gy);
+      }
+
+      // базовые линии
+      ctx.strokeStyle = P.axis;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(padL, baseY + 0.5);
+      ctx.lineTo(padL + plotW, baseY + 0.5);
+      ctx.moveTo(padL + 0.5, padT);
+      ctx.lineTo(padL + 0.5, baseY);
+      ctx.stroke();
+
+      var slot = plotW / totalN;
+      var barW = Math.max(2, Math.min(46, slot * 0.62));
+
+      // столбики
+      for (var m = 0; m < totalN; m++) {
+        var h = (dft[m].mag / maxMag) * plotH;
+        var x = padL + (m + 0.5) * slot - barW / 2;
+        var y = baseY - h;
+        var isSel = m === freqK;
+
+        ctx.fillStyle = isSel ? P.k : P.bar;
+        if (h > 0.5) roundedRect(ctx, x, y, barW, Math.max(h, 2), Math.min(5, barW / 2));
+        else roundedRect(ctx, x, baseY - (isSel ? 3 : 2), barW, isSel ? 3 : 2, 1);
+        ctx.fill();
+
+        // индекс m под столбиком
+        var showLabel = totalN <= 24 || m % 2 === 0;
+        if (showLabel) {
+          ctx.fillStyle = isSel ? P.k : P.muted;
+          ctx.font = (isSel ? '700 ' : '') + '10px ' + MONO;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'top';
+          ctx.fillText(String(m), padL + (m + 0.5) * slot, baseY + 7);
+        }
+
+        // значение |X[m]| над выбранным столбиком
+        if (isSel) {
+          ctx.fillStyle = P.k;
+          ctx.font = '700 10px ' + MONO;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'bottom';
+          ctx.fillText(dft[m].mag.toFixed(1), padL + (m + 0.5) * slot, Math.max(padT - 4, y - 4));
+        }
+      }
+
+      // вертикальная пунктирная линия ровно на границе m = N/2
+      var nx = padL + (totalN / 2) * slot;
+      ctx.save();
+      ctx.strokeStyle = P.N;
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(nx, padT - 4);
+      ctx.lineTo(nx, baseY + 18);
+      ctx.stroke();
+      ctx.restore();
+
+      // подпись Найквиста
+      var nyLabel = 'N/2 = ' + fmtNum(totalN / 2, Number.isInteger(totalN / 2) ? 0 : 1) + ' (предел Найквиста)';
+      ctx.font = '700 11px ' + MONO;
+      ctx.fillStyle = P.N;
+      var tw = ctx.measureText(nyLabel).width;
+      var tx = Math.max(padL + 4, Math.min(padL + plotW - tw - 4, nx + 8));
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText(nyLabel, tx, padT + 2);
+    }
+
+    // ---------- Тексты ----------
+    function updateLiveStats() {
+      var pct = (stepN / totalN) * 100;
+      var turns = freqK * (stepN / totalN);
+      liveStats.innerHTML =
+        '<span class="stat stat-progress"><span class="dim">Прогресс во времени</span> ' +
+        '<span class="cn">n/N</span> = <b class="cn">' + pct.toFixed(1) + '%</b></span>' +
+        '<span class="stat stat-turns"><span class="dim">Сделано оборотов</span> ' +
+        '<span class="ck">k·(n/N)</span> = <b class="ck">' + turns.toFixed(2) + '</b></span>';
+    }
+
+    function updateExplainer() {
+      var k = freqK;
+      var N = totalN;
+      var html;
+      if (k === 0) {
+        html = 'k = 0: 0 колебаний. Стрелка стоит на месте. Детектор просто суммирует значения (находит среднее).';
+      } else if (k < N / 2) {
+        html = 'В окно из ' + N + ' точек укладывается ровно ' + k + ' полных колебаний. ' +
+          'Стрелка за каждый шаг n проворачивается на ' + (360 * k / N).toFixed(1) + '°.';
+      } else if (k === N / 2) {
+        html = 'Предел Найквиста (k = N/2)! Стрелка прыгает на 180° на каждом шаге (туда-сюда). ' +
+          'Это самая быстрая волна, которую могут показать ' + N + ' точек.';
+      } else {
+        html = 'Внимание: k > N/2! Эффект колеса (алиасинг): стрелка за шаг прыгает на ' +
+          (360 * k / N).toFixed(1) + '°, что визуально выглядит как движение НАЗАД со скоростью −' +
+          (N - k) + ' оборотов (зеркальная копия k = ' + (N - k) + ').';
+      }
+      explainerBox.textContent = html;
+    }
+
+    function updateDotResult(dft) {
+      var d = dft[freqK];
+      dotResult.innerHTML =
+        'Отклик детектора <span class="ck">k=' + freqK + '</span> на выбранный сигнал: ' +
+        '<b class="ck">|X[' + freqK + ']| = ' + fmtNum(d.mag, 2) + '</b> ' +
+        '<span style="color:var(--text-muted)">(Cos: ' + fmtNum(d.re, 2) + ', Sin: ' + fmtNum(d.im, 2) + ')</span>';
+    }
+
+    // ---------- Главная функция обновления ----------
+    function updateAll() {
+      valTotalN.textContent = String(totalN);
+      valFreqK.textContent = String(freqK);
+      valStepN.textContent = String(stepN);
+
+      if (statusPill) {
+        statusPill.textContent = 'N = ' + totalN + ' · k = ' + freqK + ' · n = ' + stepN;
+      }
+
+      ctrlTotalN.value = String(totalN);
+      ctrlFreqK.max = String(totalN - 1);
+      ctrlStepN.max = String(totalN - 1);
+      ctrlFreqK.value = String(freqK);
+      ctrlStepN.value = String(stepN);
+
+      ctrlTotalN.setAttribute('aria-valuetext', totalN + ' точек');
+      ctrlFreqK.setAttribute('aria-valuetext', String(freqK));
+      ctrlStepN.setAttribute('aria-valuetext', String(stepN));
+
+      setSliderFill(ctrlTotalN);
+      setSliderFill(ctrlFreqK);
+      setSliderFill(ctrlStepN);
+
+      presetButtons.forEach(function (b) {
+        var on = Number(b.getAttribute('data-n')) === totalN;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+
+      var signal = getSignal(totalN, signalType);
+      var dft = computeDFT(signal);
+
+      updateLiveStats();
+      updateExplainer();
+      updateDotResult(dft);
+      drawTimeCanvas();
+      drawClockCanvas();
+      drawSpecCanvas(dft);
+    }
+
+    // ---------- Тема ----------
+    function applyTheme(theme) {
+      var next = theme === 'dark' ? 'dark' : 'light';
+      document.body.setAttribute('data-theme', next);
+      if (themeMeta) {
+        themeMeta.setAttribute('content', next === 'dark' ? '#09090b' : '#f4f3ef');
+      }
+      try {
+        localStorage.setItem(THEME_KEY, next);
+      } catch (e) {}
+      updateAll();
+    }
+
+    function initTheme() {
+      var saved = null;
+      try {
+        saved = localStorage.getItem(THEME_KEY);
+      } catch (e) {}
+      var initial = (saved === 'dark' || saved === 'light') ? saved : 'light';
+      document.body.setAttribute('data-theme', initial);
+      if (themeMeta) {
+        themeMeta.setAttribute('content', initial === 'dark' ? '#09090b' : '#f4f3ef');
+      }
+      if (themeToggle) {
+        themeToggle.addEventListener('click', function () {
+          var cur = document.body.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+          applyTheme(cur === 'dark' ? 'light' : 'dark');
+        });
+      }
+    }
+
+    // ---------- Управление N / k / n ----------
+    function setTotalN(next) {
+      var n = Math.max(4, Math.min(32, Math.round(Number(next) || 4)));
+      totalN = n;
+      if (freqK >= totalN) freqK = totalN - 1;
+      if (stepN >= totalN) stepN = totalN - 1;
+      updateAll();
+    }
+
+    function setFreqK(next) {
+      var k = Math.round(Number(next) || 0);
+      freqK = Math.max(0, Math.min(totalN - 1, k));
+      updateAll();
+    }
+
+    function setStepN(next) {
+      var n = Math.round(Number(next) || 0);
+      stepN = ((n % totalN) + totalN) % totalN;
+      updateAll();
+    }
+
+    ctrlTotalN.addEventListener('input', function () {
+      setTotalN(ctrlTotalN.value);
+    });
+
+    ctrlFreqK.addEventListener('input', function () {
+      setFreqK(ctrlFreqK.value);
+    });
+
+    ctrlStepN.addEventListener('input', function () {
+      setStepN(ctrlStepN.value);
+    });
+
+    presetButtons.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        setTotalN(Number(btn.getAttribute('data-n')));
+      });
+    });
+
+    // ---------- Play / Pause ----------
+    function stopTimer() {
+      if (timer !== null) {
+        clearInterval(timer);
+        timer = null;
+      }
+      isPlaying = false;
+      btnPlay.textContent = '▶ Запустить n';
+      btnPlay.classList.remove('is-playing');
+      btnPlay.setAttribute('aria-pressed', 'false');
+    }
+
+    function startTimer() {
+      if (timer !== null) clearInterval(timer);
+      isPlaying = true;
+      btnPlay.textContent = '⏸ Остановить n';
+      btnPlay.classList.add('is-playing');
+      btnPlay.setAttribute('aria-pressed', 'true');
+      timer = setInterval(function () {
+        stepN = (stepN + 1) % totalN;
+        updateAll();
+      }, 500);
+    }
+
+    btnPlay.addEventListener('click', function () {
+      if (isPlaying) stopTimer();
+      else startTimer();
+    });
+
+    // ---------- Выбор сигнала ----------
+    sigButtons.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        signalType = btn.getAttribute('data-sig');
+        sigButtons.forEach(function (b) {
+          var on = b === btn;
+          b.classList.toggle('active', on);
+          b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        updateAll();
+      });
+    });
+
+    // ---------- Инициализация ----------
+    initTheme();
+    updateAll();
+  })();
+  </script>
+</body>
+</html>
