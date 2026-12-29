@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Конструктор ДПФ: собери сигнал из N волн</title>
-  <meta name="description" content="Интерактивный конструктор дискретного преобразования Фурье: соберите сигнал из N базовых волн, подбирая веса вручную или автоматически, и посмотрите, почему лишние волны не нужны.">
+  <title>Конструктор ДПФ: N точек, N волн и разные базисы</title>
+  <meta name="description" content="Интерактивный конструктор дискретного преобразования Фурье: перетаскивайте точки сигнала, меняйте N от 2 до 32 и базис — ДПФ, только косинусы, волны Уолша или импульсы.">
   <meta name="theme-color" content="#f4f3ef">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563eb'/%3E%3Cpath d='M8 34c6-20 12-20 18 0s12 20 18 0 8-14 12-8' fill='none' stroke='white' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
   <style>
@@ -999,6 +999,495 @@
       .mode-switch { flex-direction: column; }
       .mode-btn { width: 100%; flex-direction: row; align-items: baseline; gap: 6px; flex-wrap: wrap; }
     }
+    /* ---------- Интерактивный конструктор: управление и базисы ---------- */
+    .control-card {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .control-row {
+      display: flex;
+      align-items: center;
+      gap: 10px 14px;
+      flex-wrap: wrap;
+    }
+    .control-label {
+      flex: 0 0 132px;
+      font-size: 0.69rem;
+      font-weight: 750;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .n-switch {
+      display: inline-flex;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .seg-btn {
+      min-width: 46px;
+      padding: 7px 12px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.84rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+      text-align: center;
+      transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .seg-btn:hover { color: var(--text); }
+    .seg-btn.is-active {
+      background: var(--surface);
+      color: var(--wave-deep);
+      border-color: var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+    .basis-switch {
+      flex: 1 1 520px;
+      min-width: 0;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 4px;
+      padding: 4px;
+      border-radius: 13px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .basis-btn {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1px;
+      padding: 7px 11px;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.81rem;
+      font-weight: 650;
+      line-height: 1.22;
+      text-align: left;
+      transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .basis-btn span { white-space: normal; }
+    .basis-btn small {
+      font-size: 0.67rem;
+      font-weight: 650;
+      color: var(--muted);
+      opacity: 0.85;
+      white-space: nowrap;
+    }
+    .basis-btn:hover { color: var(--text); }
+    .basis-btn.is-active {
+      background: var(--surface);
+      color: var(--heading);
+      border-color: var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+    .basis-btn.is-active small { color: var(--wave-deep); opacity: 1; }
+    .control-hint {
+      margin: 0;
+      font-size: 0.83rem;
+      line-height: 1.5;
+      color: var(--text-soft);
+    }
+
+    /* ---------- Блок 1: интерактивный график сигнала ---------- */
+    .plot-legend {
+      display: flex;
+      align-items: center;
+      gap: 8px 15px;
+      flex-wrap: wrap;
+      font-size: 0.77rem;
+      font-weight: 600;
+      color: var(--text-soft);
+    }
+    .drag-readout {
+      margin-left: auto;
+      font-family: var(--mono);
+      font-size: 0.73rem;
+      font-weight: 650;
+      color: var(--muted);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .main-plot svg { touch-action: pan-y; }
+    .target-point { cursor: grab; }
+    .target-point:focus { outline: none; }
+    .target-point .g-target-hit {
+      fill: transparent;
+      stroke: none;
+      touch-action: none;
+      cursor: grab;
+    }
+    .target-point:hover .g-target-ring { stroke: var(--target-deep); }
+    .target-point:focus-visible .g-target-ring {
+      stroke: var(--accent);
+      stroke-width: 4px;
+    }
+    body.is-dragging-point,
+    body.is-dragging-point * {
+      cursor: grabbing !important;
+      user-select: none;
+    }
+
+    /* ---------- Пошаговая сборка ---------- */
+    .steps-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding: 11px 13px 10px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface-2);
+      transition: opacity 0.18s ease;
+    }
+    .steps-panel.is-disabled { opacity: 0.68; }
+    .steps-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 12px;
+      flex-wrap: wrap;
+    }
+    .steps-label {
+      font-size: 0.8rem;
+      font-weight: 650;
+      color: var(--text-soft);
+    }
+    .steps-label strong { color: var(--wave-deep); font-weight: 750; }
+    .btn-play {
+      min-width: 132px;
+      padding: 7px 12px;
+      font-size: 0.78rem;
+      text-align: center;
+    }
+    .btn-play:disabled { opacity: 0.5; cursor: not-allowed; }
+    .steps-panel .range { --fill: var(--wave); --fill-soft: var(--wave-soft); }
+    .steps-hint {
+      margin: 0;
+      font-size: 0.75rem;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    /* ---------- Формула-аккордеон ---------- */
+    .formula-details {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface-2);
+    }
+    .formula-details summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 13px;
+      cursor: pointer;
+      list-style: none;
+      user-select: none;
+    }
+    .formula-details summary::-webkit-details-marker { display: none; }
+    .formula-details summary::after {
+      content: '+';
+      width: 19px;
+      height: 19px;
+      flex: 0 0 auto;
+      border-radius: 6px;
+      display: inline-grid;
+      place-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      line-height: 1;
+      color: var(--wave-deep);
+    }
+    .formula-details[open] summary::after { content: '−'; }
+    .formula-details summary:hover .formula-label { color: var(--text-soft); }
+    .formula-details .formula-line { padding: 0 13px 12px; }
+    .formula-count {
+      margin-left: auto;
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .formula-line .f-term { white-space: nowrap; }
+
+    /* ---------- Компактная сетка чисел цели ---------- */
+    .target-editor .target-grid { margin-top: 10px; }
+    .target-grid.is-compact {
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .target-tile.is-compact {
+      padding: 6px 6px 5px;
+      gap: 4px;
+      align-items: stretch;
+    }
+    .target-tile.is-compact .target-tile-head {
+      justify-content: center;
+      gap: 3px;
+    }
+    .target-tile.is-compact label {
+      font-size: 0.68rem;
+      text-align: center;
+      color: var(--muted);
+    }
+    .target-tile.is-compact .num-target {
+      width: 100%;
+      padding: 5px 3px;
+      text-align: center;
+      font-size: 0.78rem;
+    }
+
+    /* ---------- Блок 2: детали выбранной волны ---------- */
+    .weight-mode-row { display: inline-flex; align-items: center; }
+    .mode-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--success-border);
+      background: var(--success-bg);
+      color: var(--success-text);
+      font-size: 0.7rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .mode-badge.is-manual {
+      border-color: var(--warning-border);
+      background: var(--warning-bg);
+      color: var(--warning-text);
+    }
+    .wave-detail {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 14px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--surface-2);
+      scroll-margin-top: 56px;
+    }
+    .wave-detail-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px 12px;
+      flex-wrap: wrap;
+    }
+    .wave-detail-title {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+      min-width: 0;
+    }
+    .wave-detail-title h3 {
+      margin: 0;
+      font-size: 0.98rem;
+      font-weight: 750;
+      line-height: 1.25;
+      color: var(--heading);
+    }
+    .wave-formula {
+      align-self: flex-start;
+      max-width: 100%;
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      line-height: 1.45;
+      color: var(--text-soft);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 3px 7px;
+      border-radius: 7px;
+      overflow-wrap: anywhere;
+    }
+    .wave-detail-actions {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+    .wave-detail-body {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(215px, 1fr);
+      gap: 14px;
+      align-items: start;
+    }
+    .wave-detail-plot {
+      width: 100%;
+      min-width: 0;
+      border-radius: 11px;
+      background: var(--plot-bg);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      line-height: 0;
+    }
+    .wave-detail-plot svg { display: block; width: 100%; height: auto; }
+    .wave-detail-side {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+    .wave-detail-side .num-weight { width: 86px; }
+    .detail-note {
+      margin: 0;
+      font-size: 0.76rem;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+    .btn[aria-pressed='true'] {
+      background: var(--wave-soft);
+      border-color: var(--wave);
+      color: var(--wave-deep);
+      box-shadow: 0 0 0 1px var(--wave) inset;
+    }
+    .btn-alias[aria-pressed='true'] {
+      background: var(--alias-soft);
+      border-color: var(--alias);
+      color: var(--alias-deep);
+      box-shadow: 0 0 0 1px var(--alias) inset;
+    }
+    .wave-detail .alias-note { margin-top: 2px; font-size: 0.76rem; }
+    .wave-detail .alias-note p { line-height: 1.45; }
+
+    /* ---------- Сетка мини-графиков волн ---------- */
+    .waves-caption {
+      margin: 0;
+      font-size: 0.76rem;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+    .wave-chip-grid {
+      display: grid;
+      gap: 8px;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+    }
+    .wave-chip-grid.is-n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .wave-chip-grid.is-n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .wave-chip {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 7px 8px 6px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      color: var(--text);
+      text-align: left;
+      transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+    }
+    .wave-chip:hover {
+      border-color: var(--wave-border);
+      background: var(--surface-2);
+    }
+    .wave-chip.is-selected {
+      border-color: var(--wave);
+      background: var(--wave-soft);
+      box-shadow: 0 0 0 1px var(--wave) inset;
+    }
+    .wave-chip.is-excluded { opacity: 0.42; }
+    .wave-chip.is-excluded:hover { opacity: 0.78; }
+    .wave-chip.is-excluded.is-selected { opacity: 1; }
+    .wave-chip-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 4px;
+      min-width: 0;
+    }
+    .wave-chip-label {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 750;
+      color: var(--wave-deep);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .wave-chip-weight {
+      font-family: var(--mono);
+      font-size: 0.66rem;
+      font-weight: 650;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .wave-chip-spark {
+      display: block;
+      width: 100%;
+      height: 26px;
+      overflow: visible;
+    }
+    .wave-chip-spark .spark-zero {
+      stroke: var(--zero-line);
+      stroke-width: 1;
+      opacity: 0.75;
+    }
+    .wave-chip-spark .spark-bars {
+      fill: var(--wave);
+      opacity: 0.82;
+    }
+    .wave-chip.is-selected .wave-chip-spark .spark-bars { fill: var(--wave-deep); opacity: 1; }
+    .wave-chip.is-excluded .wave-chip-spark .spark-bars { opacity: 0.6; }
+
+    /* ---------- ДПФ-детали: пояснение к весам ---------- */
+    .proj-note {
+      margin: 10px 0 0;
+      font-size: 0.77rem;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+
+    /* ---------- Адаптивность новых блоков ---------- */
+    @media (max-width: 860px) {
+      .target-grid.is-compact { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    @media (max-width: 760px) {
+      .control-label { flex-basis: 100%; }
+      .n-switch { width: 100%; }
+      .seg-btn { flex: 1 1 0; }
+      .basis-switch { grid-template-columns: repeat(2, minmax(0, 1fr)); flex-basis: 100%; }
+      .wave-detail-body { grid-template-columns: minmax(0, 1fr); }
+      .wave-detail-side .num-weight { width: 96px; }
+    }
+    @media (max-width: 700px) {
+      .wave-chip-grid,
+      .wave-chip-grid.is-n2,
+      .wave-chip-grid.is-n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+      .wave-chip-grid.is-n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .wave-chip-grid.is-n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    @media (max-width: 560px) {
+      .drag-readout { margin-left: 0; flex-basis: 100%; }
+      .wave-chip { padding: 6px 6px 5px; }
+      .wave-chip-label { font-size: 0.69rem; }
+      .wave-chip-weight { font-size: 0.63rem; }
+      .wave-chip-spark { height: 24px; }
+      .wave-detail { padding: 11px; }
+      .wave-detail-actions .btn { padding: 7px 9px; font-size: 0.75rem; }
+    }
+    @media (max-width: 460px) {
+      .wave-chip-grid.is-n4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .basis-btn { padding: 7px 8px; font-size: 0.76rem; }
+      .basis-btn small { font-size: 0.64rem; }
+      .steps-label { font-size: 0.77rem; }
+      .btn-play { min-width: 118px; }
+      .wave-detail-title h3 { font-size: 0.92rem; }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
       *, *::before, *::after {
@@ -1097,89 +1586,125 @@
   <main class="wrap">
     <header class="page-head">
       <p class="eyebrow">ЦОС · Дискретное преобразование Фурье</p>
-      <h1>Собери сигнал из N базовых волн</h1>
-      <p class="lead">Любой дискретный сигнал из <b>N</b> точек раскладывается ровно на <b>N</b> базовых волн — без потерь и без остатка. Меняйте цель и веса волн вручную или нажмите «Собрать автоматически (ДПФ)», чтобы увидеть точное разложение.</p>
+      <h1>Собери сигнал из N волн — и попробуй другой базис</h1>
+      <p class="lead">Любые <b>N</b> точек раскладываются ровно на <b>N</b> базовых волн. Перетаскивай оранжевые точки прямо на графике, меняй набор кривых и смотри, как один и тот же сигнал собирается из косинусов, квадратных волн или импульсов.</p>
     </header>
 
-    <section class="card mode-bar" aria-label="Режим работы">
-      <div class="mode-copy">
-        <span class="mode-kicker">Режим работы</span>
-        <p id="modeHint">2 точки, 2 базовые волны: ровная линия и зигзаг. Пример [7, 3] сразу собран весами w₀ = 5 и w₁ = 2.</p>
+    <section class="card control-card" aria-label="Размер и набор кривых">
+      <div class="control-row">
+        <span class="control-label" id="nLabel">Сколько точек N</span>
+        <div class="n-switch" role="group" aria-labelledby="nLabel">
+          <button type="button" class="seg-btn is-active" data-n="2" aria-pressed="true">2</button>
+          <button type="button" class="seg-btn" data-n="4" aria-pressed="false">4</button>
+          <button type="button" class="seg-btn" data-n="8" aria-pressed="false">8</button>
+          <button type="button" class="seg-btn" data-n="16" aria-pressed="false">16</button>
+          <button type="button" class="seg-btn" data-n="32" aria-pressed="false">32</button>
+        </div>
       </div>
-      <div class="mode-switch" role="group" aria-label="Выберите режим">
-        <button type="button" class="mode-btn is-active" data-mode="2" aria-pressed="true">2 точки <span class="mode-sub">(Пример [7, 3])</span></button>
-        <button type="button" class="mode-btn" data-mode="4" aria-pressed="false">4 точки <span class="mode-sub">(Волны со сдвигом)</span></button>
+      <div class="control-row">
+        <span class="control-label" id="basisLabel">Набор кривых</span>
+        <div class="basis-switch" role="group" aria-labelledby="basisLabel">
+          <button type="button" class="basis-btn is-active" data-basis="dft" aria-pressed="true"><span>Косинусы и синусы</span><small>ДПФ</small></button>
+          <button type="button" class="basis-btn" data-basis="dct" aria-pressed="false"><span>Только косинусы</span><small>DCT-II</small></button>
+          <button type="button" class="basis-btn" data-basis="walsh" aria-pressed="false"><span>Квадратные волны</span><small>Уолш</small></button>
+          <button type="button" class="basis-btn" data-basis="impulse" aria-pressed="false"><span>Импульсы</span><small>δ-базис</small></button>
+        </div>
       </div>
+      <p class="control-hint" id="modeHint">…</p>
     </section>
 
-    <section class="card block-card" aria-labelledby="targetTitle">
+    <section class="card block-card" aria-labelledby="signalTitle">
       <div class="block-head">
         <div class="block-title-group">
           <span class="block-num is-target" aria-hidden="true">1</span>
           <div>
-            <h2 id="targetTitle">Цель (Исходные точки сигнала)</h2>
-            <p class="block-sub">Значения от −10 до +10 с шагом 0.5. «Случайный сигнал» меняет только цель — веса остаются, чтобы вы могли подобрать их вручную.</p>
+            <h2 id="signalTitle">Сигнал x[n]: тяни точки, смотри сумму</h2>
+            <p class="block-sub">Тяни оранжевый кружок вверх или вниз — значение x[n] меняется с шагом 0.5. Синие столбики и точки — сумма волн выбранного набора. С клавиатуры: Tab до точки и стрелки ↑↓.</p>
           </div>
         </div>
-        <div class="block-actions" role="group" aria-label="Пресеты цели">
+        <div class="block-actions" role="group" aria-label="Пресеты сигнала">
           <button type="button" class="btn btn-target" id="btnPreset">Пример [7, 3]</button>
           <button type="button" class="btn btn-ghost" id="btnRandom">Случайный сигнал</button>
         </div>
       </div>
-      <div class="target-grid" id="targetGrid" aria-label="Целевые значения точек сигнала"></div>
+      <div class="plot-legend">
+        <span class="legend-item"><i class="leg-ring" aria-hidden="true"></i>Цель (тяни)</span>
+        <span class="legend-item"><i class="leg-dot" aria-hidden="true"></i>Сумма волн</span>
+        <span class="drag-readout" id="dragReadout" aria-live="off">Тяни оранжевый кружок ↑↓</span>
+      </div>
+      <div class="main-plot" id="mainPlot" role="group" aria-label="Интерактивный график сигнала. Оранжевые кружки можно перетаскивать вверх и вниз."></div>
+      <div class="steps-panel" id="stepsPanel">
+        <div class="steps-head">
+          <label class="steps-label" for="stepsRange">Собрать по шагам: <strong id="stepsValue">все 2 волны</strong></label>
+          <button type="button" class="btn btn-ghost btn-play" id="btnPlay">▶ Смотреть</button>
+        </div>
+        <input class="range range-wave" id="stepsRange" type="range" min="0" max="2" step="1" value="2" aria-label="Число первых волн в сумме">
+        <p class="steps-hint" id="stepsHint">Ползунок показывает сумму первых m волн: при m = N получается весь сигнал.</p>
+      </div>
+      <details class="formula-details" id="formulaDetails" open>
+        <summary>
+          <span class="formula-label">Формула сборки</span>
+          <span class="formula-count" id="formulaCount"></span>
+        </summary>
+        <code class="formula-line" id="sumFormula"></code>
+      </details>
+      <div class="status-banner is-success" id="statusBanner" role="status" aria-live="polite">
+        <span id="statusText">Точное разложение: ошибка 0.</span>
+      </div>
+      <details class="dft-details target-editor" id="targetEditor" open>
+        <summary id="targetEditorSummary">Точные значения точек x[n]</summary>
+        <div class="target-grid" id="targetGrid"></div>
+      </details>
     </section>
+
     <section class="card block-card" aria-labelledby="wavesTitle">
       <div class="block-head">
         <div class="block-title-group">
           <span class="block-num is-wave" aria-hidden="true">2</span>
           <div>
-            <h2 id="wavesTitle">Конструктор из волн (Ползунки ДПФ)</h2>
-            <p class="block-sub">Каждая карточка — одна базовая волна. Меняйте вес <span class="mono">w</span> — сумма в блоке 3 пересчитается мгновенно.</p>
+            <h2 id="wavesTitle">Волны выбранного набора</h2>
+            <p class="block-sub" id="wavesSub">Каждая волна — одна функция базиса. Открой любую, крути её вес вручную или собери точные веса одной кнопкой.</p>
           </div>
         </div>
         <div class="block-actions" role="group" aria-label="Действия с весами">
-          <button type="button" class="btn btn-primary-wave" id="btnAuto">Собрать автоматически (ДПФ)</button>
+          <span class="mode-badge" id="weightModeBadge">Авто: точно</span>
+          <button type="button" class="btn btn-primary-wave" id="btnAuto">Собрать точно</button>
           <button type="button" class="btn btn-ghost" id="btnZero">Сбросить веса в 0</button>
         </div>
       </div>
-      <div class="wave-grid" id="waveGrid"></div>
-      <details class="dft-details" id="dftDetails">
-        <summary id="dftSummary">Формулы авто-подбора (ДПФ) для N = 2</summary>
-        <div class="dft-formula-list" id="dftFormulas"></div>
-      </details>
-    </section>
-
-    <section class="card block-card result-card" aria-labelledby="resultTitle">
-      <div class="block-head">
-        <div class="block-title-group">
-          <span class="block-num is-sum" aria-hidden="true">3</span>
-          <div>
-            <h2 id="resultTitle">Результат сборки (Сумма деталей)</h2>
-            <p class="block-sub">Синяя точка внутри оранжевого кружка — значит, сумма волн попала точно в цель.</p>
+      <div class="wave-detail" id="waveDetail">
+        <div class="wave-detail-head">
+          <div class="wave-detail-title">
+            <span class="wave-index" id="detailIndex">Волна 1 из 2 · m = 0</span>
+            <h3 id="detailTitle">Постоянная</h3>
+            <code class="wave-formula" id="detailFormula">y[n] = 5 · 1</code>
+          </div>
+          <div class="wave-detail-actions">
+            <button type="button" class="btn btn-ghost" id="btnSolo" aria-pressed="false">Только эта волна</button>
+            <button type="button" class="btn btn-ghost btn-alias" id="btnAlias" aria-pressed="false" hidden>Волна-двойник</button>
           </div>
         </div>
-        <div class="chart-legend" aria-label="Обозначения на главном графике">
-          <span class="legend-item"><i class="leg-ring" aria-hidden="true"></i>Цель</span>
-          <span class="legend-item"><i class="leg-dot" aria-hidden="true"></i>Сумма волн</span>
+        <div class="wave-detail-body">
+          <div class="wave-detail-plot" id="wavePlotBig" role="img" aria-label="График выбранной волны"></div>
+          <div class="wave-detail-side">
+            <div class="wave-slider-row">
+              <label for="detailWeightRange">Вес <span class="mono" id="detailWeightSymbol">w₀</span></label>
+              <input class="num-input num-weight" id="detailWeightNum" type="number" min="-16" max="16" step="0.1" inputmode="decimal" aria-label="Вес выбранной волны">
+            </div>
+            <input class="range range-wave" id="detailWeightRange" type="range" min="-16" max="16" step="0.01" aria-label="Вес выбранной волны">
+            <div class="wave-contrib" id="detailContrib"></div>
+            <p class="detail-note" id="detailNote"></p>
+            <div class="alias-note" id="aliasNote" hidden></div>
+          </div>
         </div>
       </div>
-      <div class="main-plot" id="mainPlot" role="img" aria-label="График суммы волн и целевых точек"></div>
-      <div class="formula-panel">
-        <span class="formula-label">Формула сложения</span>
-        <code class="formula-line" id="sumFormula"></code>
-      </div>
-      <div class="status-banner is-success" id="statusBanner" role="status" aria-live="polite">
-        <span id="statusText">Идеально совпало! Ошибка = 0. Сигнал собран без потерь</span>
-      </div>
-      <div class="alias-toggle" id="aliasToggleRow">
-        <label class="check-alias" for="aliasToggle">
-          <input type="checkbox" id="aliasToggle">
-          <span class="check-text">
-            <strong>Показать эффект колеса (лишняя сверхбыстрая волна)</strong>
-            <small id="aliasToggleHint">Красный пунктир y_alias(x) = w₁·cos(3πx) появится на карточке «Волна 2» выше.</small>
-          </span>
-        </label>
-      </div>
+      <p class="waves-caption" id="wavesCaption">Все 2 волны набора — нажми на мини-график, чтобы открыть волну. Высота столбиков показывает относительный вклад.</p>
+      <div class="wave-chip-grid" id="waveGrid"></div>
+      <details class="dft-details" id="projectionDetails">
+        <summary id="projSummary">Как считаются точные веса</summary>
+        <p class="proj-note" id="projNote"></p>
+        <div class="dft-formula-list" id="projFormulas"></div>
+      </details>
     </section>
   </main>
   <script>
@@ -1187,86 +1712,69 @@
     'use strict';
 
     const THEME_KEY = 'la_theme_v1';
+    const N_OPTIONS = [2, 4, 8, 16, 32];
+    const BASIS_KEYS = ['dft', 'dct', 'walsh', 'impulse'];
+    const WEIGHT_MIN = -16;
+    const WEIGHT_MAX = 16;
+    const PLAY_MS = 160;
 
-    // ================= Математика и описание волн =================
-    const WEIGHT_SYMBOLS = ['w₀', 'w₁', 'w₂', 'w₃'];
+    const BASIS_INFO = {
+      dft: {
+        label: 'Косинусы и синусы',
+        badge: 'ДПФ',
+        hint: 'Классический базис ДПФ: постоянная, косинусы и синусы. Для чётного N последняя гармоника — Найквист cos(π·n). Перетаскивай точки на графике — веса пересчитаются автоматически.'
+      },
+      dct: {
+        label: 'Только косинусы',
+        badge: 'DCT-II',
+        hint: 'Только косинусы cos(π·k·(n + ½)/N): ни одного синуса, но те же N точек собираются точно. Сдвиг на полшага делает все N функций косинусами.'
+      },
+      walsh: {
+        label: 'Квадратные волны',
+        badge: 'Уолш',
+        hint: 'Ступеньки ±1 — функции Уолша. Базис из квадратных волн, упорядоченных по числу переключений: любой сигнал собирается и из таких «меандров».'
+      },
+      impulse: {
+        label: 'Импульсы',
+        badge: 'δ-базис',
+        hint: 'Каждая волна — один отсчёт δ[n−m]. Вес совпадает с самим значением x[m]: это предельный, «точечный» базис из N импульсов.'
+      }
+    };
 
-    const WAVES = {
-      2: [
-        {
-          name: 'Ровная линия',
-          pattern: [1, 1],
-          curve: function (x) { return 1; },
-          curveLabel: '1',
-          formula: 'y(x) = w₀ · 1'
-        },
-        {
-          name: 'Зигзаг',
-          pattern: [1, -1],
-          curve: function (x) { return Math.cos(Math.PI * x); },
-          alias: function (x) { return Math.cos(3 * Math.PI * x); },
-          curveLabel: 'cos(πx)',
-          aliasLabel: 'cos(3πx)',
-          formula: 'y(x) = w₁ · cos(πx)'
-        }
+    const BASIS_PROJECTION = {
+      dft: [
+        'w₀ = (1/N) · Σ x[n]',
+        'w_cos(k) = (2/N) · Σ x[n]·cos(2πkn/N)',
+        'w_sin(k) = (2/N) · Σ x[n]·sin(2πkn/N)',
+        'Найквист: w = (1/N) · Σ x[n]·(−1)ⁿ'
       ],
-      4: [
-        {
-          name: 'Ровная линия',
-          pattern: [1, 1, 1, 1],
-          curve: function (x) { return 1; },
-          curveLabel: '1',
-          formula: 'y(x) = w₀ · 1'
-        },
-        {
-          name: 'Волна (косинус)',
-          pattern: [1, 0, -1, 0],
-          curve: function (x) { return Math.cos((Math.PI / 2) * x); },
-          alias: function (x) { return Math.cos((5 * Math.PI / 2) * x); },
-          curveLabel: 'cos((π/2)·x)',
-          aliasLabel: 'cos((5π/2)·x)',
-          formula: 'y(x) = w₁ · cos((π/2)·x)'
-        },
-        {
-          name: 'Волна со сдвигом (синус)',
-          pattern: [0, 1, 0, -1],
-          curve: function (x) { return Math.sin((Math.PI / 2) * x); },
-          formula: 'y(x) = w₂ · sin((π/2)·x)'
-        },
-        {
-          name: 'Быстрый зигзаг',
-          pattern: [1, -1, 1, -1],
-          curve: function (x) { return Math.cos(Math.PI * x); },
-          formula: 'y(x) = w₃ · cos(πx)'
-        }
-      ]
-    };
-
-    const DEFAULT_TARGETS = {
-      2: [7, 3],
-      4: [6, 2, -2, 4]
-    };
-
-    const MODE_HINTS = {
-      2: '2 точки, 2 базовые волны: ровная линия и зигзаг. Пример [7, 3] сразу собран весами w₀ = 5 и w₁ = 2.',
-      4: '4 точки, 4 базовые волны: ровная линия, косинус, синус со сдвигом и быстрый зигзаг. Стартовые веса сразу вычислены по ДПФ: w₀ = 2.5, w₁ = 4, w₂ = -1, w₃ = -0.5.'
-    };
-
-    const FORMULAS = {
-      2: [
-        'w₀ = (t₀ + t₁) / 2',
-        'w₁ = (t₀ − t₁) / 2'
+      dct: [
+        'w₀ = (1/N) · Σ x[n]',
+        'w_k = (2/N) · Σ x[n]·cos(πk(n+½)/N)'
       ],
-      4: [
-        'w₀ = (t₀ + t₁ + t₂ + t₃) / 4',
-        'w₁ = (t₀ − t₂) / 2',
-        'w₂ = (t₁ − t₃) / 2',
-        'w₃ = (t₀ − t₁ + t₂ − t₃) / 4'
+      walsh: [
+        'w_m = (1/N) · Σ x[n]·W_m[n]',
+        'W_m[n] ∈ {+1, −1}'
+      ],
+      impulse: [
+        'w_m = x[m]'
       ]
     };
 
     function clamp(v, min, max) {
       return Math.min(max, Math.max(min, v));
+    }
+
+    function snapTargetValue(v) {
+      if (!isFinite(v)) return 0;
+      return clamp(Math.round(v * 2) / 2, -10, 10);
+    }
+
+    function snapWeightValue(v) {
+      if (!isFinite(v)) return 0;
+      const rounded = Math.round(v * 1000) / 1000;
+      if (!isFinite(rounded)) return 0;
+      return clamp(rounded, WEIGHT_MIN, WEIGHT_MAX);
     }
 
     function fmt(v) {
@@ -1275,63 +1783,222 @@
       return String(Object.is(n, -0) ? 0 : n);
     }
 
+    function fmt2(v) {
+      const n = Math.round(Number(v) * 100) / 100;
+      if (!isFinite(n) || Math.abs(n) < 1e-9) return '0';
+      return String(Object.is(n, -0) ? 0 : n);
+    }
+
     function fmtArray(arr) {
       return '[' + arr.map(fmt).join(', ') + ']';
     }
 
-    function snapTargetValue(v) {
-      if (!isFinite(v)) return 0;
-      return clamp(Math.round(v * 2) / 2, -10, 10);
+    function plural(n, forms) {
+      const mod10 = n % 10;
+      const mod100 = n % 100;
+      if (mod10 === 1 && mod100 !== 11) return forms[0];
+      if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return forms[1];
+      return forms[2];
     }
 
-    function normWeightValue(v) {
-      if (!isFinite(v)) return 0;
-      return clamp(Math.round(v * 1000) / 1000, -10, 10);
+    function waveWord(n) {
+      return plural(n, ['волна', 'волны', 'волн']);
     }
 
-    // Точные формулы авто-подбора (ДПФ) из условия
-    function computeDFT(n, t) {
-      if (n === 2) {
-        const t0 = t[0], t1 = t[1];
-        return [(t0 + t1) / 2, (t0 - t1) / 2];
+    function firstPhrase(n) {
+      return n === 1 ? 'первая волна' : 'первые ' + n + ' ' + waveWord(n);
+    }
+
+    const SUB_DIGITS = '₀₁₂₃₄₅₆₇₈₉';
+    function sub(n) {
+      return String(n).split('').map(function (d) {
+        return SUB_DIGITS[Number(d)] || d;
+      }).join('');
+    }
+
+    function weightSymbol(i) {
+      return 'w' + sub(i);
+    }
+
+    function escapeAttr(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function popcount(x) {
+      let c = 0;
+      while (x) {
+        c += x & 1;
+        x >>>= 1;
       }
-      const t0 = t[0], t1 = t[1], t2 = t[2], t3 = t[3];
-      return [
-        (t0 + t1 + t2 + t3) / 4,
-        (t0 - t2) / 2,
-        (t1 - t3) / 2,
-        (t0 - t1 + t2 - t3) / 4
-      ];
+      return c;
     }
 
-    // ================= Состояние =================
-    let N = 2;
-    let target = DEFAULT_TARGETS[2].slice();
-    let weights = computeDFT(2, target);
-    let showAlias = false;
+    // ================= Пресеты сигнала =================
+    const PRESET_CACHE = {
+      2: [7, 3],
+      4: [6, 2, -2, 4]
+    };
 
-    function getContribs() {
-      return WAVES[N].map(function (wave, i) {
-        return wave.pattern.map(function (p) { return weights[i] * p; });
-      });
-    }
-
-    function getSum(contribs) {
-      return target.map(function (_, j) {
-        let acc = 0;
-        for (let i = 0; i < contribs.length; i++) acc += contribs[i][j];
-        return acc;
-      });
-    }
-
-    function recalc() {
-      const contribs = getContribs();
-      const sum = getSum(contribs);
-      let error = 0;
-      for (let j = 0; j < N; j++) {
-        error = Math.max(error, Math.abs(sum[j] - target[j]));
+    function getDefaultTarget(n) {
+      if (!PRESET_CACHE[n]) {
+        const arr = [];
+        for (let i = 0; i < n; i++) {
+          const v = 1 + 4 * Math.cos(2 * Math.PI * i / n) + 2 * Math.sin(4 * Math.PI * i / n);
+          arr.push(snapTargetValue(v));
+        }
+        PRESET_CACHE[n] = arr;
       }
-      return { contribs: contribs, sum: sum, error: error, ok: error < 0.01 };
+      return PRESET_CACHE[n].slice();
+    }
+
+    // ================= Базисы и волны =================
+    const wavesCache = Object.create(null);
+
+    function getWaves(basisKey, n) {
+      const key = basisKey + ':' + n;
+      if (wavesCache[key]) return wavesCache[key];
+      const waves = [];
+
+      if (basisKey === 'dft') {
+        const ones = [];
+        for (let i = 0; i < n; i++) ones.push(1);
+        waves.push({
+          kind: 'const', k: 0, pattern: ones,
+          short: '1', name: 'Постоянная', expr: '1',
+          cont: function () { return 1; },
+          note: 'Постоянная составляющая — среднее всех отсчётов. Её вес w₀ равен среднему значению сигнала.'
+        });
+
+        const maxK = Math.floor((n - 1) / 2);
+        for (let k = 1; k <= maxK; k++) {
+          const cp = [];
+          const sp = [];
+          for (let i = 0; i < n; i++) {
+            const ang = 2 * Math.PI * k * i / n;
+            cp.push(Math.cos(ang));
+            sp.push(Math.sin(ang));
+          }
+          const cosNoteK = plural(k, ['полное колебание', 'полных колебания', 'полных колебаний']);
+          waves.push({
+            kind: 'cos', k: k, pattern: cp,
+            short: 'cos' + sub(k), name: 'Косинус, частота k = ' + k,
+            expr: 'cos(2π·' + k + '·n/N)',
+            cont: (function (kk) { return function (x) { return Math.cos(2 * Math.PI * kk * x / n); }; })(k),
+            note: 'Гармоника k = ' + k + ': за N отсчётов укладывается ровно ' + k + ' ' + cosNoteK + '. Вес — проекция сигнала на эту гармонику.'
+          });
+          waves.push({
+            kind: 'sin', k: k, pattern: sp,
+            short: 'sin' + sub(k), name: 'Синус, частота k = ' + k,
+            expr: 'sin(2π·' + k + '·n/N)',
+            cont: (function (kk) { return function (x) { return Math.sin(2 * Math.PI * kk * x / n); }; })(k),
+            note: 'Гармоника k = ' + k + ': та же частота, что у косинуса, но со сдвигом на четверть периода. За N отсчётов — ровно ' + k + ' ' + cosNoteK + '.'
+          });
+        }
+
+        if (n % 2 === 0) {
+          const k = n / 2;
+          const pat = [];
+          for (let i = 0; i < n; i++) pat.push(i % 2 === 0 ? 1 : -1);
+          waves.push({
+            kind: 'cos', k: k, nyquist: true, pattern: pat,
+            short: 'cos' + sub(k), name: 'Найквист: cos(π·n), k = ' + k,
+            expr: 'cos(π·n)',
+            cont: function (x) { return Math.cos(Math.PI * x); },
+            note: 'Предел Найквиста, k = N/2 = ' + k + ': волна меняет знак на каждом шаге — самая быстрая из различимых на ' + n + ' точках. Поэтому косинус здесь один, без синуса.'
+          });
+        }
+      } else if (basisKey === 'dct') {
+        for (let k = 0; k < n; k++) {
+          const pat = [];
+          for (let i = 0; i < n; i++) {
+            pat.push(Math.cos(Math.PI * k * (i + 0.5) / n));
+          }
+          waves.push({
+            kind: k === 0 ? 'const' : 'dct', k: k, pattern: pat,
+            short: 'cos' + sub(k),
+            name: k === 0 ? 'Постоянная (DCT k = 0)' : 'Косинус DCT, k = ' + k,
+            expr: k === 0 ? '1' : 'cos(π·' + k + '·(n+½)/N)',
+            cont: (function (kk) {
+              return function (x) { return Math.cos(Math.PI * kk * (x + 0.5) / n); };
+            })(k),
+            note: k === 0
+              ? 'Первый косинус DCT-II постоянен: все N функций — только косинусы, без синусов.'
+              : 'Косинус DCT-II k = ' + k + '. Сдвиг на полшага (n + ½) позволяет обойтись без синусов: все ' + n + ' функций ортогональны.'
+          });
+        }
+      } else if (basisKey === 'walsh') {
+        const rows = [];
+        for (let m = 0; m < n; m++) {
+          const pat = new Array(n);
+          for (let i = 0; i < n; i++) {
+            pat[i] = (popcount(m & i) % 2 === 0) ? 1 : -1;
+          }
+          let cyc = 0;
+          let lin = 0;
+          for (let i = 0; i < n; i++) {
+            const a = pat[i];
+            if (a !== pat[(i + 1) % n]) cyc++;
+            if (i < n - 1 && a !== pat[i + 1]) lin++;
+          }
+          rows.push({ pat: pat, orig: m, cyc: cyc, lin: lin });
+        }
+        rows.sort(function (a, b) {
+          return (a.cyc - b.cyc) || (a.lin - b.lin) || (a.orig - b.orig);
+        });
+        rows.forEach(function (row, idx) {
+          waves.push({
+            kind: 'walsh', k: idx, cyc: row.cyc, pattern: row.pat,
+            short: 'W' + sub(idx), name: 'Меандр Уолша W' + sub(idx),
+            expr: 'W' + sub(idx) + '[n]',
+            cont: null,
+            note: 'Функция Уолша W' + sub(idx) + ': только +1 и −1, ' + row.cyc + ' ' +
+              plural(row.cyc, ['переключение', 'переключения', 'переключений']) +
+              ' по кругу. Базис упорядочен по числу переключений.'
+          });
+        });
+      } else {
+        for (let m = 0; m < n; m++) {
+          const pat = new Array(n);
+          for (let i = 0; i < n; i++) pat[i] = (i === m) ? 1 : 0;
+          waves.push({
+            kind: 'impulse', k: m, pattern: pat,
+            short: 'δ' + sub(m), name: 'Импульс в точке n = ' + m,
+            expr: 'δ[n−' + m + ']',
+            cont: null,
+            note: 'Импульс δ[n−' + m + ']: единица только в точке n = ' + m + '. В этом базисе вес w' + sub(m) + ' в точности равен значению x[' + m + '].'
+          });
+        }
+      }
+
+      waves.forEach(function (wave, idx) {
+        let norm = 0;
+        let maxAbs = 0;
+        for (let i = 0; i < wave.pattern.length; i++) {
+          const v = wave.pattern[i];
+          norm += v * v;
+          const av = Math.abs(v);
+          if (av > maxAbs) maxAbs = av;
+        }
+        wave.idx = idx;
+        wave.norm = norm || 1;
+        wave.maxAbs = maxAbs || 1;
+      });
+
+      wavesCache[key] = waves;
+      return waves;
+    }
+
+    function computeWeights(basisKey, n, targetArr) {
+      const waves = getWaves(basisKey, n);
+      return waves.map(function (wave) {
+        let dot = 0;
+        for (let i = 0; i < n; i++) dot += targetArr[i] * wave.pattern[i];
+        return dot / wave.norm;
+      });
     }
 
     // ================= Ссылки на DOM =================
@@ -1340,8 +2007,8 @@
       themeToggle: $('theme-toggle'),
       themeMeta: document.querySelector('meta[name="theme-color"]'),
       topStatus: $('topStatus'),
+      labNavInner: $('labNavInner'),
       modeHint: $('modeHint'),
-      modeBtns: Array.prototype.slice.call(document.querySelectorAll('.mode-btn')),
       targetGrid: $('targetGrid'),
       waveGrid: $('waveGrid'),
       btnPreset: $('btnPreset'),
@@ -1350,16 +2017,95 @@
       btnZero: $('btnZero'),
       mainPlot: $('mainPlot'),
       sumFormula: $('sumFormula'),
+      formulaCount: $('formulaCount'),
+      formulaDetails: $('formulaDetails'),
       statusBanner: $('statusBanner'),
       statusText: $('statusText'),
-      aliasToggleRow: $('aliasToggleRow'),
-      aliasToggle: $('aliasToggle'),
-      aliasToggleHint: $('aliasToggleHint'),
-      dftSummary: $('dftSummary'),
-      dftFormulas: $('dftFormulas'),
-      labNavInner: $('labNavInner')
+      targetEditor: $('targetEditor'),
+      targetEditorSummary: $('targetEditorSummary'),
+      stepsPanel: $('stepsPanel'),
+      stepsRange: $('stepsRange'),
+      stepsValue: $('stepsValue'),
+      stepsHint: $('stepsHint'),
+      btnPlay: $('btnPlay'),
+      dragReadout: $('dragReadout'),
+      waveDetail: $('waveDetail'),
+      detailIndex: $('detailIndex'),
+      detailTitle: $('detailTitle'),
+      detailFormula: $('detailFormula'),
+      detailWeightSymbol: $('detailWeightSymbol'),
+      detailWeightNum: $('detailWeightNum'),
+      detailWeightRange: $('detailWeightRange'),
+      detailContrib: $('detailContrib'),
+      detailNote: $('detailNote'),
+      btnSolo: $('btnSolo'),
+      btnAlias: $('btnAlias'),
+      aliasNote: $('aliasNote'),
+      wavePlotBig: $('wavePlotBig'),
+      wavesCaption: $('wavesCaption'),
+      projSummary: $('projSummary'),
+      projNote: $('projNote'),
+      projFormulas: $('projFormulas'),
+      weightModeBadge: $('weightModeBadge')
     };
-    // ================= Контролы: цель и веса =================
+    const nBtns = Array.prototype.slice.call(document.querySelectorAll('.seg-btn[data-n]'));
+    const basisBtns = Array.prototype.slice.call(document.querySelectorAll('.basis-btn[data-basis]'));
+
+    // ================= Состояние =================
+    let N = 2;
+    let basis = 'dft';
+    let target = getDefaultTarget(2);
+    let weights = computeWeights(basis, N, target);
+    let selected = 0;
+    let steps = N;
+    let solo = false;
+    let manualMode = false;
+    let showAlias = false;
+    let activeTarget = -1;
+    let playing = false;
+    let playTimer = 0;
+    let dragging = null;
+    let dragRaf = 0;
+    let redrawRaf = 0;
+    let pendingFocusTarget = -1;
+    let mainGeom = null;
+    let chips = [];
+
+    // ================= Данные показанной суммы =================
+    function computeData(waves) {
+      const contribs = waves.map(function (wave, i) {
+        return wave.pattern.map(function (p) { return weights[i] * p; });
+      });
+      const fullSum = new Array(N).fill(0);
+      for (let i = 0; i < N; i++) {
+        for (let m = 0; m < N; m++) fullSum[i] += contribs[m][i];
+      }
+      let shownSum;
+      if (solo) {
+        shownSum = contribs[selected].slice();
+      } else {
+        shownSum = new Array(N).fill(0);
+        for (let m = 0; m < steps; m++) {
+          for (let i = 0; i < N; i++) shownSum[i] += contribs[m][i];
+        }
+      }
+      let fullError = 0;
+      let shownError = 0;
+      for (let i = 0; i < N; i++) {
+        fullError = Math.max(fullError, Math.abs(fullSum[i] - target[i]));
+        shownError = Math.max(shownError, Math.abs(shownSum[i] - target[i]));
+      }
+      return {
+        waves: waves,
+        contribs: contribs,
+        fullSum: fullSum,
+        fullError: fullError,
+        shownSum: shownSum,
+        shownError: shownError
+      };
+    }
+
+    // ================= Контролы цели =================
     function setRangeFill(el, value, min, max) {
       if (!el) return;
       const pct = clamp((value - min) / (max - min), 0, 1) * 100;
@@ -1367,69 +2113,28 @@
     }
 
     function buildTargetGrid() {
-      els.targetGrid.classList.toggle('is-n4', N === 4);
-      const html = target.map(function (v, i) {
-        return (
-          '<div class="target-tile">' +
+      const compact = N > 4;
+      els.targetGrid.className = 'target-grid ' + (N === 2 ? 'is-n2' : (N === 4 ? 'is-n4' : 'is-compact'));
+      els.targetGrid.innerHTML = target.map(function (v, i) {
+        if (compact) {
+          return '<div class="target-tile is-compact">' +
             '<div class="target-tile-head">' +
-              '<label for="targetRange-' + i + '">Точка <code>x = ' + i + '</code></label>' +
-              '<input class="num-input num-target" id="targetNum-' + i + '" data-target-num="' + i + '" type="number" min="-10" max="10" step="0.5" value="' + fmt(v) + '" inputmode="decimal" aria-label="Целевое значение точки ' + i + '">' +
+              '<label for="targetNum-' + i + '">Точка <code>x = ' + i + '</code></label>' +
             '</div>' +
-            '<input class="range range-target" id="targetRange-' + i + '" data-target-range="' + i + '" type="range" min="-10" max="10" step="0.5" value="' + v + '" aria-label="Цель, точка ' + i + '">' +
-          '</div>'
-        );
+            '<input class="num-input num-target" id="targetNum-' + i + '" data-target-num="' + i + '" type="number" min="-10" max="10" step="0.5" value="' + fmt(v) + '" inputmode="decimal" aria-label="Целевое значение точки ' + i + '">' +
+          '</div>';
+        }
+        return '<div class="target-tile">' +
+          '<div class="target-tile-head">' +
+            '<label for="targetRange-' + i + '">Точка <code>x = ' + i + '</code></label>' +
+            '<input class="num-input num-target" id="targetNum-' + i + '" data-target-num="' + i + '" type="number" min="-10" max="10" step="0.5" value="' + fmt(v) + '" inputmode="decimal" aria-label="Целевое значение точки ' + i + '">' +
+          '</div>' +
+          '<input class="range range-target" id="targetRange-' + i + '" data-target-range="' + i + '" type="range" min="-10" max="10" step="0.5" value="' + v + '" aria-label="Цель, точка ' + i + '">' +
+        '</div>';
       }).join('');
-      els.targetGrid.innerHTML = html;
-      syncTargetFills();
-    }
-
-    function buildWaveControls() {
-      const waves = WAVES[N];
-      const html = waves.map(function (wave, i) {
-        const w = weights[i];
-        const aliasBlock = i === 1
-          ? '<div class="alias-note" id="aliasNote"' + (showAlias ? '' : ' hidden') + '></div>'
-          : '';
-        return (
-          '<article class="wave-card" data-wave-card="' + i + '">' +
-            '<div class="wave-head">' +
-              '<div class="wave-title">' +
-                '<span class="wave-index">Волна ' + (i + 1) + '</span>' +
-                '<h3>' + wave.name + '</h3>' +
-              '</div>' +
-              '<span class="pattern-pill" title="Базовый шаблон">' + fmtArray(wave.pattern) + '</span>' +
-            '</div>' +
-            '<div class="wave-meta"><code>' + wave.formula + '</code></div>' +
-            '<div class="wave-slider-row">' +
-              '<label for="weightRange-' + i + '">Вес <span class="mono">' + WEIGHT_SYMBOLS[i] + '</span></label>' +
-              '<input class="num-input num-weight" id="weightNum-' + i + '" data-weight-num="' + i + '" type="number" min="-10" max="10" step="0.25" value="' + fmt(w) + '" inputmode="decimal" aria-label="Вес волны ' + (i + 1) + ' — ' + wave.name + '">' +
-            '</div>' +
-            '<input class="range range-wave" id="weightRange-' + i + '" data-weight-range="' + i + '" type="range" min="-10" max="10" step="0.25" value="' + w + '" aria-label="Вес волны ' + (i + 1) + ' — ' + wave.name + '">' +
-            '<div class="wave-plot" id="wavePlot-' + i + '" role="img" aria-label="График волны ' + (i + 1) + ': ' + wave.name + '"></div>' +
-            '<div class="wave-legend" id="waveLegend-' + i + '" aria-hidden="true"></div>' +
-            '<div class="wave-contrib" id="waveContrib-' + i + '"></div>' +
-            aliasBlock +
-          '</article>'
-        );
-      }).join('');
-      els.waveGrid.innerHTML = html;
-      syncWeightFills();
-    }
-
-    function syncTargetFills() {
-      const ranges = els.targetGrid.querySelectorAll('[data-target-range]');
-      ranges.forEach(function (el) {
-        const i = Number(el.dataset.targetRange);
-        setRangeFill(el, target[i], -10, 10);
-      });
-    }
-
-    function syncWeightFills() {
-      const ranges = els.waveGrid.querySelectorAll('[data-weight-range]');
-      ranges.forEach(function (el) {
-        const i = Number(el.dataset.weightRange);
-        setRangeFill(el, weights[i], -10, 10);
-      });
+      els.targetEditorSummary.textContent = 'Точные значения точек x[n] — ' + N + ' ' +
+        plural(N, ['поле', 'поля', 'полей']);
+      syncAllTargetControls();
     }
 
     function syncAllTargetControls() {
@@ -1446,374 +2151,725 @@
       });
     }
 
-    function syncAllWeightControls() {
-      const ranges = els.waveGrid.querySelectorAll('[data-weight-range]');
-      ranges.forEach(function (el) {
-        const i = Number(el.dataset.weightRange);
-        el.value = String(weights[i]);
-        setRangeFill(el, weights[i], -10, 10);
-      });
-      const nums = els.waveGrid.querySelectorAll('[data-weight-num]');
-      nums.forEach(function (el) {
-        const i = Number(el.dataset.weightNum);
-        el.value = fmt(weights[i]);
-      });
-    }
-
-    function syncOneWeightControl(i, syncNumber) {
-      const range = $('weightRange-' + i);
-      const num = $('weightNum-' + i);
-      if (range) {
-        range.value = String(weights[i]);
-        setRangeFill(range, weights[i], -10, 10);
-      }
-      if (syncNumber && num) num.value = fmt(weights[i]);
-    }
-
     function syncOneTargetControl(i, syncNumber) {
       const range = $('targetRange-' + i);
-      const num = $('targetNum-' + i);
       if (range) {
         range.value = String(target[i]);
         setRangeFill(range, target[i], -10, 10);
       }
-      if (syncNumber && num) num.value = fmt(target[i]);
-    }
-    // ================= SVG: мини-графики волн =================
-    function buildWaveLegend(i) {
-      const isAlias = i === 1 && showAlias;
-      let html =
-        '<span class="legend-line"><i></i>непрерывная волна</span>' +
-        '<span class="legend-line is-bars"><i></i>значения в точках</span>';
-      if (isAlias) html += '<span class="legend-line is-alias"><i></i>волна-двойник</span>';
-      return html;
-    }
-
-    function updateAliasNote() {
-      const note = $('aliasNote');
-      if (!note) return;
-      const wave = WAVES[N][1];
-      const w = weights[1];
-      note.innerHTML =
-        '<p><strong>Эффект колеса.</strong> Эта волна быстрее в несколько раз, но на наших редких точках даёт абсолютно те же значения. Поэтому лишние волны не нужны!</p>' +
-        '<div class="alias-formulas">' +
-          '<code>y(x) = ' + fmt(w) + ' · ' + wave.curveLabel + '</code>' +
-          '<code>y_alias(x) = ' + fmt(w) + ' · ' + wave.aliasLabel + '</code>' +
-        '</div>';
-      note.hidden = !showAlias;
-    }
-
-    function buildWaveSvg(i) {
-      const host = $('wavePlot-' + i);
-      if (!host) return '';
-      const wave = WAVES[N][i];
-      const w = weights[i];
-      const vals = wave.pattern.map(function (p) { return w * p; });
-      const W = Math.max(226, Math.round(host.clientWidth || 300));
-      const narrow = W < 268;
-      const H = 192;
-      const ml = narrow ? 26 : 28;
-      const mr = 10;
-      const mt = 16;
-      const mb = 36;
-      const pw = W - ml - mr;
-      const ph = H - mt - mb;
-      const plotR = ml + pw;
-      const plotB = mt + ph;
-      const xMin = -0.25;
-      const xMax = N - 0.75;
-      const X = function (x) { return ml + (x - xMin) / (xMax - xMin) * pw; };
-      const Y = function (v) { return mt + ((12 - v) / 24) * ph; };
-      const y0 = Y(0);
-      const labelFs = narrow ? 10.8 : 11.5;
-      const tickFs = narrow ? 9.5 : 10;
-      const out = [];
-      out.push('<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" aria-hidden="true" focusable="false">');
-
-      // Горизонтальная сетка и подписи ±12, 0
-      [12, 6, 0, -6, -12].forEach(function (v) {
-        const y = Y(v);
-        if (v === 0) return;
-        out.push('<line x1="' + ml + '" y1="' + y.toFixed(2) + '" x2="' + plotR + '" y2="' + y.toFixed(2) + '" class="g-grid"/>');
-        if (Math.abs(v) === 12) {
-          out.push('<text x="' + (ml - 6).toFixed(1) + '" y="' + (y + 3.4).toFixed(2) + '" text-anchor="end" class="g-tick" font-size="' + tickFs + '">' + v + '</text>');
-        }
-      });
-      out.push('<text x="' + (ml - 6).toFixed(1) + '" y="' + (y0 + 3.4).toFixed(2) + '" text-anchor="end" class="g-tick" font-size="' + tickFs + '">0</text>');
-
-      // Тонкая пунктирная непрерывная кривая: x от -0.2 до N - 0.8
-      const xStart = -0.2;
-      const xEnd = N - 0.8;
-      const curvePts = [];
-      const steps = 160;
-      for (let s = 0; s <= steps; s++) {
-        const x = xStart + (xEnd - xStart) * s / steps;
-        curvePts.push((s === 0 ? 'M' : 'L') + X(x).toFixed(2) + ' ' + Y(w * wave.curve(x)).toFixed(2));
+      if (syncNumber) {
+        const num = $('targetNum-' + i);
+        if (num) num.value = fmt(target[i]);
       }
-      out.push('<path d="' + curvePts.join(' ') + '" class="wave-curve"/>');
-
-      // Столбики от оси нуля
-      wave.pattern.forEach(function (p, j) {
-        const val = vals[j];
-        if (Math.abs(val) < 1e-9) return;
-        const x = X(j);
-        const y = Y(val);
-        out.push('<line x1="' + x.toFixed(2) + '" y1="' + y0.toFixed(2) + '" x2="' + x.toFixed(2) + '" y2="' + y.toFixed(2) + '" class="wave-bar" stroke-width="' + (N === 2 ? 9 : 8) + '" stroke-linecap="round"/>');
-      });
-
-      // Нулевая ось посередине
-      out.push('<line x1="' + ml + '" y1="' + y0.toFixed(2) + '" x2="' + plotR + '" y2="' + y0.toFixed(2) + '" class="g-zero"/>');
-
-      // Волна-двойник (эффект колеса) на карточке волны №2
-      const aliasOn = i === 1 && showAlias && typeof wave.alias === 'function';
-      if (aliasOn) {
-        const aliasPts = [];
-        const aSteps = 260;
-        for (let s = 0; s <= aSteps; s++) {
-          const x = xStart + (xEnd - xStart) * s / aSteps;
-          aliasPts.push((s === 0 ? 'M' : 'L') + X(x).toFixed(2) + ' ' + Y(w * wave.alias(x)).toFixed(2));
-        }
-        out.push('<path d="' + aliasPts.join(' ') + '" class="alias-curve"/>');
-      }
-
-      // Точки и красные кольца-двойники
-      wave.pattern.forEach(function (p, j) {
-        const x = X(j);
-        const y = Y(vals[j]);
-        out.push('<circle cx="' + x.toFixed(2) + '" cy="' + y.toFixed(2) + '" r="4.4" class="wave-dot"/>');
-        if (aliasOn) out.push('<circle cx="' + x.toFixed(2) + '" cy="' + y.toFixed(2) + '" r="6.6" class="alias-ring"/>');
-      });
-
-      // Подписи значений рядом с точками
-      wave.pattern.forEach(function (p, j) {
-        const x = X(j);
-        const y = Y(vals[j]);
-        const above = vals[j] >= 0;
-        const offsetUp = aliasOn ? 11.5 : 10;
-        const offsetDown = aliasOn ? 19 : 17;
-        const ly = above ? y - offsetUp : y + offsetDown;
-        out.push('<text x="' + x.toFixed(2) + '" y="' + ly.toFixed(2) + '" text-anchor="middle" class="wave-point-label" font-size="' + labelFs + '">' + fmt(vals[j]) + '</text>');
-      });
-
-      // Подписи оси x
-      for (let j = 0; j < N; j++) {
-        out.push('<text x="' + X(j).toFixed(2) + '" y="' + (plotB + 20).toFixed(2) + '" text-anchor="middle" class="g-tick" font-size="' + (tickFs + 0.5) + '">' + j + '</text>');
-      }
-      out.push('<text x="' + plotR.toFixed(2) + '" y="' + (plotB + 20).toFixed(2) + '" text-anchor="end" class="g-axis-title" font-size="' + (tickFs + 0.5) + '">x</text>');
-      out.push('</svg>');
-      return out.join('');
     }
-    // ================= SVG: главный график =================
-    function computeMainYMax(sum) {
+
+    // ================= Мини-графики волн =================
+    function buildWaveChips() {
+      const waves = getWaves(basis, N);
+      els.waveGrid.className = 'wave-chip-grid ' + (N === 2 ? 'is-n2' : (N === 4 ? 'is-n4' : 'is-many'));
+      els.waveGrid.innerHTML = waves.map(function (wave, i) {
+        const title = 'Волна ' + (i + 1) + ' из ' + N + ': ' + wave.name;
+        return '<button type="button" class="wave-chip" data-wave-index="' + i + '" aria-pressed="false" aria-label="' + escapeAttr(title) + '" title="' + escapeAttr(title) + '">' +
+          '<span class="wave-chip-top"><span class="wave-chip-label">' + wave.short + '</span><span class="wave-chip-weight"></span></span>' +
+          '<svg class="wave-chip-spark" viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true" focusable="false"></svg>' +
+        '</button>';
+      }).join('');
+      chips = Array.prototype.slice.call(els.waveGrid.querySelectorAll('.wave-chip')).map(function (btn) {
+        return {
+          btn: btn,
+          weight: btn.querySelector('.wave-chip-weight'),
+          spark: btn.querySelector('.wave-chip-spark')
+        };
+      });
+    }
+
+    function sparkInner(wave, w, scale) {
+      const n = N;
+      const x0 = 3;
+      const span = 94;
+      const base = 13;
+      const amp = 10;
+      let d = '';
+      for (let i = 0; i < n; i++) {
+        const v = w * wave.pattern[i];
+        if (Math.abs(v) < 1e-9) continue;
+        const x = x0 + (i + 0.5) * span / n;
+        const hw = Math.min(span / n * 0.34, 6);
+        const y = base - (v / scale) * amp;
+        if (Math.abs(y - base) < 0.3) continue;
+        const yTop = Math.min(base, y);
+        const yBot = Math.max(base, y);
+        d += 'M' + (x - hw).toFixed(2) + ' ' + yTop.toFixed(2) +
+          'H' + (x + hw).toFixed(2) + 'V' + yBot.toFixed(2) +
+          'H' + (x - hw).toFixed(2) + 'Z';
+      }
+      return '<line class="spark-zero" x1="2" y1="13" x2="98" y2="13"></line>' +
+        '<path class="spark-bars" d="' + d + '"></path>';
+    }
+
+    function renderChips(waves) {
+      let scale = 0;
+      for (let m = 0; m < N; m++) {
+        scale = Math.max(scale, Math.abs(weights[m]) * waves[m].maxAbs);
+      }
+      if (!(scale > 1e-9)) scale = 1;
+      for (let m = 0; m < N; m++) {
+        const chip = chips[m];
+        if (!chip) continue;
+        const wave = waves[m];
+        const included = solo ? (m === selected) : (m < steps);
+        chip.btn.classList.toggle('is-selected', m === selected);
+        chip.btn.classList.toggle('is-excluded', !included);
+        chip.btn.setAttribute('aria-pressed', m === selected ? 'true' : 'false');
+        chip.weight.textContent = fmt2(weights[m]);
+        const label = 'Волна ' + (m + 1) + ' из ' + N + ': ' + wave.name + ' · вес ' + fmt(weights[m]);
+        chip.btn.title = label;
+        chip.btn.setAttribute('aria-label', label);
+        chip.spark.innerHTML = sparkInner(wave, weights[m], scale);
+      }
+    }
+
+    // ================= График сигнала и перетаскивание =================
+    function computeMainYMax(shownSum) {
       let actual = 0;
       target.forEach(function (v) { actual = Math.max(actual, Math.abs(v)); });
-      sum.forEach(function (v) { actual = Math.max(actual, Math.abs(v)); });
+      shownSum.forEach(function (v) { actual = Math.max(actual, Math.abs(v)); });
       if (actual <= 12 / 1.06) return 12;
-      const candidates = [16, 20, 24, 30, 40, 48, 60, 80, 100, 120];
+      const candidates = [16, 20, 24, 30, 40, 48, 60, 80, 100, 120, 160, 200, 240, 320, 400];
       for (let i = 0; i < candidates.length; i++) {
         if (candidates[i] >= actual * 1.06) return candidates[i];
       }
-      return Math.ceil(actual * 1.06 / 20) * 20;
+      return Math.ceil(actual * 1.06 / 50) * 50;
     }
 
-    function buildMainSvg(sum) {
+    function buildMainSvg(shownSum) {
       const W = Math.max(246, Math.round(els.mainPlot.clientWidth || 600));
       const narrow = W < 430;
-      const H = narrow ? 266 : 288;
+      const H = narrow ? 250 : 286;
       const ml = narrow ? 30 : 46;
-      const mr = narrow ? 12 : 24;
-      const mt = 34;
-      const mb = narrow ? 46 : 50;
+      const mr = narrow ? 12 : 22;
+      const mt = 32;
+      const mb = narrow ? 42 : 46;
       const plotW = W - ml - mr;
       const plotH = H - mt - mb;
       const plotX = ml;
       const plotY = mt;
       const plotR = ml + plotW;
       const plotB = mt + plotH;
-      const yMax = computeMainYMax(sum);
+      const yMax = computeMainYMax(shownSum);
       const Y = function (v) { return plotY + ((yMax - v) / (2 * yMax)) * plotH; };
-      const xs = target.map(function (_, i) { return plotX + ((i + 0.5) / N) * plotW; });
-      const ringR = narrow ? 10.5 : 12.5;
-      const ringSW = narrow ? 2.8 : 3.3;
-      const dotR = narrow ? 5.2 : 6.2;
-      const labelFs = narrow ? 11.2 : 13;
-      const tickFs = narrow ? 10 : 11.5;
-      const axisFs = narrow ? 10 : 11;
+      const X = function (j) { return plotX + ((j + 0.5) / N) * plotW; };
+      const spacing = plotW / N;
+      const ringR = clamp(spacing * 0.30, 3.4, 12.5);
+      const ringSW = clamp(ringR * 0.28, 1.5, 3.3);
+      const dotR = clamp(spacing * 0.13, 2.0, 6.2);
+      const barW = clamp(spacing * 0.34, 2.0, 10);
+      const hitR = Math.max(14, ringR + 9);
+      const tickFs = narrow ? 9.8 : 11;
+      const labelFs = narrow ? 10.8 : 12.5;
+      const out = [];
+      out.push('<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" aria-hidden="false" focusable="false">');
+
+      // Вертикальные направляющие (для плотных N — только сетка по y)
+      if (N <= 16) {
+        for (let j = 0; j < N; j++) {
+          const x = X(j);
+          out.push('<line x1="' + x.toFixed(2) + '" y1="' + plotY + '" x2="' + x.toFixed(2) + '" y2="' + plotB + '" class="g-vguide"/>');
+        }
+      }
+
+      // Горизонтальная сетка, ноль и подписи y
+      const yTicks = [yMax, yMax / 2, 0, -yMax / 2, -yMax];
+      yTicks.forEach(function (v) {
+        const y = Y(v);
+        out.push('<line x1="' + plotX + '" y1="' + y.toFixed(2) + '" x2="' + plotR + '" y2="' + y.toFixed(2) + '" class="' + (v === 0 ? 'g-zero' : 'g-grid') + '"/>');
+        out.push('<text x="' + (plotX - 7) + '" y="' + (y + tickFs * 0.34).toFixed(2) + '" text-anchor="end" class="g-tick" font-size="' + tickFs + '">' + fmt(v) + '</text>');
+      });
+      out.push('<line x1="' + plotX + '" y1="' + plotY + '" x2="' + plotX + '" y2="' + plotB + '" class="g-axis"/>');
+      out.push('<line x1="' + plotX + '" y1="' + plotB + '" x2="' + plotR + '" y2="' + plotB + '" class="g-axis"/>');
+      out.push('<text x="' + (plotX - 4) + '" y="' + (plotY - 15) + '" text-anchor="start" class="g-axis-title" font-size="' + (narrow ? 10 : 11) + '">y — значение</text>');
+
+      // Подписи x: адаптивный шаг
+      const maxTicks = Math.max(2, Math.floor(plotW / (narrow ? 24 : 32)));
+      const xStep = Math.max(1, Math.ceil(N / maxTicks));
+      let lastShown = 0;
+      for (let j = 0; j < N; j += xStep) {
+        lastShown = j;
+        const text = (N <= 4 || (!narrow && N <= 8)) ? ('x = ' + j) : String(j);
+        out.push('<text x="' + X(j).toFixed(2) + '" y="' + (plotB + 16) + '" text-anchor="middle" class="g-tick" font-size="' + (tickFs - 0.2) + '">' + text + '</text>');
+      }
+      if (lastShown !== N - 1) {
+        const lastX = X(N - 1);
+        const prevX = X(lastShown);
+        if (lastX - prevX > 22) {
+          out.push('<text x="' + Math.min(lastX, plotR).toFixed(2) + '" y="' + (plotB + 16) + '" text-anchor="end" class="g-tick" font-size="' + (tickFs - 0.2) + '">' + (N - 1) + '</text>');
+        }
+      }
+      out.push('<text x="' + (plotX + plotW / 2).toFixed(2) + '" y="' + (plotB + (narrow ? 34 : 36)) + '" text-anchor="middle" class="g-axis-title" font-size="' + (narrow ? 10 : 11) + '">x — номер точки</text>');
+
+      // Синие столбики и точки суммы
+      for (let j = 0; j < N; j++) {
+        const v = shownSum[j];
+        if (Math.abs(v) < 1e-9) continue;
+        out.push('<line x1="' + X(j).toFixed(2) + '" y1="' + Y(0).toFixed(2) + '" x2="' + X(j).toFixed(2) + '" y2="' + Y(v).toFixed(2) + '" class="g-sum-bar" stroke-width="' + barW.toFixed(2) + '" stroke-linecap="round"/>');
+      }
+      for (let j = 0; j < N; j++) {
+        out.push('<circle cx="' + X(j).toFixed(2) + '" cy="' + Y(shownSum[j]).toFixed(2) + '" r="' + dotR.toFixed(2) + '" class="g-sum-dot"/>');
+      }
+
+      // Оранжевые кольца цели + невидимые зоны захвата
+      for (let j = 0; j < N; j++) {
+        const cx = X(j);
+        const cy = Y(target[j]);
+        const active = activeTarget === j;
+        out.push('<g class="target-point' + (active ? ' is-active' : '') + '" data-target-index="' + j + '" tabindex="0" role="slider" aria-label="Точка x = ' + j + '" aria-valuemin="-10" aria-valuemax="10" aria-valuenow="' + fmt(target[j]) + '" aria-valuetext="x[' + j + '] = ' + fmt(target[j]) + '">');
+        out.push('<circle class="g-target-ring" cx="' + cx.toFixed(2) + '" cy="' + cy.toFixed(2) + '" r="' + ringR.toFixed(2) + '" stroke-width="' + ringSW.toFixed(2) + '"/>');
+        out.push('<circle class="g-target-hit" cx="' + cx.toFixed(2) + '" cy="' + cy.toFixed(2) + '" r="' + hitR.toFixed(2) + '"/>');
+        out.push('</g>');
+      }
+
+      // Подписи значений цели и суммы
+      const showSumLabels = N <= 4 || (!narrow && N <= 8);
+      for (let j = 0; j < N; j++) {
+        const cx = X(j);
+        if (N <= 8) {
+          const yT = Y(target[j]);
+          const ly = Math.max(12, yT - ringR - (narrow ? 6.5 : 7.5));
+          out.push('<text x="' + cx.toFixed(2) + '" y="' + ly.toFixed(2) + '" text-anchor="middle" class="g-point-label g-target-label" font-size="' + labelFs + '">' + fmt(target[j]) + '</text>');
+          if (showSumLabels && Math.abs(shownSum[j] - target[j]) > 1e-6) {
+            const sv = shownSum[j];
+            const sText = fmt(sv);
+            const yS = Y(sv);
+            const textW = sText.length * labelFs * 0.61;
+            const gap = narrow ? 4 : 5;
+            const rightLimit = (j < N - 1 ? X(j + 1) - ringR : plotR) - 2;
+            const leftLimit = (j > 0 ? X(j - 1) + ringR : plotX) + 2;
+            const fitsRight = cx + dotR + gap + textW <= rightLimit;
+            const fitsLeft = cx - dotR - gap - textW >= leftLimit;
+            if (fitsRight || fitsLeft) {
+              const toRight = fitsRight;
+              const lx = toRight ? cx + dotR + gap : cx - dotR - gap;
+              out.push('<text x="' + lx.toFixed(2) + '" y="' + (yS + labelFs * 0.34).toFixed(2) + '" text-anchor="' + (toRight ? 'start' : 'end') + '" class="g-point-label g-sum-label" font-size="' + labelFs + '">' + sText + '</text>');
+            } else {
+              const rawY = sv >= target[j] ? yS - dotR - 5 : yS + dotR + labelFs + 1;
+              const lyS = clamp(rawY, 12, plotB - 2);
+              out.push('<text x="' + cx.toFixed(2) + '" y="' + lyS.toFixed(2) + '" text-anchor="middle" class="g-point-label g-sum-label" font-size="' + labelFs + '">' + sText + '</text>');
+            }
+          }
+        } else if (activeTarget === j) {
+          const yT = Y(target[j]);
+          let ly = yT - ringR - 8;
+          if (ly < plotY + 10) ly = yT + ringR + labelFs + 2;
+          out.push('<text x="' + cx.toFixed(2) + '" y="' + ly.toFixed(2) + '" text-anchor="middle" class="g-point-label g-target-label" font-size="' + labelFs + '">' + fmt(target[j]) + '</text>');
+        }
+      }
+
+      out.push('</svg>');
+
+      mainGeom = {
+        W: W, H: H,
+        plotX: plotX, plotY: plotY, plotW: plotW, plotH: plotH, plotB: plotB,
+        yMax: yMax, spacing: spacing, ringR: ringR, dotR: dotR
+      };
+      return out.join('');
+    }
+
+    function renderMainChart(data) {
+      els.mainPlot.innerHTML = buildMainSvg(data.shownSum);
+      els.mainPlot.setAttribute('aria-label', 'График сигнала: ' + N + ' точек. Оранжевые кружки — цель, синие точки — сумма волн. Перетаскивайте кружки вверх или вниз.');
+      if (pendingFocusTarget >= 0) {
+        const focusEl = els.mainPlot.querySelector('.target-point[data-target-index="' + pendingFocusTarget + '"]');
+        pendingFocusTarget = -1;
+        if (focusEl && typeof focusEl.focus === 'function') {
+          try { focusEl.focus({ preventScroll: true }); } catch (e) { focusEl.focus(); }
+        }
+      }
+    }
+
+    // ================= Большой график выбранной волны =================
+    function pickYMax(maxAbs) {
+      const need = Math.max(2, maxAbs * 1.12);
+      const candidates = [2, 4, 6, 8, 10, 12, 16, 20, 24, 32, 40];
+      for (let i = 0; i < candidates.length; i++) {
+        if (candidates[i] >= need) return candidates[i];
+      }
+      return Math.ceil(need / 10) * 10;
+    }
+
+    function canShowAlias(wave) {
+      return basis === 'dft' && wave.kind !== 'const' && wave.k >= 1;
+    }
+
+    function aliasValue(wave, aliasFreq, x) {
+      if (wave.kind === 'sin') return Math.sin(2 * Math.PI * aliasFreq * x / N);
+      return Math.cos(2 * Math.PI * aliasFreq * x / N);
+    }
+
+    function buildWaveDetailSvg(wave, w) {
+      const W = Math.max(240, Math.round(els.wavePlotBig.clientWidth || 520));
+      const narrow = W < 420;
+      const H = narrow ? 214 : 236;
+      const ml = narrow ? 32 : 42;
+      const mr = 12;
+      const mt = 18;
+      const mb = 34;
+      const pw = W - ml - mr;
+      const ph = H - mt - mb;
+      const plotR = ml + pw;
+      const plotB = mt + ph;
+      const vals = wave.pattern.map(function (p) { return w * p; });
+      let maxAbs = 0;
+      for (let i = 0; i < N; i++) maxAbs = Math.max(maxAbs, Math.abs(vals[i]));
+      const yMax = pickYMax(maxAbs);
+      const Y = function (v) { return mt + ((yMax - v) / (2 * yMax)) * ph; };
+      const X = function (x) { return ml + ((x + 0.5) / N) * pw; };
+      const y0 = Y(0);
+      const tickFs = narrow ? 9.8 : 10.5;
+      const labelFs = narrow ? 10.2 : 11;
+      const dotR = clamp(pw / N * 0.16, 2.4, 4.8);
+      const barW = clamp(pw / N * 0.34, 1.6, 8);
       const out = [];
       out.push('<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" aria-hidden="true" focusable="false">');
 
-      // Вертикальные направляющие к точкам
-      xs.forEach(function (x) {
-        out.push('<line x1="' + x.toFixed(2) + '" y1="' + plotY + '" x2="' + x.toFixed(2) + '" y2="' + plotB + '" class="g-vguide"/>');
-      });
-
-      // Горизонтальная сетка, нулевая ось и подписи y
-      const ticks = [yMax, yMax / 2, 0, -yMax / 2, -yMax];
-      ticks.forEach(function (v) {
+      // Горизонтальная сетка
+      [yMax, yMax / 2, 0, -yMax / 2, -yMax].forEach(function (v) {
         const y = Y(v);
-        out.push('<line x1="' + plotX + '" y1="' + y.toFixed(2) + '" x2="' + plotR + '" y2="' + y.toFixed(2) + '" class="' + (v === 0 ? 'g-zero' : 'g-grid') + '"/>');
-        out.push('<text x="' + (plotX - 8) + '" y="' + (y + tickFs * 0.35).toFixed(2) + '" text-anchor="end" class="g-tick" font-size="' + tickFs + '">' + fmt(v) + '</text>');
-      });
-      out.push('<line x1="' + plotX + '" y1="' + plotY + '" x2="' + plotX + '" y2="' + plotB + '" class="g-axis"/>');
-      out.push('<text x="' + (plotX - 4) + '" y="' + (plotY - 15) + '" text-anchor="start" class="g-axis-title" font-size="' + axisFs + '">y — значение</text>');
-
-      // Подписи и заголовок оси x
-      for (let j = 0; j < N; j++) {
-        out.push('<text x="' + xs[j].toFixed(2) + '" y="' + (plotB + 18) + '" text-anchor="middle" class="g-tick" font-size="' + (tickFs - 0.5) + '">x = ' + j + '</text>');
-      }
-      out.push('<text x="' + (plotX + plotW / 2).toFixed(2) + '" y="' + (plotB + 36) + '" text-anchor="middle" class="g-axis-title" font-size="' + axisFs + '">x — номер точки</text>');
-
-      // Синие столбцы (сумма волн)
-      target.forEach(function (_, j) {
-        const val = sum[j];
-        if (Math.abs(val) < 1e-9) return;
-        out.push('<line x1="' + xs[j].toFixed(2) + '" y1="' + Y(0).toFixed(2) + '" x2="' + xs[j].toFixed(2) + '" y2="' + Y(val).toFixed(2) + '" class="g-sum-bar" stroke-width="' + (narrow ? 8 : 10) + '" stroke-linecap="round"/>');
-      });
-
-      // Синие точки суммы
-      target.forEach(function (_, j) {
-        out.push('<circle cx="' + xs[j].toFixed(2) + '" cy="' + Y(sum[j]).toFixed(2) + '" r="' + dotR + '" class="g-sum-dot"/>');
-      });
-
-      // Полые оранжевые кружки цели
-      target.forEach(function (v, j) {
-        out.push('<circle cx="' + xs[j].toFixed(2) + '" cy="' + Y(v).toFixed(2) + '" r="' + ringR + '" class="g-target-ring" stroke-width="' + ringSW + '"/>');
-      });
-
-      // Подписи значений: цель — над кружком, сумма — рядом с синей точкой
-      target.forEach(function (tv, j) {
-        const x = xs[j];
-        const yT = Y(tv);
-        out.push('<text x="' + x.toFixed(2) + '" y="' + (yT - ringR - (narrow ? 6.5 : 7.5)).toFixed(2) + '" text-anchor="middle" class="g-point-label g-target-label" font-size="' + labelFs + '">' + fmt(tv) + '</text>');
-
-        const sv = sum[j];
-        const sText = fmt(sv);
-        if (sText === fmt(tv)) return;
-        const yS = Y(sv);
-        const textW = sText.length * labelFs * 0.61;
-        const gap = narrow ? 4 : 5;
-        const rightLimit = (j < N - 1 ? xs[j + 1] - ringR : plotR) - 2;
-        const leftLimit = (j > 0 ? xs[j - 1] + ringR : plotX) + 2;
-        const fitsRight = x + dotR + gap + textW <= rightLimit;
-        const fitsLeft = x - dotR - gap - textW >= leftLimit;
-        if (fitsRight || fitsLeft) {
-          const toRight = fitsRight;
-          const lx = toRight ? x + dotR + gap : x - dotR - gap;
-          out.push('<text x="' + lx.toFixed(2) + '" y="' + (yS + labelFs * 0.34).toFixed(2) + '" text-anchor="' + (toRight ? 'start' : 'end') + '" class="g-point-label g-sum-label" font-size="' + labelFs + '">' + sText + '</text>');
-        } else {
-          // Узкий экран и длинное число: ставим подпись снаружи от кольца цели
-          const rawY = sv >= tv ? yS - dotR - 5 : yS + dotR + labelFs + 1;
-          const ly = clamp(rawY, 12, plotB - 2);
-          out.push('<text x="' + x.toFixed(2) + '" y="' + ly.toFixed(2) + '" text-anchor="middle" class="g-point-label g-sum-label" font-size="' + labelFs + '">' + sText + '</text>');
+        out.push('<line x1="' + ml + '" y1="' + y.toFixed(2) + '" x2="' + plotR + '" y2="' + y.toFixed(2) + '" class="' + (v === 0 ? 'g-zero' : 'g-grid') + '"/>');
+        if (v === yMax || v === 0 || v === -yMax) {
+          out.push('<text x="' + (ml - 6) + '" y="' + (y + tickFs * 0.34).toFixed(2) + '" text-anchor="end" class="g-tick" font-size="' + tickFs + '">' + fmt(v) + '</text>');
         }
       });
 
+      // Непрерывная кривая или ступенчатая линия
+      if (wave.cont) {
+        const xStart = -0.5;
+        const xEnd = N - 0.5;
+        const stepsCurve = Math.max(160, Math.min(600, N * 24));
+        let d = '';
+        for (let s = 0; s <= stepsCurve; s++) {
+          const x = xStart + (xEnd - xStart) * s / stepsCurve;
+          const y = Y(w * wave.cont(x));
+          d += (s === 0 ? 'M' : 'L') + X(x).toFixed(2) + ' ' + y.toFixed(2) + ' ';
+        }
+        out.push('<path d="' + d.trim() + '" class="wave-curve"/>');
+      } else if (wave.kind === 'walsh') {
+        let d = '';
+        for (let i = 0; i < N; i++) {
+          const xL = X(i - 0.5);
+          const xR = X(i + 0.5);
+          const y = Y(vals[i]);
+          d += (i === 0 ? 'M' : 'L') + xL.toFixed(2) + ' ' + y.toFixed(2) + 'H' + xR.toFixed(2) + ' ';
+          if (i < N - 1) d += 'V' + Y(vals[i + 1]).toFixed(2) + ' ';
+        }
+        out.push('<path d="' + d.trim() + '" class="wave-curve wave-step"/>');
+      }
+
+      // Волна-двойник (эффект колеса) для ДПФ
+      const aliasOn = showAlias && canShowAlias(wave);
+      if (aliasOn) {
+        const aliasFreq = wave.k + N;
+        const xStart = -0.5;
+        const xEnd = N - 0.5;
+        const aSteps = Math.min(2400, Math.max(400, Math.round((aliasFreq + 2) * 24)));
+        let d = '';
+        for (let s = 0; s <= aSteps; s++) {
+          const x = xStart + (xEnd - xStart) * s / aSteps;
+          const y = Y(w * aliasValue(wave, aliasFreq, x));
+          d += (s === 0 ? 'M' : 'L') + X(x).toFixed(2) + ' ' + y.toFixed(2) + ' ';
+        }
+        out.push('<path d="' + d.trim() + '" class="alias-curve"/>');
+      }
+
+      // Столбики значений в отсчётах
+      for (let i = 0; i < N; i++) {
+        const v = vals[i];
+        if (Math.abs(v) < 1e-9) continue;
+        const x = X(i);
+        out.push('<line x1="' + x.toFixed(2) + '" y1="' + y0.toFixed(2) + '" x2="' + x.toFixed(2) + '" y2="' + Y(v).toFixed(2) + '" class="wave-bar" stroke-width="' + barW.toFixed(2) + '" stroke-linecap="round"/>');
+      }
+
+      // Точки
+      for (let i = 0; i < N; i++) {
+        const x = X(i);
+        const y = Y(vals[i]);
+        out.push('<circle cx="' + x.toFixed(2) + '" cy="' + y.toFixed(2) + '" r="' + dotR.toFixed(2) + '" class="wave-dot"/>');
+        if (aliasOn) {
+          out.push('<circle cx="' + x.toFixed(2) + '" cy="' + y.toFixed(2) + '" r="' + (dotR + 2.2).toFixed(2) + '" class="alias-ring"/>');
+        }
+      }
+
+      // Подписи значений (только при небольших N)
+      if (N <= 8) {
+        for (let i = 0; i < N; i++) {
+          const v = vals[i];
+          const x = X(i);
+          const y = Y(v);
+          const above = v >= 0;
+          const ly = clamp(above ? y - dotR - 6 : y + dotR + labelFs, mt + 4, plotB - 2);
+          out.push('<text x="' + x.toFixed(2) + '" y="' + ly.toFixed(2) + '" text-anchor="middle" class="wave-point-label" font-size="' + labelFs + '">' + fmt(v) + '</text>');
+        }
+      }
+
+      // Ось x с адаптивным шагом
+      const maxTicks = Math.max(2, Math.floor(pw / (narrow ? 26 : 34)));
+      const xStep = Math.max(1, Math.ceil(N / maxTicks));
+      let lastShown = 0;
+      for (let j = 0; j < N; j += xStep) {
+        lastShown = j;
+        out.push('<text x="' + X(j).toFixed(2) + '" y="' + (plotB + 16).toFixed(2) + '" text-anchor="middle" class="g-tick" font-size="' + (tickFs + 0.3) + '">' + j + '</text>');
+      }
+      if (lastShown !== N - 1) {
+        const lastX = X(N - 1);
+        const prevX = X(lastShown);
+        if (lastX - prevX > 18) {
+          out.push('<text x="' + Math.min(lastX, plotR).toFixed(2) + '" y="' + (plotB + 16).toFixed(2) + '" text-anchor="end" class="g-tick" font-size="' + (tickFs + 0.3) + '">' + (N - 1) + '</text>');
+        }
+      }
+      out.push('<text x="' + ((ml + plotR) / 2).toFixed(2) + '" y="' + (plotB + 30).toFixed(2) + '" text-anchor="middle" class="g-axis-title" font-size="' + (tickFs + 0.3) + '">n — номер отсчёта</text>');
       out.push('</svg>');
       return out.join('');
     }
-    // ================= Отрисовка =================
-    function renderWaveChart(i) {
-      const wave = WAVES[N][i];
-      const plot = $('wavePlot-' + i);
-      if (!plot) return;
-      plot.innerHTML = buildWaveSvg(i);
-      plot.setAttribute('aria-label', 'График волны ' + (i + 1) + ': ' + wave.name + ', вес ' + fmt(weights[i]));
-      const legend = $('waveLegend-' + i);
-      if (legend) legend.innerHTML = buildWaveLegend(i);
-      const contribEl = $('waveContrib-' + i);
-      if (contribEl) {
-        const arr = wave.pattern.map(function (p) { return weights[i] * p; });
-        contribEl.innerHTML = 'Вклад: <span class="mono">' + fmtArray(arr) + '</span>';
+
+    function renderWaveDetail(forceSyncWeightInput) {
+      const waves = getWaves(basis, N);
+      const wave = waves[selected];
+      const w = weights[selected];
+      els.detailIndex.textContent = 'Волна ' + (selected + 1) + ' из ' + N + ' · m = ' + selected;
+      els.detailTitle.textContent = wave.name;
+      els.detailFormula.textContent = 'y[n] = ' + fmt(w) + ' · ' + wave.expr;
+      els.detailWeightSymbol.textContent = weightSymbol(selected);
+      if (forceSyncWeightInput || document.activeElement !== els.detailWeightNum) {
+        els.detailWeightNum.value = fmt(w);
       }
-      if (i === 1) updateAliasNote();
-    }
+      const clampedW = clamp(w, WEIGHT_MIN, WEIGHT_MAX);
+      els.detailWeightRange.value = String(clampedW);
+      setRangeFill(els.detailWeightRange, clampedW, WEIGHT_MIN, WEIGHT_MAX);
 
-    function renderAllWaveCharts() {
-      for (let i = 0; i < N; i++) renderWaveChart(i);
-    }
+      const contrib = wave.pattern.map(function (p) { return w * p; });
+      els.detailContrib.innerHTML = 'Вклад: <span class="mono">' + fmtArray(contrib) + '</span>';
+      els.detailNote.textContent = wave.note;
 
-    function renderMainChart() {
-      const res = recalc();
-      els.mainPlot.innerHTML = buildMainSvg(res.sum);
-      els.mainPlot.setAttribute('aria-label', 'График суммы волн ' + fmtArray(res.sum) + '. Цель: ' + fmtArray(target) + '.');
-    }
-
-    function updateFormulaAndStatus() {
-      const res = recalc();
-      const terms = res.contribs.map(function (c) {
-        return '<span class="f-wave">' + fmtArray(c) + '</span>';
-      }).join(' <span class="f-op">+</span> ');
-      els.sumFormula.innerHTML =
-        terms +
-        ' <span class="f-op">=</span> ' +
-        '<span class="f-sum">' + fmtArray(res.sum) + '</span> ' +
-        '<span class="f-target">(Цель: ' + fmtArray(target) + ')</span>';
-
-      if (res.ok) {
-        els.statusBanner.classList.add('is-success');
-        els.statusBanner.classList.remove('is-pending');
-        els.statusText.textContent = 'Идеально совпало! Ошибка = 0. Сигнал собран без потерь';
+      const aliasEligible = canShowAlias(wave);
+      els.btnAlias.hidden = !aliasEligible;
+      els.btnAlias.setAttribute('aria-pressed', (aliasEligible && showAlias) ? 'true' : 'false');
+      if (aliasEligible && showAlias) {
+        const aliasFreq = wave.k + N;
+        const fnName = wave.kind === 'sin' ? 'sin' : 'cos';
+        els.aliasNote.hidden = false;
+        els.aliasNote.innerHTML =
+          '<p><strong>Волна-двойник.</strong> ' + fnName + '(2π·' + aliasFreq + '·n/N) в точках n = 0…' + (N - 1) +
+          ' даёт те же значения, что и ' + wave.expr + ': частоты отличаются на N циклов за N отсчётов. На непрерывной оси это другая, более быстрая волна — красный пунктир.</p>' +
+          '<div class="alias-formulas">' +
+            '<code>y[n] = ' + fmt(w) + ' · ' + wave.expr + '</code>' +
+            '<code>y_double[n] = ' + fmt(w) + ' · ' + fnName + '(2π·' + aliasFreq + '·n/N)</code>' +
+          '</div>';
       } else {
-        els.statusBanner.classList.remove('is-success');
-        els.statusBanner.classList.add('is-pending');
-        els.statusText.textContent =
-          'Пока не совпало. Максимальная ошибка = ' + fmt(res.error) +
-          '. Подкрутите ползунки весов или нажмите «Собрать автоматически (ДПФ)».';
+        els.aliasNote.hidden = true;
+        els.aliasNote.innerHTML = '';
       }
-      els.topStatus.textContent = 'N = ' + N + ' · ошибка = ' + (res.ok ? '0' : fmt(res.error));
+
+      els.btnSolo.setAttribute('aria-pressed', solo ? 'true' : 'false');
+      els.btnSolo.classList.toggle('is-active', solo);
+      els.btnSolo.textContent = solo ? 'Показать все волны' : 'Только эта волна';
+
+      els.wavePlotBig.innerHTML = buildWaveDetailSvg(wave, w);
+      els.wavePlotBig.setAttribute('aria-label', 'График волны ' + (selected + 1) + ': ' + wave.name + ', вес ' + fmt(w));
     }
 
-    function renderAllCharts() {
-      renderAllWaveCharts();
-      renderMainChart();
-      updateFormulaAndStatus();
+    // ================= Пошаговая сборка и статус =================
+    function renderStepsUI(data) {
+      const shownStep = solo ? selected : steps;
+      els.stepsRange.max = String(N);
+      els.stepsRange.value = String(shownStep);
+      els.stepsRange.disabled = solo;
+      els.btnPlay.disabled = solo;
+      els.stepsPanel.classList.toggle('is-disabled', solo);
+      setRangeFill(els.stepsRange, shownStep, 0, N);
+
+      let label;
+      let ariaText;
+      if (solo) {
+        label = 'только волна m = ' + selected;
+        ariaText = 'Показана только волна m = ' + selected;
+      } else if (steps === 0) {
+        label = '0 волн — пустой сигнал';
+        ariaText = '0 волн';
+      } else if (steps === N) {
+        label = 'все ' + N + ' ' + waveWord(N);
+        ariaText = 'все ' + N + ' ' + waveWord(N);
+      } else {
+        label = firstPhrase(steps);
+        ariaText = firstPhrase(steps);
+      }
+      els.stepsValue.textContent = label;
+      els.stepsRange.setAttribute('aria-valuetext', ariaText);
+      els.btnPlay.textContent = playing ? '⏸ Пауза' : '▶ Смотреть';
+      els.btnPlay.setAttribute('aria-label', playing
+        ? 'Остановить показ по шагам'
+        : (steps >= N ? 'Показать сборку по шагам с нуля' : 'Продолжить показ по шагам'));
+
+      if (solo) {
+        els.stepsHint.textContent = 'Сейчас показан только вклад выбранной волны. Нажми «Показать все волны» в карточке волны, чтобы вернуться к пошаговой сборке.';
+      } else if (steps === N) {
+        els.stepsHint.textContent = 'Ползунок показывает сумму первых m волн: при m = N получается весь сигнал. Нажми «Смотреть», чтобы пройти от 0 до N.';
+      } else if (steps === 1) {
+        els.stepsHint.textContent = 'Показана первая волна из ' + N + ': это ещё не весь сигнал — остальные волны пока исключены.';
+      } else {
+        els.stepsHint.textContent = 'Показаны первые ' + steps + ' ' + waveWord(steps) + ' из ' + N + ': это ещё не весь сигнал — остальные волны пока исключены.';
+      }
     }
 
-    function updateModeUI() {
-      els.modeBtns.forEach(function (btn) {
-        const active = Number(btn.dataset.mode) === N;
+    function buildFormulaHtml(weightsArr, waves) {
+      const parts = [];
+      for (let i = 0; i < waves.length; i++) {
+        const w = weightsArr[i];
+        if (Math.abs(w) < 1e-4) continue;
+        const neg = w < 0;
+        const term = '<span class="f-term">' + fmt(Math.abs(w)) + '·' + waves[i].expr + '</span>';
+        if (parts.length === 0) parts.push((neg ? '−' : '') + term);
+        else parts.push((neg ? ' − ' : ' + ') + term);
+      }
+      if (parts.length === 0) parts.push('0');
+      return '<span class="f-sum">x[n]</span> = ' + parts.join('');
+    }
+
+    function updateFormulaAndStatus(waves, data) {
+      els.sumFormula.innerHTML = buildFormulaHtml(weights, waves);
+      els.formulaCount.textContent = N + ' ' + plural(N, ['слагаемое', 'слагаемых', 'слагаемых']);
+
+      const fullOk = data.fullError < 0.01;
+      const partialView = solo || steps !== N;
+      let cls = 'is-success';
+      let text;
+
+      if (partialView) {
+        if (solo) {
+          if (data.shownError < 0.01) {
+            cls = 'is-success';
+            text = 'Вклад волны m = ' + selected + ' уже совпадает с сигналом: остальные веса нулевые.';
+          } else {
+            cls = 'is-pending';
+            text = 'Показана только волна m = ' + selected + ': это её вклад, а не весь сигнал. Ошибка относительно цели = ' + fmt(data.shownError) + '.';
+          }
+        } else {
+          if (data.shownError < 0.01) {
+            cls = 'is-success';
+            if (steps === 0) {
+              text = 'Цель нулевая — пустая сумма уже совпадает с сигналом.';
+            } else if (steps === 1) {
+              text = 'Первая волна уже совпадает с сигналом — остальные веса нулевые.';
+            } else {
+              text = 'Сумма первых ' + steps + ' ' + waveWord(steps) + ' уже совпадает с сигналом — оставшиеся веса нулевые.';
+            }
+          } else {
+            cls = 'is-pending';
+            if (steps === 0) {
+              text = 'Показано 0 волн — пустая сумма. Ошибка относительно цели = ' + fmt(data.shownError) + '.';
+            } else if (steps === 1) {
+              text = 'Показана первая волна из ' + N + ': до цели не хватает, ошибка = ' + fmt(data.shownError) + '.';
+            } else {
+              text = 'Показаны первые ' + steps + ' ' + waveWord(steps) + ' из ' + N + ': до цели не хватает, ошибка = ' + fmt(data.shownError) + '.';
+            }
+          }
+        }
+      } else if (fullOk) {
+        cls = 'is-success';
+        if (manualMode) {
+          text = 'Совпало! Точное разложение: ошибка = 0.';
+        } else {
+          text = 'Точное разложение: ' + N + ' ' + waveWord(N) + ' = ' + N + ' ' +
+            plural(N, ['точка', 'точки', 'точек']) + ', ошибка = 0.';
+        }
+      } else {
+        cls = 'is-pending';
+        text = 'Пока не совпало. Максимальная ошибка = ' + fmt(data.fullError) +
+          '. Подкрути вес выбранной волны или нажми «Собрать точно».';
+      }
+
+      els.statusBanner.classList.toggle('is-success', cls === 'is-success');
+      els.statusBanner.classList.toggle('is-pending', cls === 'is-pending');
+      els.statusText.textContent = text;
+
+      els.topStatus.textContent = 'N = ' + N + ' · ошибка = ' + (data.shownError < 0.0005 ? '0' : fmt(data.shownError));
+      els.topStatus.title = 'Базис: ' + BASIS_INFO[basis].label +
+        ' · показанная ошибка = ' + fmt(data.shownError) +
+        ' · полная ошибка = ' + fmt(data.fullError);
+
+      els.weightModeBadge.textContent = manualMode ? 'Ручной режим' : 'Авто: точно';
+      els.weightModeBadge.classList.toggle('is-manual', manualMode);
+    }
+
+    function updateReadout(data) {
+      if (activeTarget >= 0 && activeTarget < N) {
+        els.dragReadout.textContent = 'точка x[' + activeTarget + '] = ' + fmt(target[activeTarget]) +
+          ' · сумма = ' + fmt(data.shownSum[activeTarget]);
+      } else {
+        els.dragReadout.textContent = 'Тяни оранжевый кружок ↑↓';
+      }
+    }
+
+    function updateControlsUI() {
+      nBtns.forEach(function (btn) {
+        const active = Number(btn.dataset.n) === N;
         btn.classList.toggle('is-active', active);
         btn.setAttribute('aria-pressed', active ? 'true' : 'false');
       });
-      els.modeHint.textContent = MODE_HINTS[N];
-      els.btnPreset.textContent = N === 2 ? 'Пример [7, 3]' : 'Стандартный';
+      basisBtns.forEach(function (btn) {
+        const active = btn.dataset.basis === basis;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+      const info = BASIS_INFO[basis];
+      els.modeHint.textContent = info.hint;
+      els.btnPreset.textContent = N === 2
+        ? 'Пример [7, 3]'
+        : (N === 4 ? 'Пример [6, 2, −2, 4]' : 'Пример: плавная волна');
       els.btnPreset.title = N === 2
         ? 'Вернуть пример [7, 3] и точное разложение'
-        : 'Вернуть стандартный пример [6, 2, -2, 4] и точное разложение';
-      els.dftSummary.textContent = 'Формулы авто-подбора (ДПФ) для N = ' + N;
-      els.dftFormulas.innerHTML = FORMULAS[N].map(function (f) { return '<code>' + f + '</code>'; }).join('');
-      els.aliasToggleHint.textContent = N === 2
-        ? 'Красный пунктир y_alias(x) = w₁·cos(3πx) появится на карточке «Волна 2» выше.'
-        : 'Красный пунктир y_alias(x) = w₁·cos((5π/2)·x) появится на карточке «Волна 2» выше.';
-      els.aliasToggleRow.classList.toggle('is-active', showAlias);
-      els.aliasToggle.checked = showAlias;
+        : (N === 4
+          ? 'Вернуть пример [6, 2, −2, 4] и точное разложение'
+          : 'Вернуть пример «плавная волна» и точное разложение');
+      els.btnRandom.title = manualMode
+        ? 'Случайные точки: в ручном режиме веса останутся прежними'
+        : 'Случайные точки: веса пересчитаются автоматически';
+      els.projSummary.textContent = 'Как считаются точные веса (' + info.badge + ')';
+      els.projNote.textContent = 'Волны базиса ортогональны, поэтому точный вес — проекция сигнала на волну: w = (x·φ) / (φ·φ), где φ — столбец значений волны.';
+      els.projFormulas.innerHTML = BASIS_PROJECTION[basis].map(function (f) {
+        return '<code>' + f + '</code>';
+      }).join('');
+      els.wavesCaption.textContent = 'Все ' + N + ' ' + plural(N, ['волна', 'волны', 'волн']) +
+        ' набора — нажми на мини-график, чтобы открыть волну. Высота столбиков показывает относительный вклад.';
+      els.btnAuto.title = 'Посчитать точные веса проекцией на базис «' + info.label + '»';
+      els.btnZero.title = 'Обнулить все веса и попробовать собрать сигнал вручную';
     }
 
-    function updateAliasUI() {
-      els.aliasToggleRow.classList.toggle('is-active', showAlias);
-      els.aliasToggle.checked = showAlias;
-      renderWaveChart(1);
+    function renderAll(forceSyncWeightInput) {
+      const waves = getWaves(basis, N);
+      const data = computeData(waves);
+      renderMainChart(data);
+      renderChips(waves);
+      renderWaveDetail(forceSyncWeightInput);
+      renderStepsUI(data);
+      updateFormulaAndStatus(waves, data);
+      updateReadout(data);
     }
-    // ================= События: цель =================
+
+    // ================= Перетаскивание точек =================
+    function findNearestTarget(clientX, clientY, svgRect) {
+      if (!mainGeom) return -1;
+      const sx = mainGeom.W / svgRect.width;
+      const sy = mainGeom.H / svgRect.height;
+      const px = (clientX - svgRect.left) * sx;
+      const py = (clientY - svgRect.top) * sy;
+      let best = -1;
+      let bestD = Infinity;
+      for (let j = 0; j < N; j++) {
+        const cx = mainGeom.plotX + ((j + 0.5) / N) * mainGeom.plotW;
+        const cy = mainGeom.plotY + ((mainGeom.yMax - target[j]) / (2 * mainGeom.yMax)) * mainGeom.plotH;
+        const dx = px - cx;
+        const dy = py - cy;
+        const d = Math.sqrt(dx * dx + dy * dy);
+        if (d < bestD) {
+          bestD = d;
+          best = j;
+        }
+      }
+      const limit = Math.max(18, mainGeom.ringR + 13);
+      return bestD <= limit ? best : -1;
+    }
+
+    function queueDragRender() {
+      if (dragRaf) return;
+      dragRaf = requestAnimationFrame(function () {
+        dragRaf = 0;
+        renderAll();
+      });
+    }
+
+    function onDragMove(evt) {
+      if (!dragging || evt.pointerId !== dragging.pointerId) return;
+      evt.preventDefault();
+      const dyCss = evt.clientY - dragging.startClientY;
+      const dySvg = dyCss * dragging.scaleY;
+      const delta = -(dySvg / dragging.plotH) * (2 * dragging.yMax);
+      const nextVal = snapTargetValue(dragging.startValue + delta);
+      const idx = dragging.index;
+      if (target[idx] !== nextVal) {
+        target[idx] = nextVal;
+        if (!manualMode) weights = computeWeights(basis, N, target);
+        syncOneTargetControl(idx, true);
+        queueDragRender();
+      }
+    }
+
+    function onDragEnd(evt) {
+      if (!dragging) return;
+      if (evt && evt.pointerId !== undefined && evt.pointerId !== dragging.pointerId) return;
+      dragging = null;
+      document.body.classList.remove('is-dragging-point');
+      window.removeEventListener('pointermove', onDragMove);
+      window.removeEventListener('pointerup', onDragEnd);
+      window.removeEventListener('pointercancel', onDragEnd);
+      if (dragRaf) {
+        cancelAnimationFrame(dragRaf);
+        dragRaf = 0;
+        renderAll();
+      }
+    }
+
+    function onMainPointerDown(evt) {
+      if (evt.pointerType === 'mouse' && evt.button !== 0) return;
+      const svg = els.mainPlot.querySelector('svg');
+      if (!svg) return;
+      const targetGroup = evt.target && evt.target.closest ? evt.target.closest('.target-point') : null;
+      if (!targetGroup) return;
+      const rect = svg.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const idx = findNearestTarget(evt.clientX, evt.clientY, rect);
+      if (idx < 0) return;
+      if (playing) stopPlay();
+      activeTarget = idx;
+      evt.preventDefault();
+      dragging = {
+        index: idx,
+        pointerId: evt.pointerId,
+        startClientY: evt.clientY,
+        startValue: target[idx],
+        scaleY: mainGeom.H / rect.height,
+        yMax: mainGeom.yMax,
+        plotH: mainGeom.plotH
+      };
+      document.body.classList.add('is-dragging-point');
+      window.addEventListener('pointermove', onDragMove, { passive: false });
+      window.addEventListener('pointerup', onDragEnd);
+      window.addEventListener('pointercancel', onDragEnd);
+      queueDragRender();
+    }
+
+    // ================= События цели =================
     els.targetGrid.addEventListener('input', function (evt) {
       const t = evt.target;
       if (!(t instanceof HTMLInputElement)) return;
       if (t.matches('[data-target-range]')) {
         const i = Number(t.dataset.targetRange);
+        if (playing) stopPlay();
         target[i] = snapTargetValue(parseFloat(t.value));
         syncOneTargetControl(i, true);
-        renderMainChart();
-        updateFormulaAndStatus();
+        if (!manualMode) weights = computeWeights(basis, N, target);
+        activeTarget = i;
+        renderAll();
       } else if (t.matches('[data-target-num]')) {
         const i = Number(t.dataset.targetNum);
         const raw = t.value.trim();
         if (raw === '' || raw === '-' || raw === '.' || raw === '-.') return;
         const parsed = Number(raw);
         if (!isFinite(parsed)) return;
+        if (playing) stopPlay();
         target[i] = snapTargetValue(parsed);
         syncOneTargetControl(i, false);
-        renderMainChart();
-        updateFormulaAndStatus();
+        if (!manualMode) weights = computeWeights(basis, N, target);
+        activeTarget = i;
+        renderAll();
       }
     });
 
@@ -1826,78 +2882,134 @@
         const parsed = raw === '' ? 0 : Number(raw);
         target[i] = snapTargetValue(isFinite(parsed) ? parsed : 0);
         syncOneTargetControl(i, true);
-        renderMainChart();
-        updateFormulaAndStatus();
+        if (!manualMode) weights = computeWeights(basis, N, target);
+        activeTarget = i;
+        renderAll();
       } else if (t.matches('[data-target-range]')) {
         const i = Number(t.dataset.targetRange);
         syncOneTargetControl(i, true);
       }
     });
 
-    // ================= События: веса волн =================
-    els.waveGrid.addEventListener('input', function (evt) {
-      const t = evt.target;
-      if (!(t instanceof HTMLInputElement)) return;
-      if (t.matches('[data-weight-range]')) {
-        const i = Number(t.dataset.weightRange);
-        weights[i] = normWeightValue(parseFloat(t.value));
-        syncOneWeightControl(i, true);
-        renderWaveChart(i);
-        renderMainChart();
-        updateFormulaAndStatus();
-      } else if (t.matches('[data-weight-num]')) {
-        const i = Number(t.dataset.weightNum);
-        const raw = t.value.trim();
-        if (raw === '' || raw === '-' || raw === '.' || raw === '-.') return;
-        const parsed = Number(raw);
-        if (!isFinite(parsed)) return;
-        weights[i] = normWeightValue(parsed);
-        syncOneWeightControl(i, false);
-        renderWaveChart(i);
-        renderMainChart();
-        updateFormulaAndStatus();
+    // ================= События волн =================
+    els.waveGrid.addEventListener('click', function (evt) {
+      const btn = evt.target && evt.target.closest ? evt.target.closest('.wave-chip') : null;
+      if (!btn) return;
+      const idx = Number(btn.dataset.waveIndex);
+      if (!isFinite(idx)) return;
+      selected = idx;
+      showAlias = false;
+      if (playing) stopPlay();
+      renderAll(true);
+      const rect = els.waveDetail.getBoundingClientRect();
+      if (rect.top < 52 || rect.bottom < 140) {
+        try { els.waveDetail.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+        catch (e) { els.waveDetail.scrollIntoView(); }
       }
     });
 
-    els.waveGrid.addEventListener('change', function (evt) {
-      const t = evt.target;
-      if (!(t instanceof HTMLInputElement)) return;
-      if (t.matches('[data-weight-num]')) {
-        const i = Number(t.dataset.weightNum);
-        const raw = t.value.trim();
-        const parsed = raw === '' ? 0 : Number(raw);
-        weights[i] = normWeightValue(isFinite(parsed) ? parsed : 0);
-        syncOneWeightControl(i, true);
-        renderWaveChart(i);
-        renderMainChart();
-        updateFormulaAndStatus();
-      } else if (t.matches('[data-weight-range]')) {
-        const i = Number(t.dataset.weightRange);
-        syncOneWeightControl(i, true);
-      }
+    els.detailWeightRange.addEventListener('input', function () {
+      if (playing) stopPlay();
+      weights[selected] = snapWeightValue(parseFloat(els.detailWeightRange.value));
+      manualMode = true;
+      renderAll();
     });
+
+    els.detailWeightNum.addEventListener('input', function () {
+      const raw = els.detailWeightNum.value.trim();
+      if (raw === '' || raw === '-' || raw === '.' || raw === '-.') return;
+      const parsed = Number(raw);
+      if (!isFinite(parsed)) return;
+      if (playing) stopPlay();
+      weights[selected] = snapWeightValue(parsed);
+      manualMode = true;
+      renderAll();
+    });
+
+    els.detailWeightNum.addEventListener('change', function () {
+      const raw = els.detailWeightNum.value.trim();
+      const parsed = raw === '' ? 0 : Number(raw);
+      weights[selected] = snapWeightValue(isFinite(parsed) ? parsed : 0);
+      manualMode = true;
+      renderAll(true);
+    });
+
+    els.btnSolo.addEventListener('click', function () {
+      solo = !solo;
+      if (solo && playing) stopPlay();
+      renderAll();
+    });
+
+    els.btnAlias.addEventListener('click', function () {
+      if (els.btnAlias.hidden) return;
+      showAlias = !showAlias;
+      renderAll();
+    });
+
+    // ================= Пошаговая сборка =================
+    function stopPlay() {
+      if (!playing) return;
+      playing = false;
+      if (playTimer) {
+        clearInterval(playTimer);
+        playTimer = 0;
+      }
+    }
+
+    function startPlay() {
+      if (solo) return;
+      if (playing) {
+        stopPlay();
+        renderAll();
+        return;
+      }
+      if (steps >= N) steps = 0;
+      playing = true;
+      renderAll();
+      playTimer = setInterval(function () {
+        if (!playing) return;
+        if (steps < N) steps++;
+        if (steps >= N) stopPlay();
+        renderAll();
+      }, PLAY_MS);
+    }
+
+    els.stepsRange.addEventListener('input', function () {
+      if (solo) return;
+      if (playing) stopPlay();
+      steps = clamp(parseInt(els.stepsRange.value, 10) || 0, 0, N);
+      renderAll();
+    });
+
+    els.btnPlay.addEventListener('click', startPlay);
+
     // ================= Действия =================
-    function setMode(n) {
-      if (n !== 2 && n !== 4) return;
-      if (n === N) return;
-      N = n;
-      target = DEFAULT_TARGETS[N].slice();
-      weights = computeDFT(N, target);
-      updateModeUI();
-      buildTargetGrid();
-      buildWaveControls();
-      renderAllCharts();
-    }
+    els.btnAuto.addEventListener('click', function () {
+      manualMode = false;
+      weights = computeWeights(basis, N, target);
+      renderAll(true);
+    });
 
-    function resetToPreset() {
-      target = DEFAULT_TARGETS[N].slice();
-      weights = computeDFT(N, target);
+    els.btnZero.addEventListener('click', function () {
+      weights = weights.map(function () { return 0; });
+      manualMode = true;
+      renderAll(true);
+    });
+
+    els.btnPreset.addEventListener('click', function () {
+      if (playing) stopPlay();
+      target = getDefaultTarget(N);
+      manualMode = false;
+      solo = false;
+      steps = N;
+      activeTarget = -1;
+      weights = computeWeights(basis, N, target);
       syncAllTargetControls();
-      syncAllWeightControls();
-      renderAllCharts();
-    }
+      renderAll(true);
+    });
 
-    function randomTarget() {
+    els.btnRandom.addEventListener('click', function () {
+      if (playing) stopPlay();
       let next = target.slice();
       for (let tries = 0; tries < 12; tries++) {
         next = target.map(function () {
@@ -1906,51 +3018,116 @@
         if (next.some(function (v, i) { return v !== target[i]; })) break;
       }
       target = next;
+      activeTarget = -1;
+      if (!manualMode) weights = computeWeights(basis, N, target);
       syncAllTargetControls();
-      renderMainChart();
-      updateFormulaAndStatus();
-    }
-
-    function autoSolve() {
-      weights = computeDFT(N, target);
-      syncAllWeightControls();
-      renderAllCharts();
-    }
-
-    function zeroWeights() {
-      weights = weights.map(function () { return 0; });
-      syncAllWeightControls();
-      renderAllCharts();
-    }
-
-    els.modeBtns.forEach(function (btn) {
-      btn.addEventListener('click', function () { setMode(Number(btn.dataset.mode)); });
+      renderAll(true);
     });
-    els.btnPreset.addEventListener('click', resetToPreset);
-    els.btnRandom.addEventListener('click', randomTarget);
-    els.btnAuto.addEventListener('click', autoSolve);
-    els.btnZero.addEventListener('click', zeroWeights);
-    els.aliasToggle.addEventListener('change', function () {
-      showAlias = els.aliasToggle.checked;
-      updateAliasUI();
+
+    function setN(n) {
+      if (N_OPTIONS.indexOf(n) === -1 || n === N) return;
+      if (playing) stopPlay();
+      N = n;
+      target = getDefaultTarget(N);
+      manualMode = false;
+      selected = 0;
+      solo = false;
+      showAlias = false;
+      steps = N;
+      activeTarget = -1;
+      weights = computeWeights(basis, N, target);
+      buildTargetGrid();
+      buildWaveChips();
+      els.targetEditor.open = N <= 4;
+      els.formulaDetails.open = N <= 4;
+      updateControlsUI();
+      renderAll(true);
+    }
+
+    function setBasis(nextBasis) {
+      if (!BASIS_INFO[nextBasis] || nextBasis === basis) return;
+      if (playing) stopPlay();
+      basis = nextBasis;
+      manualMode = false;
+      selected = 0;
+      solo = false;
+      showAlias = false;
+      steps = N;
+      weights = computeWeights(basis, N, target);
+      buildWaveChips();
+      updateControlsUI();
+      renderAll(true);
+    }
+
+    nBtns.forEach(function (btn) {
+      btn.addEventListener('click', function () { setN(Number(btn.dataset.n)); });
     });
+    basisBtns.forEach(function (btn) {
+      btn.addEventListener('click', function () { setBasis(btn.dataset.basis); });
+    });
+
+    // ================= Клавиатура на точках =================
+    els.mainPlot.addEventListener('keydown', function (evt) {
+      const group = evt.target && evt.target.closest ? evt.target.closest('.target-point') : null;
+      if (!group) return;
+      const idx = Number(group.dataset.targetIndex);
+      if (!isFinite(idx)) return;
+      let delta = 0;
+      let absolute = null;
+      switch (evt.key) {
+        case 'ArrowUp':
+        case 'ArrowRight':
+          delta = evt.shiftKey ? 1 : 0.5;
+          break;
+        case 'ArrowDown':
+        case 'ArrowLeft':
+          delta = evt.shiftKey ? -1 : -0.5;
+          break;
+        case 'PageUp':
+          delta = 2;
+          break;
+        case 'PageDown':
+          delta = -2;
+          break;
+        case 'Home':
+          absolute = -10;
+          break;
+        case 'End':
+          absolute = 10;
+          break;
+        default:
+          return;
+      }
+      evt.preventDefault();
+      if (playing) stopPlay();
+      const next = absolute !== null ? absolute : snapTargetValue(target[idx] + delta);
+      if (next !== target[idx]) {
+        target[idx] = next;
+        if (!manualMode) weights = computeWeights(basis, N, target);
+        syncOneTargetControl(idx, true);
+      }
+      activeTarget = idx;
+      pendingFocusTarget = idx;
+      renderAll();
+    });
+
+    els.mainPlot.addEventListener('pointerdown', onMainPointerDown);
 
     // ================= Размер окна =================
-    let resizeRaf = 0;
-    function scheduleChartsRedraw() {
-      if (resizeRaf) return;
-      resizeRaf = requestAnimationFrame(function () {
-        resizeRaf = 0;
-        renderMainChart();
-        renderAllWaveCharts();
+    function scheduleRedraw() {
+      if (redrawRaf) return;
+      redrawRaf = requestAnimationFrame(function () {
+        redrawRaf = 0;
+        renderAll();
         centerActiveNav();
       });
     }
-    window.addEventListener('resize', scheduleChartsRedraw);
-    window.addEventListener('orientationchange', scheduleChartsRedraw);
+    window.addEventListener('resize', scheduleRedraw);
+    window.addEventListener('orientationchange', scheduleRedraw);
     if (typeof ResizeObserver !== 'undefined') {
-      const ro = new ResizeObserver(scheduleChartsRedraw);
+      const ro = new ResizeObserver(scheduleRedraw);
       ro.observe(els.mainPlot);
+      ro.observe(els.wavePlotBig);
       ro.observe(els.waveGrid);
     }
 
@@ -1972,10 +3149,12 @@
       let saved = null;
       try { saved = localStorage.getItem(THEME_KEY); } catch (e) {}
       applyTheme(saved === 'dark' ? 'dark' : 'light', false);
-      els.themeToggle.addEventListener('click', function () {
-        const cur = document.body.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
-        applyTheme(cur === 'dark' ? 'light' : 'dark', true);
-      });
+      if (els.themeToggle) {
+        els.themeToggle.addEventListener('click', function () {
+          const cur = document.body.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+          applyTheme(cur === 'dark' ? 'light' : 'dark', true);
+        });
+      }
       window.addEventListener('storage', function (e) {
         if (e.key !== THEME_KEY) return;
         if (e.newValue !== 'dark' && e.newValue !== 'light') return;
@@ -1995,10 +3174,12 @@
 
     // ================= Старт =================
     initTheme();
-    updateModeUI();
+    updateControlsUI();
     buildTargetGrid();
-    buildWaveControls();
-    renderAllCharts();
+    buildWaveChips();
+    els.targetEditor.open = N <= 4;
+    els.formulaDetails.open = N <= 4;
+    renderAll(true);
     requestAnimationFrame(centerActiveNav);
   })();
   </script>
